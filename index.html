@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mineqwhen — voxel sandbox</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23795c3f'/%3E%3Crect width='16' height='5' fill='%236caa42'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- vignette for a bit of cinematic depth -->
+<div id="vignette"></div>
+
+<!-- underwater tint -->
+<div id="underwater"></div>
+
+<!-- crosshair -->
+<div id="crosshair">+</div>
+
+<!-- block name toast -->
+<div id="toast"></div>
+
+<!-- debug panel -->
+<div id="debug"></div>
+
+<!-- hotbar -->
+<div id="hotbar"></div>
+
+<!-- overlays -->
+<div id="overlay">
+  <div class="panel" id="overlay-start">
+    <h1>MINEQWHEN</h1>
+    <p class="subtitle">a tiny voxel sandbox</p>
+    <div class="controls">
+      <div><b>WASD</b> move</div>
+      <div><b>Mouse</b> look</div>
+      <div><b>Left click</b> break</div>
+      <div><b>Right click</b> place</div>
+      <div><b>Middle click</b> pick block</div>
+      <div><b>1–0 / scroll</b> select block</div>
+      <div><b>Space</b> jump · swim · double-tap to fly</div>
+      <div><b>Shift</b> sneak · <b>Ctrl</b> sprint</div>
+      <div><b>F</b> toggle flight</div>
+      <div><b>B</b> debug info · <b>F2</b> screenshot</div>
+      <div><b>Esc</b> pause</div>
+    </div>
+    <div id="progress">
+      <div id="progress-label">Loading…</div>
+      <div id="progress-track"><div id="progress-fill"></div></div>
+    </div>
+    <button id="btn-play" disabled>Loading…</button>
+    <p class="hint">Desktop + mouse recommended. Your world autosaves in this browser.</p>
+  </div>
+
+  <div class="panel" id="overlay-pause" style="display:none">
+    <h1>PAUSED</h1>
+    <p class="subtitle">world autosaved</p>
+    <button id="btn-resume">Resume</button>
+    <button id="btn-newworld" class="danger">New world…</button>
+  </div>
+</div>
+
+<!-- fatal error -->
+<div id="fatal" style="display:none">
+  <div class="panel">
+    <h1>OOPS</h1>
+    <p id="fatal-msg"></p>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

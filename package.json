@@ -1,0 +1,25 @@
+{
+  "name": "mineqwhen",
+  "version": "1.0.0",
+  "description": "A beautiful little Minecraft-like voxel sandbox for the browser",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.mjs",
+    "build": "esbuild src/main.js --bundle --format=iife --outfile=game.js --log-level=warning",
+    "test:browser": "node test/browser.mjs",
+    "test:all": "node test/smoke.mjs && node test/browser.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0",
+    "puppeteer": "^26.0.0"
+  }
+}

@@ -1,0 +1,600 @@
+// End-to-end browser test with headless Chrome (SwiftShader WebGL).
+// Verifies: boot, world rendering, chunk streaming, block editing, no errors.
+// Run: node test/browser.mjs
+
+import puppeteer from 'puppeteer';
+import { PNG } from 'pngjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// fixed seed: the underwater regression test needs a known ocean column
+const url = 'file://' + path.join(root, 'index.html') + '?seed=424242';
+
+let failures = 0;
+function check(name, cond, extra = '') {
+  if (cond) console.log(`  ✓ ${name}`);
+  else { failures++; console.error(`  ✗ FAIL: ${name} ${extra}`); }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await puppeteer.launch({
+  headless: true,
+  args: [
+    '--no-sandbox',
+    '--disable-dev-shm-usage',
+    '--enable-unsafe-swiftshader',
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--mute-audio',
+    '--window-size=1280,800',
+  ],
+});
+
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 800 });
+
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push('console: ' + m.text());
+  });
+
+  console.log('boot:');
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(
+    () => {
+      const b = document.getElementById('btn-play');
+      return b && !b.disabled;
+    },
+    { timeout: 90000, polling: 250 }
+  );
+  check('boots and enables Play', true);
+
+  // title screen: the panel must render (accent-green title text)
+  await sleep(1200);
+  const startShot = await page.screenshot({ path: '/tmp/mq-title.png' });
+  const startPng = PNG.sync.read(startShot);
+  check('title text renders', hasAccentGreen(startPng), 'no #7ec850-ish pixels found');
+
+  console.log('gameplay:');
+  await page.click('#btn-play');
+  await sleep(4000); // let chunks stream in
+
+  // deterministic view: look at the horizon
+  await page.evaluate(() => {
+    window.__mq.player.pitch = 0;
+    window.__mq.player.yaw = 0;
+  });
+  await sleep(300);
+
+  const stats = await page.evaluate(() => {
+    const mq = window.__mq;
+    if (!mq) return null;
+    return {
+      chunks: mq.chunks.size,
+      fps: mq.fps,
+      tris: mq.renderer.info.render.triangles,
+      playerY: mq.player.y,
+      seed: mq.seed,
+      onGround: mq.player.onGround,
+    };
+  });
+  check('__mq hook exists', stats !== null);
+  if (stats) {
+    check('chunks streamed', stats.chunks >= 40, `chunks=${stats.chunks}`);
+    check('player stands on ground', stats.onGround, `y=${stats.playerY}`);
+    check('geometry rendered', stats.tris > 5000, `tris=${stats.tris}`);
+    check('fps above 10 (swiftshader)', stats.fps > 10, `fps=${stats.fps.toFixed(1)}`);
+    console.log(`    (chunks=${stats.chunks} tris=${stats.tris} fps=${stats.fps.toFixed(1)})`);
+  }
+
+  // passive creatures spawn deterministically on the grass around spawn
+  const mobStats = await page.evaluate(() => {
+    const mq = window.__mq;
+    if (!mq.creatures) return { count: -1 };
+    let grounded = 0;
+    for (const mob of mq.creatures.values()) {
+      if (Number.isFinite(mob.x + mob.y + mob.z)) grounded++;
+    }
+    return { count: mq.creatures.size, grounded };
+  });
+  check('creatures spawn near player', mobStats.count >= 1, `creatures=${mobStats.count}`);
+  check('creatures have finite positions', mobStats.count === 0 || mobStats.grounded === mobStats.count);
+
+  // block editing round-trip through the real game API
+  const edit = await page.evaluate(() => {
+    const mq = window.__mq;
+    const p = mq.player;
+    const bx = Math.floor(p.x), bz = Math.floor(p.z);
+    const by = Math.floor(p.y) - 1; // block under the feet
+    const before = mq.getBlock(bx, by, bz);
+    mq.setBlock(bx, by, bz, 7); // planks
+    const during = mq.getBlock(bx, by, bz);
+    mq.setBlock(bx, by, bz, before); // restore
+    const after = mq.getBlock(bx, by, bz);
+    return { before, during, after };
+  });
+  check('setBlock writes', edit.during === 7, JSON.stringify(edit));
+  check('setBlock restores', edit.after === edit.before, JSON.stringify(edit));
+
+  // real mouse interaction: look down, break, then place back
+  await page.evaluate(() => {
+    window.__mq.player.pitch = -1.1; // look at the ground in front
+  });
+  await sleep(200);
+  const beforeBreak = await page.evaluate(() => {
+    const mq = window.__mq;
+    const dir = mq.player.lookDir();
+    // march the ray ourselves to know which block the click will hit
+    const o = { x: mq.player.x, y: mq.player.eyeY(), z: mq.player.z };
+    for (let t = 0; t < 6; t += 0.05) {
+      const x = Math.floor(o.x + dir.x * t);
+      const y = Math.floor(o.y + dir.y * t);
+      const z = Math.floor(o.z + dir.z * t);
+      const id = mq.getBlock(x, y, z);
+      if (id !== 0 && id !== 10) return { x, y, z, id };
+    }
+    return null;
+  });
+  check('ray finds a target block', beforeBreak !== null, JSON.stringify(beforeBreak));
+  if (beforeBreak) {
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.up({ button: 'left' });
+    await sleep(150);
+    const afterBreak = await page.evaluate(
+      (b) => window.__mq.getBlock(b.x, b.y, b.z),
+      beforeBreak
+    );
+    check('left click breaks block', afterBreak === 0, `was ${beforeBreak.id} now ${afterBreak}`);
+
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.up({ button: 'right' });
+    await sleep(150);
+    // after the break the ray hits the block behind; placing restores a block
+    // into the hole (or a neighbour) — either means placement worked
+    const afterPlace = await page.evaluate((b) => {
+      const mq = window.__mq;
+      if (mq.getBlock(b.x, b.y, b.z) === 1) return true;
+      const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+      return dirs.some(([dx,dy,dz]) => mq.getBlock(b.x+dx, b.y+dy, b.z+dz) === 1);
+    }, beforeBreak);
+    check('right click places block', afterPlace, 'no grass appeared at or next to the hit');
+  }
+  await page.evaluate(() => { window.__mq.player.pitch = 0; });
+
+  // regression: plants resting on a broken block die with it. Build a one
+  // block pedestal (grass + dandelion) beside the player and click its side:
+  // a ray from ground level would hit the flower first, so hover in fly mode.
+  const home = await page.evaluate(() => {
+    const p = window.__mq.player;
+    return { x: p.x, y: p.y, z: p.z };
+  });
+  const ped = await page.evaluate(() => {
+    const mq = window.__mq;
+    const p = mq.player;
+    const x = Math.floor(p.x) + 1, z = Math.floor(p.z);
+    let top = 1;
+    for (let y = 60; y > 0; y--) {
+      const id = mq.getBlock(x, y, z);
+      if (id !== 0 && id !== 10) { top = y; break; }
+    }
+    const laneOld = mq.getBlock(x + 1, top, z);
+    for (let y = top + 1; y <= top + 4; y++) mq.setBlock(x, y, z, 0);
+    mq.setBlock(x + 1, top, z, 0);  // clear the viewing lane
+    mq.setBlock(x, top, z, 1);      // grass block to break
+    mq.setBlock(x, top + 1, z, 15); // dandelion resting on it
+    p.flying = true;
+    p.x = x + 1.5; p.y = top - 1.12; p.z = z + 0.5;
+    p.vx = p.vy = p.vz = 0;
+    p.yaw = Math.PI / 2; p.pitch = 0; // look straight -x at the pedestal
+    return { x, top, z, laneOld };
+  });
+  await sleep(300);
+  const pedHit = await page.evaluate(() => {
+    const mq = window.__mq;
+    const dir = mq.player.lookDir();
+    const o = { x: mq.player.x, y: mq.player.eyeY(), z: mq.player.z };
+    for (let t = 0; t < 6; t += 0.05) {
+      const x = Math.floor(o.x + dir.x * t);
+      const y = Math.floor(o.y + dir.y * t);
+      const z = Math.floor(o.z + dir.z * t);
+      const id = mq.getBlock(x, y, z);
+      if (id !== 0 && id !== 10) return { x, y, z, id };
+    }
+    return null;
+  });
+  check('ray hits the pedestal block',
+    pedHit !== null && pedHit.x === ped.x && pedHit.y === ped.top && pedHit.id === 1,
+    JSON.stringify(pedHit));
+  if (pedHit && pedHit.x === ped.x && pedHit.y === ped.top) {
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.up({ button: 'left' });
+    await sleep(200);
+    const pedAfter = await page.evaluate((c) => ({
+      block: window.__mq.getBlock(c.x, c.top, c.z),
+      plant: window.__mq.getBlock(c.x, c.top + 1, c.z),
+    }), ped);
+    check('pedestal block breaks', pedAfter.block === 0, JSON.stringify(pedAfter));
+    check('flower on top is destroyed too', pedAfter.plant === 0, JSON.stringify(pedAfter));
+  }
+  // put the pedestal column back the way we found it
+  await page.evaluate((c) => {
+    const mq = window.__mq;
+    mq.setBlock(c.x + 1, c.top, c.z, c.laneOld);
+    mq.setBlock(c.x, c.top, c.z, 1);
+    mq.setBlock(c.x, c.top + 1, c.z, 0);
+  }, ped);
+
+  // regression: breaking a block under water floods the hole. It used to stay
+  // a dry pocket, and the water ceiling above it rendered as a floating sheet
+  // of water — "a second layer of water under water".
+  const ocean = { x: -910, z: 440 }; // seed 424242: sea floor y=19, water 20..24
+  await page.evaluate((o) => {
+    const p = window.__mq.player;
+    p.flying = true;
+    p.x = o.x + 0.5; p.z = o.z + 0.5; p.y = 22.5;
+    p.vx = p.vy = p.vz = 0;
+    p.yaw = 0; p.pitch = -1.4; // look straight down at the sea floor
+  }, ocean);
+  await sleep(4000); // stream chunks in around the new position
+  // (getBlock reports unloaded chunks as stone, so verify the column shape
+  // only after the stream around the new position has arrived)
+  const oceanOk = await page.evaluate((o) => {
+    const mq = window.__mq;
+    return mq.getBlock(o.x, 20, o.z) === 10 && mq.getBlock(o.x, 24, o.z) === 10 &&
+      mq.getBlock(o.x, 19, o.z) !== 0 && mq.getBlock(o.x, 19, o.z) !== 10;
+  }, ocean);
+  check('known ocean column exists', oceanOk, JSON.stringify(ocean));
+  if (oceanOk) {
+    const seaHit = await page.evaluate(() => {
+      const mq = window.__mq;
+      const dir = mq.player.lookDir();
+      const o = { x: mq.player.x, y: mq.player.eyeY(), z: mq.player.z };
+      for (let t = 0; t < 6; t += 0.05) {
+        const x = Math.floor(o.x + dir.x * t);
+        const y = Math.floor(o.y + dir.y * t);
+        const z = Math.floor(o.z + dir.z * t);
+        const id = mq.getBlock(x, y, z);
+        if (id !== 0 && id !== 10) return { x, y, z, id };
+      }
+      return null;
+    });
+    check('ray hits the sea floor', seaHit !== null, JSON.stringify(seaHit));
+    if (seaHit) {
+      await page.mouse.down({ button: 'left' });
+      await page.mouse.up({ button: 'left' });
+      await sleep(300);
+      const flooded = await page.evaluate((h) => window.__mq.getBlock(h.x, h.y, h.z), seaHit);
+      check('water floods into the broken hole', flooded === 10, `hole is now ${flooded}`);
+      await page.screenshot({ path: '/tmp/mq-underwater-flood.png' });
+    }
+  }
+  // back home so the rest of the suite sees the spawn area again
+  await page.evaluate((h) => {
+    const p = window.__mq.player;
+    p.flying = false;
+    p.x = h.x; p.y = h.y; p.z = h.z;
+    p.vx = p.vy = p.vz = 0;
+    p.yaw = 0; p.pitch = 0;
+  }, home);
+  await sleep(4000); // re-stream the spawn chunks
+
+  // walk forward a bit and make sure physics keep us alive above bedrock
+  await page.keyboard.down('KeyW');
+  await sleep(1500);
+  await page.keyboard.up('KeyW');
+  const alive = await page.evaluate(() => {
+    const p = window.__mq.player;
+    return { y: p.y, x: p.x, z: p.z, finite: Number.isFinite(p.x + p.y + p.z) };
+  });
+  check('player position finite after walking', alive.finite, JSON.stringify(alive));
+  check('player above bedrock', alive.y > 1, JSON.stringify(alive));
+
+  // pause via pointer-lock release (synthetic Esc doesn't reach browser UI
+  // handling in headless), then resume; save must exist
+  await page.evaluate(() => document.exitPointerLock());
+  await sleep(400);
+  const paused = await page.evaluate(() => ({
+    pauseVisible: getComputedStyle(document.getElementById('overlay-pause')).display !== 'none',
+    saved: !!localStorage.getItem('mineqwhen-save-v1'),
+  }));
+  check('Escape pauses and shows menu', paused.pauseVisible);
+  check('world autosaved to localStorage', paused.saved);
+  await page.click('#btn-resume');
+  await sleep(300);
+  const resumed = await page.evaluate(
+    () => getComputedStyle(document.getElementById('overlay')).display === 'none'
+  );
+  check('resume hides overlay', resumed);
+
+  // the walk above can end inside a tree canopy, which would make the
+  // landscape checks sample leaves; stand on a verified open column nearby
+  await page.evaluate(() => {
+    const mq = window.__mq;
+    const p = mq.player;
+    const px = Math.floor(p.x), pz = Math.floor(p.z);
+    outer:
+    for (let r = 0; r <= 12; r++) {
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dz = -r; dz <= r; dz++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          const x = px + dx, z = pz + dz;
+          let h = -1;
+          for (let y = 60; y > 0; y--) {
+            if (mq.getBlock(x, y, z) !== 0) { h = y; break; }
+          }
+          if (h < 0 || ![1, 2, 3, 4].includes(mq.getBlock(x, h, z))) continue;
+          let open = true;
+          for (let y = h + 1; y <= h + 9; y++) {
+            if (mq.getBlock(x, y, z) !== 0) { open = false; break; }
+          }
+          if (!open) continue;
+          p.x = x + 0.5; p.z = z + 0.5; p.y = h + 1; p.vy = 0;
+          break outer;
+        }
+      }
+    }
+    p.yaw = 0; p.pitch = 0;
+  });
+
+  // in-game screenshot: rich terrain in the lower half of the view
+  await sleep(800);
+  const shot = await page.screenshot({ path: '/tmp/mq-game.png' });
+  const png = PNG.sync.read(shot);
+  const terrainColors = countColorsRegion(png, 4, 0.4);
+  check('terrain renders rich detail', terrainColors > 500, `colors=${terrainColors}`);
+
+  // sky: sweep yaw until a top-edge sample lands on open sky, then check blue
+  let skyOk = false;
+  for (let i = 0; i < 6 && !skyOk; i++) {
+    const pix = sample(png, Math.floor(png.width / 2), Math.floor(png.height * 0.06));
+    skyOk = pix.b > pix.r + 10 && pix.b > pix.g + 5;
+    if (!skyOk) {
+      await page.evaluate(() => { window.__mq.player.yaw += Math.PI / 3; });
+      await sleep(250);
+      // re-shoot for the next attempt (only needed on failure)
+      const retry = await page.screenshot();
+      Object.assign(png, PNG.sync.read(retry));
+    }
+  }
+  check('sky renders blue', skyOk, JSON.stringify(sample(png, 640, 48)));
+
+  // regression: glass must be see-through (transparent texels discarded,
+  // not rendered as opaque black)
+  await page.evaluate(() => {
+    const mq = window.__mq;
+    const p = mq.player;
+    p.yaw = 0; p.pitch = 0;
+    const fx = Math.floor(p.x);
+    const fz = Math.floor(p.z);
+    const y = Math.floor(p.y);
+    // carve out the whole view corridor first: terrain, trees or canopy
+    // from the random world must not occlude the pane sample
+    for (let dz = 0; dz >= -6; dz--) {
+      for (let dx = -4; dx <= 4; dx++) {
+        for (let dy = 0; dy <= 8; dy++) {
+          mq.setBlock(fx + dx, y + dy, fz + dz, 0);
+        }
+      }
+    }
+    // wall 3 blocks ahead (-z); glass panes left/right, open gap in the middle
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dy = 0; dy <= 2; dy++) {
+        const isGlass = Math.abs(dx) >= 1 && Math.abs(dx) <= 2 && dy >= 1;
+        mq.setBlock(fx + dx, y + dy, fz - 3, isGlass ? 9 : (dy === 0 ? 3 : 0));
+      }
+    }
+    // sand backdrop directly behind the panes: the sampled screen region
+    // then shows bright sand no matter what scenery lies beyond the corridor
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dy = 0; dy <= 4; dy++) {
+        mq.setBlock(fx + dx, y + dy, fz - 4, 4); // sand
+      }
+    }
+  });
+  await sleep(600);
+  const glassShot = PNG.sync.read(await page.screenshot({ path: '/tmp/mq-glass.png' }));
+  // grid-sample the upper-left pane region: most pixels must show the bright
+  // backdrop through the glass (frame mullions are a minority; before the
+  // fix every texel rendered opaque black)
+  let bright = 0, total = 0;
+  for (let x = Math.floor(glassShot.width * 0.20); x < glassShot.width * 0.42; x += 10) {
+    for (let y = Math.floor(glassShot.height * 0.22); y < glassShot.height * 0.42; y += 10) {
+      const c = sample(glassShot, x, y);
+      total++;
+      if (c.r + c.g + c.b > 200) bright++;
+    }
+  }
+  check('glass pane is see-through (not opaque black)', bright / total > 0.5,
+    `${bright}/${total} bright px`);
+
+  // villages: they are seeded, so the same world always holds the same one.
+  // Jump to the nearest, then check the buildings, the roads and the herd.
+  console.log('villages:');
+  {
+    const village = await page.evaluate(() => {
+      const found = window.__mq.nearestVillage(1500);
+      if (!found) return null;
+      return {
+        id: found.village.id,
+        name: found.village.name,
+        x: found.village.x,
+        z: found.village.z,
+        r: found.village.r,
+        houses: found.village.houses.length,
+      };
+    });
+    check('seed 424242 grows a village nearby', village !== null, JSON.stringify(village));
+    if (village) {
+      console.log(`    (village "${village.name}" at ${village.x},${village.z}, ${village.houses} houses)`);
+      // hover over the plaza first: the column scan below needs loaded chunks
+      await page.evaluate((v) => {
+        const p = window.__mq.player;
+        p.flying = true;
+        p.x = v.x + 0.5; p.z = v.z + 0.5; p.y = 48;
+        p.vx = p.vy = p.vz = 0;
+      }, village);
+      await sleep(3500);
+      await page.evaluate((v) => {
+        const mq = window.__mq;
+        const p = mq.player;
+        let h = -1;
+        for (let y = 60; y > 0; y--) {
+          if (mq.getBlock(v.x, y, v.z) !== 0) { h = y; break; }
+        }
+        p.flying = false;
+        p.y = h + 1;
+        p.vy = 0;
+        p.yaw = 0; p.pitch = 0;
+      }, village);
+      await sleep(3000); // let the herd spawn and the chunks around it mesh
+
+      const readHerd = () => page.evaluate(() => {
+        const out = [];
+        for (const c of window.__mq.creatures.values()) {
+          if (c.species.key !== 'villager') continue;
+          out.push({
+            id: c.id, x: c.x, y: c.y, z: c.z,
+            onGround: c.onGround,
+            leash: Math.hypot(c.x - c.home.x, c.z - c.home.z),
+          });
+        }
+        return out;
+      });
+
+      const herd = await readHerd();
+      check('villagers spawn in the village', herd.length >= 1, `villagers=${herd.length}`);
+      check('villagers stay leashed to their village',
+        herd.every((c) => c.leash <= village.r + 8), JSON.stringify(herd.map((c) => c.leash.toFixed(1))));
+      check('villagers stand on the ground', herd.every((c) => c.onGround));
+      check('villager positions are finite',
+        herd.every((c) => Number.isFinite(c.x + c.y + c.z)));
+
+      // and they walk about, exactly like the animals do
+      await sleep(2500);
+      const later = await readHerd();
+      let walked = 0;
+      for (const a of herd) {
+        const b = later.find((c) => c.id === a.id);
+        if (b) walked = Math.max(walked, Math.hypot(b.x - a.x, b.z - a.z));
+      }
+      check('villagers move around', walked > 0.2, `furthest step ${walked.toFixed(2)}`);
+
+      // the settlement itself: count the building blocks in the village volume
+      // (a top-down scan would only ever see roofs)
+      const built = await page.evaluate((v) => {
+        const ids = { thatch: 17, planks: 7, glass: 9, cobble: 12, hay: 18 };
+        const counts = { thatch: 0, planks: 0, glass: 0, cobble: 0, hay: 0 };
+        for (let dz = -v.r; dz <= v.r; dz++) {
+          for (let dx = -v.r; dx <= v.r; dx++) {
+            for (let y = 20; y <= 60; y++) {
+              const id = window.__mq.getBlock(v.x + dx, y, v.z + dz);
+              for (const k in ids) if (id === ids[k]) counts[k]++;
+            }
+          }
+        }
+        return counts;
+      }, village);
+      check('village has thatch roofs', built.thatch > 20, JSON.stringify(built));
+      check('village has plank houses', built.planks > 20, JSON.stringify(built));
+      check('village has glass windows', built.glass > 0, JSON.stringify(built));
+      check('village has cobbled roads', built.cobble > 20, JSON.stringify(built));
+      check('village has hay bales', built.hay > 0, JSON.stringify(built));
+
+      // look at a house for the record
+      await page.evaluate((v) => {
+        const mq = window.__mq;
+        const p = mq.player;
+        p.yaw = 0; p.pitch = -0.15;
+        if (v.houses && v.houses.length) {
+          const h = v.houses[0];
+          p.yaw = Math.atan2(-(h.x - p.x), -(h.z - p.z));
+        }
+      }, village);
+      await sleep(700);
+      await page.screenshot({ path: '/tmp/mq-village.png' });
+    }
+  }
+
+  // regression: world edits must survive a full quit & reopen. Place a block,
+  // save, reload the page from scratch and check the block is still there.
+  const pre = await page.evaluate(() => {
+    const mq = window.__mq;
+    const p = mq.player;
+    const bx = Math.floor(p.x), by = Math.floor(p.y) - 1, bz = Math.floor(p.z);
+    mq.setBlock(bx, by, bz, 8); // brick under the feet
+    mq.save();
+    return { bx, by, bz, seed: mq.seed };
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(
+    () => {
+      const b = document.getElementById('btn-play');
+      return b && !b.disabled;
+    },
+    { timeout: 90000, polling: 250 }
+  );
+  const post = await page.evaluate(
+    (b) => ({ block: window.__mq.getBlock(b.bx, b.by, b.bz), seed: window.__mq.seed }),
+    pre
+  );
+  check('block edits survive quit & reopen', post.block === 8, JSON.stringify(post));
+  check('world seed restored from save', post.seed === pre.seed, `${pre.seed} -> ${post.seed}`);
+
+  console.log('errors:');
+  const realErrors = errors.filter(
+    (e) => !/fonts\.googleapis|fonts\.gstatic|net::ERR|Failed to load resource|ERR_INTERNET/i.test(e)
+  );
+  check('no page errors', realErrors.length === 0, realErrors.join(' | '));
+  if (errors.length) console.log(`    (ignored network/font errors: ${errors.length - realErrors.length})`);
+} finally {
+  await browser.close();
+}
+
+function countColors(png, step) {
+  const seen = new Set();
+  for (let y = 0; y < png.height; y += step) {
+    for (let x = 0; x < png.width; x += step) {
+      const i = (png.width * y + x) << 2;
+      seen.add((png.data[i] >> 3) << 10 | (png.data[i + 1] >> 3) << 5 | (png.data[i + 2] >> 3));
+    }
+  }
+  return seen.size;
+}
+
+// color diversity within a horizontal band (fraction of height, from top)
+function countColorsRegion(png, step, fromFrac) {
+  const seen = new Set();
+  const y0 = Math.floor(png.height * fromFrac);
+  for (let y = y0; y < png.height; y += step) {
+    for (let x = 0; x < png.width; x += step) {
+      const i = (png.width * y + x) << 2;
+      seen.add((png.data[i] >> 3) << 10 | (png.data[i + 1] >> 3) << 5 | (png.data[i + 2] >> 3));
+    }
+  }
+  return seen.size;
+}
+
+function hasAccentGreen(png) {
+  for (let y = 0; y < png.height; y += 2) {
+    for (let x = 0; x < png.width; x += 2) {
+      const i = (png.width * y + x) << 2;
+      const r = png.data[i], g = png.data[i + 1], b = png.data[i + 2];
+      // #7ec850 with some tolerance for text shadow blending
+      if (g > 150 && r > 80 && r < 180 && b < 120 && g > r + 30 && g > b + 40) return true;
+    }
+  }
+  return false;
+}
+
+function sample(png, x, y) {
+  const i = (png.width * y + x) << 2;
+  return { r: png.data[i], g: png.data[i + 1], b: png.data[i + 2] };
+}
+
+console.log(failures === 0 ? '\nBROWSER TESTS PASSED' : `\n${failures} BROWSER TEST(S) FAILED`);
+process.exit(failures === 0 ? 0 : 1);

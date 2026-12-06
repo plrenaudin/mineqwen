@@ -75,6 +75,90 @@ function play(type, material, volume = 0.25, rate = 1) {
   } catch (e) { /* never break the game for audio */ }
 }
 
+// A short pitch sweep: a bubble blubs upwards, a dolphin whistles. Used for
+// the aquatic calls, where the noise-only `play` sounds like wet gravel.
+function sweep(f0, f1, dur, vol, type = 'sine') {
+  if (!ctx || !enabled) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0 * (0.9 + Math.random() * 0.2), t);
+    osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  } catch (e) { /* never break the game for audio */ }
+}
+
+// A chirp: two quick sweeps up, then a short trill down. Sparrows chatter,
+// gulls squawk once, ravens croak low.
+function chirp(f0, f1, dur, vol, count = 2, type = 'sine') {
+  if (!ctx || !enabled) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume();
+    const t0 = ctx.currentTime;
+    for (let i = 0; i < count; i++) {
+      const t = t0 + i * (dur * 1.6);
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0 * (0.94 + Math.random() * 0.12), t);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.5);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 0.8, t + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+  } catch (e) { /* never break the game for audio */ }
+}
+
+// A roar: filtered noise falling away under a low descending saw.
+function roar(vol = 0.16) {
+  if (!ctx || !enabled || !noiseBuffer) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime;
+    const dur = 1.5;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    src.loop = true;
+    src.playbackRate.value = 0.6;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, t);
+    filter.frequency.exponentialRampToValueAtTime(160, t + dur);
+    filter.Q.value = 3;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + dur + 0.05);
+
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(52, t + dur * 0.8);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.3);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g2).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  } catch (e) { /* never break the game for audio */ }
+}
+
 export const sfx = {
   breakBlock: (material) => play('break', material, 0.3),
   placeBlock: (material) => play('place', material, 0.28),
@@ -85,4 +169,15 @@ export const sfx = {
   call: (rate = 1) => play('call', 'soft', 0.09, rate),
   // villager mumbling: shorter and wooden rather than a distant lowing
   villager: () => play('call', 'wood', 0.08, 1.7),
+  // sea life: fish blub, dolphins whistle
+  seaCall: (species) => (species.key === 'dolphin'
+    ? sweep(880, 2100, 0.2, 0.05, 'triangle')
+    : sweep(300 * (species.callRate || 1), 760 * (species.callRate || 1), 0.16, 0.05)),
+  // birds: a sparrow chatters, a gull squawks once, a raven croaks
+  bird: (key) => (key === 'gull'
+    ? chirp(1400, 2400, 0.13, 0.05, 1, 'sawtooth')
+    : key === 'raven'
+      ? chirp(520, 900, 0.2, 0.05, 2, 'triangle')
+      : chirp(2600, 4200, 0.07, 0.035, 3)),
+  dragon: () => roar(0.14),
 };

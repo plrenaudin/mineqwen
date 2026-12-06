@@ -5,7 +5,8 @@
 // gait, or the biped walk for the humanoid species).
 
 import * as THREE from 'three';
-import { PALETTES, SPECIES } from './creatures.js';
+import { PALETTES, SPECIES, paletteFor } from './creatures.js';
+import { clamp } from './noise.js';
 
 const TAU = Math.PI * 2;
 
@@ -73,6 +74,204 @@ function getFlashMaterial() {
 // Models face -Z, origin at the feet. legOffsets are [x, z] hips; front is
 // the negative-Z side. Geometry is cached per species and shared by rigs.
 const geomCache = new Map();
+// Sea life is drawn around its own centre instead of its feet: the rig sits
+// at the middle of the AABB and pitches/rolls about that, so a fish can tilt
+// nose-up, bank into a turn or hang vertically like a squid.
+function buildSwimmerGeoms(key, variant) {
+  const cacheKey = key + '#' + variant;
+  const hit = geomCache.get(cacheKey);
+  if (hit) return hit;
+  const pal = paletteFor(key, variant);
+  let g;
+
+  if (key === 'fish') {
+    g = {
+      bodyGeom: mergeGeoms([
+        boxGeom(0.30, 0.26, 0.42, pal.body, 0, 0, 0),                // body
+        boxGeom(0.31, 0.11, 0.38, pal.belly, 0, -0.10, -0.01),       // belly
+        boxGeom(0.05, 0.14, 0.16, pal.fin, 0, 0.17, 0.03),           // dorsal fin
+        boxGeom(0.14, 0.04, 0.11, pal.fin, -0.19, -0.02, 0.02),      // pectoral fins
+        boxGeom(0.14, 0.04, 0.11, pal.fin, 0.19, -0.02, 0.02),
+        boxGeom(0.05, 0.05, 0.03, pal.eye, -0.13, 0.05, -0.20),      // eyes
+        boxGeom(0.05, 0.05, 0.03, pal.eye, 0.13, 0.05, -0.20),
+      ]),
+      tailGeom: mergeGeoms([
+        boxGeom(0.10, 0.11, 0.10, pal.body, 0, 0, -0.02),            // tail stock
+        boxGeom(0.04, 0.24, 0.16, pal.fin, 0, 0, 0.12),              // fluke
+      ]),
+      tailPos: [0, 0, 0.21],
+    };
+  } else if (key === 'squid') {
+    // mantle up, eight arms trailing: squids hover head-down over the floor
+    const arms = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      arms.push([
+        boxGeom(0.075, 0.28, 0.075, pal.body, Math.cos(a) * 0.11, -0.30, Math.sin(a) * 0.11),
+        boxGeom(0.055, 0.14, 0.055, pal.fin, Math.cos(a) * 0.13, -0.48, Math.sin(a) * 0.13),
+      ]);
+    }
+    g = {
+      bodyGeom: mergeGeoms([
+        boxGeom(0.34, 0.30, 0.34, pal.mantle, 0, 0.14, 0),           // mantle
+        boxGeom(0.24, 0.20, 0.24, pal.mantle, 0, 0.34, 0),
+        boxGeom(0.14, 0.16, 0.14, pal.mantle, 0, 0.50, 0),
+        boxGeom(0.30, 0.22, 0.30, pal.body, 0, -0.08, 0),            // head
+        boxGeom(0.20, 0.05, 0.18, pal.fin, -0.20, 0.26, 0),          // side fins
+        boxGeom(0.20, 0.05, 0.18, pal.fin, 0.20, 0.26, 0),
+        boxGeom(0.09, 0.09, 0.05, pal.eye, -0.15, -0.06, -0.13),     // eyes
+        boxGeom(0.09, 0.09, 0.05, pal.eye, 0.15, -0.06, -0.13),
+        boxGeom(0.05, 0.05, 0.03, pal.accent, -0.15, -0.06, -0.155),
+        boxGeom(0.05, 0.05, 0.03, pal.accent, 0.15, -0.06, -0.155),
+      ]),
+      // two alternating groups of arms: undulating them out of phase reads
+      // as a whole squid paddling rather than four sticks swinging
+      tentacleGeoms: [
+        mergeGeoms(arms.filter((_, i) => i % 2 === 0).flat()),
+        mergeGeoms(arms.filter((_, i) => i % 2 === 1).flat()),
+      ],
+      tentaclePos: [0, 0, 0], // arms hang from the body centre, so they swing
+    };
+  } else if (key === 'octopus') {
+    // a dome on the sea floor with eight arms splayed out over the sand
+    const arms = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + 0.2;
+      const cx = Math.cos(a);
+      const cz = Math.sin(a);
+      arms.push([
+        boxGeom(0.10, 0.10, 0.26, pal.body, cx * 0.30, -0.16, cz * 0.30),
+        boxGeom(0.07, 0.07, 0.18, pal.fin, cx * 0.46, -0.22, cz * 0.46),
+      ]);
+    }
+    g = {
+      bodyGeom: mergeGeoms([
+        boxGeom(0.46, 0.30, 0.42, pal.mantle, 0, 0.16, 0),           // mantle
+        boxGeom(0.32, 0.12, 0.30, pal.mantle, 0, 0.35, 0),
+        boxGeom(0.50, 0.16, 0.46, pal.body, 0, -0.04, 0),            // skirt
+        boxGeom(0.11, 0.11, 0.05, pal.eye, -0.17, 0.14, -0.20),      // eyes
+        boxGeom(0.11, 0.11, 0.05, pal.eye, 0.17, 0.14, -0.20),
+        boxGeom(0.06, 0.06, 0.03, pal.accent, -0.17, 0.14, -0.225),
+        boxGeom(0.06, 0.06, 0.03, pal.accent, 0.17, 0.14, -0.225),
+      ]),
+      tentacleGeoms: [
+        mergeGeoms(arms.slice(0, 4).flat()),
+        mergeGeoms(arms.slice(4).flat()),
+      ],
+      tentaclePos: [0, 0, 0],
+    };
+  } else {
+    // dolphin: torpedo body, tall dorsal, wide fluke
+    g = {
+      bodyGeom: mergeGeoms([
+        boxGeom(0.40, 0.42, 0.80, pal.body, 0, 0, 0),                // body
+        boxGeom(0.34, 0.16, 0.70, pal.belly, 0, -0.17, -0.02),       // belly
+        boxGeom(0.30, 0.28, 0.24, pal.body, 0, 0.02, -0.48),         // melon
+        boxGeom(0.14, 0.12, 0.26, pal.body, 0, -0.07, -0.70),        // rostrum
+        boxGeom(0.06, 0.26, 0.26, pal.fin, 0, 0.31, 0.06),           // dorsal fin
+        boxGeom(0.24, 0.06, 0.16, pal.fin, -0.28, -0.13, -0.12),     // pectoral fins
+        boxGeom(0.24, 0.06, 0.16, pal.fin, 0.28, -0.13, -0.12),
+        boxGeom(0.05, 0.05, 0.03, pal.eye, -0.19, 0.03, -0.45),      // eyes
+        boxGeom(0.05, 0.05, 0.03, pal.eye, 0.19, 0.03, -0.45),
+      ]),
+      tailGeom: mergeGeoms([
+        boxGeom(0.14, 0.16, 0.22, pal.body, 0, 0, -0.02),            // tail stock
+        boxGeom(0.50, 0.05, 0.18, pal.fin, 0, 0, 0.14),              // fluke
+      ]),
+      tailPos: [0, 0, 0.40],
+    };
+  }
+
+  geomCache.set(cacheKey, g);
+  return g;
+}
+
+// ------------------------------------------------------------------ flyers
+// Birds and dragons are drawn around their own centre too: the rig hovers, so
+// it pitches about the middle and rolls into the turn like a swimmer does.
+function buildFlyerGeoms(key, variant) {
+  const cacheKey = 'fly:' + key + '#' + variant;
+  const hit = geomCache.get(cacheKey);
+  if (hit) return hit;
+  const pal = paletteFor(key, variant);
+  let g;
+
+  if (key === 'dragon') {
+    g = {
+      bodyGeom: mergeGeoms([
+        boxGeom(1.05, 0.95, 2.20, pal.body, 0, 0, 0),                 // body
+        boxGeom(0.90, 0.32, 1.90, pal.belly, 0, -0.46, -0.05),        // belly
+        boxGeom(0.60, 0.60, 0.95, pal.body, 0, 0.26, -1.45),          // neck
+        boxGeom(0.62, 0.20, 0.30, pal.accent, 0, 0.55, -0.95),        // neck ridge
+        // a dorsal ridge down the spine: three spikes, tallest in the middle
+        boxGeom(0.12, 0.26, 0.16, pal.horn, 0, 0.62, -0.45),
+        boxGeom(0.12, 0.20, 0.16, pal.horn, 0, 0.58, 0.05),
+        boxGeom(0.12, 0.14, 0.16, pal.horn, 0, 0.54, 0.50),
+        boxGeom(0.32, 0.34, 0.32, pal.body, -0.46, -0.60, 0.55),      // hind legs
+        boxGeom(0.32, 0.34, 0.32, pal.body, 0.46, -0.60, 0.55),
+      ]),
+      headGeom: mergeGeoms([
+        boxGeom(0.70, 0.60, 1.00, pal.body, 0, 0, -0.40),             // skull
+        boxGeom(0.42, 0.26, 0.45, pal.body, 0, -0.08, -1.05),         // snout
+        boxGeom(0.16, 0.46, 0.16, pal.horn, -0.26, 0.44, 0.02),       // horns
+        boxGeom(0.16, 0.46, 0.16, pal.horn, 0.26, 0.44, 0.02),
+        boxGeom(0.10, 0.10, 0.06, pal.eye, -0.30, 0.14, -0.62),       // eyes
+        boxGeom(0.10, 0.10, 0.06, pal.eye, 0.30, 0.14, -0.62),
+      ]),
+      jawGeom: mergeGeoms([
+        boxGeom(0.54, 0.18, 0.90, pal.accent, 0, 0, -0.45),           // lower jaw
+        boxGeom(0.10, 0.10, 0.12, pal.horn, -0.16, 0.12, -0.80),      // teeth
+        boxGeom(0.10, 0.10, 0.12, pal.horn, 0.16, 0.12, -0.80),
+      ]),
+      headPos: [0, 0.34, -1.80],
+      jawPos: [0, -0.16, 0.10],
+      // wings: an arm out to the shoulder, then a big membrane hanging off it
+      wingGeoms: [-1, 1].map((side) => mergeGeoms([
+        boxGeom(0.90, 0.16, 0.50, pal.body, side * 0.55, 0.02, 0),    // arm
+        boxGeom(1.80, 0.06, 1.60, pal.wing, side * 1.60, -0.06, 0.30), // membrane
+        boxGeom(0.12, 0.12, 1.70, pal.horn, side * 2.40, 0.04, 0.30),  // leading edge
+        boxGeom(0.10, 0.10, 0.30, pal.horn, side * 2.40, 0.04, -0.60),
+      ])),
+      wingPos: [0, 0.42, -0.25],
+      tailGeoms: [
+        mergeGeoms([boxGeom(0.50, 0.45, 0.70, pal.body, 0, 0, 0.35)]),
+        mergeGeoms([boxGeom(0.32, 0.30, 0.70, pal.body, 0, 0, 0.35),
+          boxGeom(0.55, 0.06, 0.45, pal.accent, 0, 0.18, 0.62)]),
+        mergeGeoms([boxGeom(0.20, 0.20, 0.60, pal.body, 0, 0, 0.30),
+          boxGeom(0.40, 0.40, 0.06, pal.wing, 0, 0, 0.62)]),
+      ],
+      tailPos: [0, 0.05, 1.15],
+      // A dragon is the biggest thing in the sky: the rig is scaled up here
+      // (the outer group keeps the per-animal variety scale in main.js), and
+      // DRAGON.width/height in birds.js match the wingspan this draws.
+      scale: 2,
+    };
+  } else {
+    const gull = key === 'gull';
+    g = {
+      bodyGeom: mergeGeoms([
+        boxGeom(0.22, 0.20, 0.40, pal.body, 0, 0, 0),                 // body
+        boxGeom(0.18, 0.16, 0.18, gull ? pal.head : pal.body, 0, 0.12, -0.24),  // head
+        boxGeom(0.06, 0.05, 0.12, pal.beak, 0, 0.09, -0.38),          // beak
+        boxGeom(0.05, 0.05, 0.03, pal.eye, -0.08, 0.15, -0.32),       // eyes
+        boxGeom(0.05, 0.05, 0.03, pal.eye, 0.08, 0.15, -0.32),
+        boxGeom(0.16, 0.04, 0.20, pal.wing, 0, 0.02, 0.26),           // tail
+        boxGeom(0.06, 0.06, 0.10, pal.accent, -0.06, -0.12, 0.02),    // feet
+        boxGeom(0.06, 0.06, 0.10, pal.accent, 0.06, -0.12, 0.02),
+      ]),
+      // one wing per side, hinged at the shoulder
+      wingGeoms: [-1, 1].map((side) => mergeGeoms([
+        boxGeom(0.34, 0.04, 0.24, pal.wing, side * 0.19, 0, 0),
+        boxGeom(0.22, 0.03, 0.18, pal.accent, side * 0.40, -0.01, 0.04),
+      ])),
+      wingPos: [0, 0.08, -0.02],
+      scale: 1,
+    };
+  }
+
+  geomCache.set(cacheKey, g);
+  return g;
+}
 
 function buildQuadruped(key, cfg) {
   const pal = PALETTES[key];
@@ -173,9 +372,10 @@ function buildSpeciesGeoms(key) {
 }
 
 // Villagers are bipeds: two legs, two swinging arms, one big-nosed head.
-function buildBipedGeoms(key) {
-  if (geomCache.has(key)) return geomCache.get(key);
-  const pal = PALETTES[key];
+function buildBipedGeoms(key, variant = 0) {
+  const cacheKey = key + '#' + variant;
+  if (geomCache.has(cacheKey)) return geomCache.get(cacheKey);
+  const pal = paletteFor(key, variant);
   const legGeom = boxGeom(0.17, 0.72, 0.17, pal.leg, 0, -0.36, 0);
   const armGeom = boxGeom(0.15, 0.62, 0.16, pal.body, 0, -0.31, 0);
   const body = mergeGeoms([
@@ -208,18 +408,22 @@ function buildBipedGeoms(key) {
     headGeom: head,
     headPos: [0, 1.44, 0],
   };
-  geomCache.set(key, g);
+  geomCache.set(cacheKey, g);
   return g;
 }
 
 // ------------------------------------------------------------------- rigs
 /**
  * Build a fresh rig for a species. Callers position/rotate/scale the group.
- * @param speciesKey 'sheep' | 'cow' | 'pig' | 'chicken' | 'villager'
+ * @param speciesKey 'sheep' | 'cow' | 'pig' | 'chicken' | 'villager' | fish...
+ * @param variant palette morph (sea life only; 0 for the land animals)
  */
-export function buildCreatureRig(speciesKey) {
+export function buildCreatureRig(speciesKey, variant = 0) {
   const sp = SPECIES[speciesKey];
-  return sp && sp.humanoid ? buildBipedRig(speciesKey) : buildQuadrupedRig(speciesKey);
+  if (!sp) return null;
+  if (sp.flying) return buildFlyerRig(speciesKey, variant);
+  if (sp.aquatic) return buildSwimmerRig(speciesKey, variant);
+  return sp.humanoid ? buildBipedRig(speciesKey, variant) : buildQuadrupedRig(speciesKey);
 }
 
 function buildQuadrupedRig(key) {
@@ -256,8 +460,139 @@ function buildQuadrupedRig(key) {
   };
 }
 
-function buildBipedRig(key) {
-  const g = buildBipedGeoms(key);
+// Fish, squid, octopuses and dolphins: a body that pitches about its middle,
+// a wagging tail (or undulating arms) and nothing else to animate.
+function buildSwimmerRig(key, variant) {
+  const g = buildSwimmerGeoms(key, variant);
+  const mat = getCreatureMaterial();
+
+  const group = new THREE.Group();
+  const pivot = new THREE.Group();
+  group.add(pivot);
+
+  const body = new THREE.Mesh(g.bodyGeom, mat);
+  pivot.add(body);
+  const meshes = [body];
+
+  let tail = null;
+  if (g.tailGeom) {
+    tail = new THREE.Group();
+    if (g.tailPos) tail.position.fromArray(g.tailPos);
+    const fin = new THREE.Mesh(g.tailGeom, mat);
+    tail.add(fin);
+    pivot.add(tail);
+    meshes.push(fin);
+  }
+
+  const tents = [];
+  for (let i = 0; i < (g.tentacleGeoms || []).length; i++) {
+    const grp = new THREE.Group();
+    if (g.tentaclePos) grp.position.fromArray(g.tentaclePos);
+    const m = new THREE.Mesh(g.tentacleGeoms[i], mat);
+    grp.add(m);
+    pivot.add(grp);
+    tents.push(grp);
+    meshes.push(m);
+  }
+
+  return {
+    group,
+    pivot,
+    tail,
+    tents,
+    meshes,
+    aquatic: true,
+    swing: 0,
+    time: Math.random() * 10,
+    seedOffset: Math.random() * TAU,
+    lastYaw: 0,
+    flashing: false,
+  };
+}
+
+// Birds and dragons: a body that hangs in the air, two wings that beat, and
+// (for the dragon) a jaw that opens when it roars.
+function buildFlyerRig(key, variant) {
+  const g = buildFlyerGeoms(key, variant);
+  const mat = getCreatureMaterial();
+
+  const group = new THREE.Group();
+  const pivot = new THREE.Group();
+  group.add(pivot);
+
+  const body = new THREE.Mesh(g.bodyGeom, mat);
+  pivot.add(body);
+  const meshes = [body];
+
+  const wings = [];
+  for (const wg of g.wingGeoms) {
+    const grp = new THREE.Group();
+    grp.position.fromArray(g.wingPos);
+    const m = new THREE.Mesh(wg, mat);
+    grp.add(m);
+    pivot.add(grp);
+    wings.push(grp);
+    meshes.push(m);
+  }
+
+  let head = null;
+  let jaw = null;
+  if (g.headGeom) {
+    head = new THREE.Group();
+    head.position.fromArray(g.headPos);
+    const hm = new THREE.Mesh(g.headGeom, mat);
+    head.add(hm);
+    pivot.add(head);
+    meshes.push(hm);
+    if (g.jawGeom) {
+      jaw = new THREE.Group();
+      jaw.position.fromArray(g.jawPos);
+      const jm = new THREE.Mesh(g.jawGeom, mat);
+      jaw.add(jm);
+      head.add(jaw);
+      meshes.push(jm);
+    }
+  }
+
+  const tails = [];
+  if (g.tailGeoms) {
+    // chained segments: each hangs off the one before it, so a wag ripples
+    let parent = pivot;
+    let z = g.tailPos ? g.tailPos[2] : 0;
+    g.tailGeoms.forEach((tg, i) => {
+      const grp = new THREE.Group();
+      grp.position.set(g.tailPos ? g.tailPos[0] : 0, g.tailPos ? g.tailPos[1] : 0, z);
+      const m = new THREE.Mesh(tg, mat);
+      grp.add(m);
+      parent.add(grp);
+      tails.push(grp);
+      meshes.push(m);
+      parent = grp;
+      z = i === 0 ? 0.7 : 0.7;
+    });
+  }
+
+  return {
+    group,
+    pivot,
+    wings,
+    head,
+    jaw,
+    tails,
+    meshes,
+    flying: true,
+    // the species size (dragons are drawn at 2x), so main.js can layer its
+    // per-animal variety scale on top instead of replacing it
+    baseScale: g.scale || 1,
+    swing: 0,
+    time: Math.random() * 10,
+    seedOffset: Math.random() * TAU,
+    flashing: false,
+  };
+}
+
+function buildBipedRig(key, variant = 0) {
+  const g = buildBipedGeoms(key, variant);
   const mat = getCreatureMaterial();
 
   const group = new THREE.Group();
@@ -306,6 +641,8 @@ function buildBipedRig(key) {
  * @param dt seconds (0 freezes animation, e.g. while paused)
  */
 export function animateCreatureRig(rig, c, dt) {
+  if (rig.flying) return animateFlyerRig(rig, c, dt);
+  if (rig.aquatic) return animateSwimmerRig(rig, c, dt);
   if (rig.biped) return animateBipedRig(rig, c, dt);
   rig.time += dt;
   rig.group.position.set(c.x, c.y, c.z);
@@ -382,6 +719,108 @@ function animateBipedRig(rig, c, dt) {
   hg.rotation.y += (targetY - hg.rotation.y) * Math.min(1, dt * 3);
 
   const wantFlash = c.hurtT > 0;
+  if (wantFlash !== rig.flashing) {
+    rig.flashing = wantFlash;
+    const m = wantFlash ? getFlashMaterial() : getCreatureMaterial();
+    for (const mesh of rig.meshes) mesh.material = m;
+  }
+}
+/**
+ * Pose a swimmer: heading from the yaw, nose up/down from the pitch, a bank
+ * into every turn, and a tail (or arms) that only works when it is swimming.
+ */
+function animateSwimmerRig(rig, c, dt) {
+  const sp = c.species;
+  rig.time += dt;
+  rig.group.position.set(c.x, c.y + sp.height * 0.5, c.z);
+  rig.group.rotation.y = c.yaw;
+
+  // ---- bank into the turn: how fast the heading is changing
+  let dYaw = c.yaw - rig.lastYaw;
+  while (dYaw > Math.PI) dYaw -= TAU;
+  while (dYaw < -Math.PI) dYaw += TAU;
+  rig.lastYaw = c.yaw;
+
+  const pivot = rig.pivot;
+  pivot.rotation.x += (c.pitch - pivot.rotation.x) * Math.min(1, dt * 8);
+  const bank = clamp(-dYaw / Math.max(dt, 1e-3) * 0.12, -0.6, 0.6);
+  pivot.rotation.z += (bank - pivot.rotation.z) * Math.min(1, dt * 5);
+
+  // ---- stranded: flip about on the deck instead of swimming
+  if (c.dryT > 0) {
+    pivot.rotation.z = Math.sin(c.phase * 1.6) * 0.5;
+    pivot.rotation.x = Math.sin(c.phase * 2.3) * 0.3;
+  }
+
+  // ---- tail: a fast wag while cruising, a lazy one while hovering
+  if (rig.tail) {
+    // the swim cycle already speeds up with the creature, so the wag does too
+    const amp = c.moving ? 0.55 : 0.16;
+    rig.swing += (amp - rig.swing) * Math.min(1, dt * 6);
+    rig.tail.rotation.y = Math.sin(c.phase * 2.2 + rig.seedOffset) * rig.swing;
+  }
+
+  // ---- arms: undulate slowly, flare out when it jets away in a panic
+  if (rig.tents.length) {
+    const flare = c.state === 'panic' ? 0.55 : 0.12;
+    for (let i = 0; i < rig.tents.length; i++) {
+      const t = rig.tents[i];
+      const sway = Math.sin(rig.time * (c.moving ? 2.4 : 1.1) + i * 1.7 + rig.seedOffset) * flare;
+      t.rotation.x += (sway - t.rotation.x) * Math.min(1, dt * 4);
+      t.rotation.z += (Math.cos(rig.time * 1.3 + i) * flare * 0.5 - t.rotation.z) * Math.min(1, dt * 4);
+    }
+  }
+
+  const wantFlash = c.hurtT > 0;
+  if (wantFlash !== rig.flashing) {
+    rig.flashing = wantFlash;
+    const m = wantFlash ? getFlashMaterial() : getCreatureMaterial();
+    for (const mesh of rig.meshes) mesh.material = m;
+  }
+}
+
+/**
+ * Pose a flyer: it hangs in the air under its own centre, rolls into the turn,
+ * beats its wings faster when it dives or is being chased, and (dragons only)
+ * opens its jaw when it roars.
+ */
+function animateFlyerRig(rig, f, dt) {
+  const sp = f.species;
+  rig.time += dt;
+  rig.group.position.set(f.x, f.y + sp.height * 0.5, f.z);
+  rig.group.rotation.y = f.yaw;
+  rig.group.rotation.z = f.bank || 0;
+  rig.pivot.rotation.x += ((f.pitch || 0) - rig.pivot.rotation.x) * Math.min(1, dt * 6);
+
+  // ---- wings: a slow glide when cruising, a hard beat when climbing away
+  const busy = f.state === 'dive' || f.state === 'startle';
+  const amp = busy ? 1.05 : 0.62;
+  const base = sp.dragon ? -0.08 : -0.1;
+  const beat = Math.sin(f.flap) * amp + base;
+  for (let i = 0; i < rig.wings.length; i++) {
+    const side = i === 0 ? 1 : -1;   // the first wing is built on -x
+    rig.wings[i].rotation.z += (beat * side - rig.wings[i].rotation.z) * Math.min(1, dt * 22);
+    rig.wings[i].rotation.y += ((busy ? 0.18 : 0) * side - rig.wings[i].rotation.y) * Math.min(1, dt * 6);
+  }
+
+  // ---- tail: ripples down the chain
+  for (let i = 0; i < rig.tails.length; i++) {
+    const sway = Math.sin(f.flap * 0.5 + i * 0.9 + rig.seedOffset) * (sp.dragon ? 0.16 : 0.08);
+    rig.tails[i].rotation.y += (sway - rig.tails[i].rotation.y) * Math.min(1, dt * 6);
+    if (sp.dragon) rig.tails[i].rotation.x += (Math.sin(f.flap * 0.3 + i) * 0.06 - rig.tails[i].rotation.x) * Math.min(1, dt * 4);
+  }
+
+  // ---- head: level in flight, up when it roars
+  if (rig.head) {
+    const want = f.roarT > 0 ? -0.5 : Math.sin(rig.time * 0.9 + rig.seedOffset) * 0.12;
+    rig.head.rotation.x += (want - rig.head.rotation.x) * Math.min(1, dt * 5);
+  }
+  if (rig.jaw) {
+    const open = f.roarT > 0 ? 0.55 : 0.05;
+    rig.jaw.rotation.x += (open - rig.jaw.rotation.x) * Math.min(1, dt * 8);
+  }
+
+  const wantFlash = f.hurtT > 0;
   if (wantFlash !== rig.flashing) {
     rig.flashing = wantFlash;
     const m = wantFlash ? getFlashMaterial() : getCreatureMaterial();

@@ -1,6 +1,7 @@
 // Voxel raycast (Amanatides & Woo grid traversal). Pure logic.
 
 import { B, BLOCKS } from './blocks.js';
+import { WORLD_HEIGHT } from './worldgen.js';
 
 /**
  * Ray-march the voxel grid.
@@ -54,7 +55,7 @@ export function raycast(getBlock, origin, dir, maxDist = 6) {
     }
     if (t > maxDist) break;
     // don't raycast outside the vertical world bounds
-    if (y < 0 || y > 127) break;
+    if (y < 0 || y > WORLD_HEIGHT) break;
   }
   return null;
 }

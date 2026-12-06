@@ -16,6 +16,7 @@ export const PLAYER = {
   SWIM_SPEED: 3.0,
   SWIM_UP: 4.2,
   SWIM_CLIMB: 9.8,
+  CLIMB_DOWN: 4.0,   // shuffling down a ladder
   MAX_FALL: 50,
 };
 
@@ -50,6 +51,30 @@ export class Player {
   }
 
   /**
+   * Is there a ladder to hold on to? The hand reaches out in front of the
+   * chest as well as into the body, so you can grab a ladder from the room
+   * next door without clipping into the rung.
+   *
+   * @param getBlock (wx, wy, wz) => id
+   * @returns `{ def, x, y, z }` for the rung being held, or null
+   */
+  ladderAt(getBlock) {
+    const hw = PLAYER.HALF_WIDTH;
+    const xs = [Math.floor(this.x), Math.floor(this.x - hw), Math.floor(this.x + hw)];
+    const zs = [Math.floor(this.z), Math.floor(this.z - hw), Math.floor(this.z + hw)];
+    const ys = [Math.floor(this.y + 0.4), Math.floor(this.y + 1.2)];
+    for (const y of ys) {
+      for (const x of xs) {
+        for (const z of zs) {
+          const def = BLOCKS[getBlock(x, y, z)];
+          if (def && def.ladder) return { def, x, y, z };
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
    * @param input { fwd, strafe, jump, sneak, sprint } in [-1..1]/bool
    * @param getBlock (wx, wy, wz) => id
    * @param dt seconds (clamped by caller)
@@ -66,6 +91,38 @@ export class Player {
     const headBlock = getBlock(Math.floor(this.x), Math.floor(this.eyeY()), Math.floor(this.z));
     this.inWater = feetBlock === B.WATER || headBlock === B.WATER;
     this.underwater = headBlock === B.WATER;
+
+    // ---- ladders: hold on, and Space is up / Shift is down. No gravity while
+    // you have a rung, so a ladder is also how you get *down* a well.
+    const hold = this.flying || this.inWater ? null : this.ladderAt(getBlock);
+    this.onLadder = !!hold;
+    if (hold) {
+      this.onGround = false;
+      const climb = hold.def.climb;
+      this.vy = input.jump ? climb : input.sneak ? -PLAYER.CLIMB_DOWN : 0;
+      let sx = -Math.sin(this.yaw) * input.fwd + Math.cos(this.yaw) * input.strafe;
+      let sz = -Math.cos(this.yaw) * input.fwd - Math.sin(this.yaw) * input.strafe;
+      const sl = Math.hypot(sx, sz);
+      let pullX = 0;
+      let pullZ = 0;
+      if (sl > 1e-6) {
+        // shuffling along a rung is slow
+        sx = (sx / sl) * climb * 0.62;
+        sz = (sz / sl) * climb * 0.62;
+      } else {
+        sx = 0;
+        sz = 0;
+        // A rung is narrower than you are, and a head that is not over the
+        // hatch bumps the floor above on the way up: slide onto the ladder.
+        const pull = Math.min(1, 12 * dt);
+        pullX = (hold.x + 0.5 - this.x) * pull;
+        pullZ = (hold.z + 0.5 - this.z) * pull;
+      }
+      this.vx = sx;
+      this.vz = sz;
+      this.move(sx * dt + pullX, this.vy * dt, sz * dt + pullZ, solidAt);
+      return;
+    }
 
     // ---- desired horizontal velocity from input
     let speed;

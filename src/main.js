@@ -3,12 +3,17 @@
 
 import * as THREE from 'three';
 import { B, BLOCKS, HOTBAR, blockName } from './blocks.js';
-import { WorldGen, findSpawn, CHUNK_X, CHUNK_Z, WORLD_HEIGHT, floodWaterCells } from './worldgen.js';
+import { WorldGen, findSpawn, CHUNK_X, CHUNK_Z, WORLD_HEIGHT, SEA_LEVEL, TREE_LINE, floodWaterCells } from './worldgen.js';
 import { meshChunk } from './mesher.js';
 import { raycast } from './raycast.js';
 import { Player, blockIntersectsPlayer } from './player.js';
 import { CreatureManager, raycastCreature, speciesParticleColor } from './creatures.js';
+import { nearestSea } from './sealife.js';
 import { nearestVillage } from './village.js';
+import { nearestCity } from './city.js';
+import { nearestCastle } from './castle.js';
+import { nearestPort } from './port.js';
+import { nearestDragon } from './birds.js';
 import { buildCreatureRig, animateCreatureRig } from './mobmodels.js';
 import { buildTextures, blockIcon } from './textures.js';
 import { initAudio, resumeAudio, sfx } from './audio.js';
@@ -39,8 +44,9 @@ let gen, player;
 let creatureMgr = null;
 const creatureRigs = new Map();  // creature id -> { group, ... }
 let lastCallTime = 0;
-let lastVillageSeen = null;   // village whose name we last announced
+let lastPlaceSeen = null;     // settlement whose name we last announced
 let villageCheckKey = '';    // player chunk the last announcement check ran on
+let lastDragonSeen = null;   // dragon id we last announced
 let worldSeed = 0;
 let playerSpawn = { x: 0.5, y: 40, z: 0.5 };
 const chunks = new Map();      // "cx,cz" -> { cx, cz, data, meshes[], dirty }
@@ -146,7 +152,9 @@ function bucketToGeometry(bucket) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(bucket.normals, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(bucket.uvs, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(bucket.colors, 3));
-  g.setIndex(bucket.indices);
+  // the mesher hands back exact-size typed arrays; THREE needs a real
+  // BufferAttribute around an index buffer (a raw typed array is not wrapped)
+  g.setIndex(new THREE.BufferAttribute(bucket.indices, 1));
   g.computeBoundingSphere();
   return g;
 }
@@ -159,7 +167,7 @@ function buildChunkMeshes(chunk) {
   }
   chunk.meshes = [];
 
-  const buckets = meshChunk(getBlock, occludes, chunk.cx, chunk.cz);
+  const buckets = meshChunk(getBlock, occludes, chunk.cx, chunk.cz, chunk.data);
 
   const add = (bucket, material, order) => {
     const geo = bucketToGeometry(bucket);
@@ -427,7 +435,14 @@ function updateParticles(dt) {
       particleData.splice(i, 1);
       continue;
     }
-    p.vy -= 18 * dt;
+    if (p.bub) {
+      // bubbles rise, wobble on the way up and pop at the surface
+      p.vy += 2.4 * dt;
+      if (p.vy > 1.5) p.vy = 1.5;
+      p.x += Math.sin(p.life * 8) * 0.015;
+    } else {
+      p.vy -= 18 * dt;
+    }
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     p.z += p.vz * dt;
@@ -461,6 +476,77 @@ function spawnPoofParticles(x, y, z, color, n = 16) {
   }
 }
 
+// Bubbles from the fish nearby: cheap ambience, and a hint of where the sea
+// life is when the fog hides it. They rise instead of falling (see update).
+function spawnBubble(x, y, z) {
+  if (particleData.length >= MAX_PARTICLES) return;
+  particleData.push({
+    x: x + (Math.random() - 0.5) * 0.25,
+    y,
+    z: z + (Math.random() - 0.5) * 0.25,
+    vx: (Math.random() - 0.5) * 0.2,
+    vy: 0.5 + Math.random() * 0.5,
+    vz: (Math.random() - 0.5) * 0.2,
+    life: 1.2 + Math.random() * 1.4,
+    r: 0.72, g: 0.87, b: 0.95,
+    bub: true,
+  });
+}
+
+let bubbleT = 0;
+function emitBubbles(dt) {
+  bubbleT -= dt;
+  if (bubbleT > 0) return;
+  bubbleT = 0.2;
+  const rate = 0.22; // per swimmer per 0.2s: a shoal never boils
+  for (const c of creatureMgr.creatures.values()) {
+    if (!c.species.aquatic || Math.random() > rate) continue;
+    const dx = c.x - player.x;
+    const dy = c.y - player.y;
+    const dz = c.z - player.z;
+    if (dx * dx + dy * dy + dz * dz > 256) continue; // within 16 blocks
+    spawnBubble(c.x, c.y + c.species.height * 0.7, c.z);
+  }
+}
+
+/**
+ * The settlement the player is standing in, nearest first: a city swallows its
+ * villages, and a castle or a port wins over anything smaller it covers.
+ * @returns {{ id: string, name: string, label: string } | null}
+ */
+function nearestPlace(seed, gen, x, z) {
+  const near = 120;
+  const city = nearestCity(seed, gen, x, z, near);
+  if (city && city.dist < city.city.r + 24) {
+    return { id: 'c' + city.city.id, name: city.city.name, label: 'City of' };
+  }
+  const castle = nearestCastle(seed, gen, x, z, near);
+  if (castle && castle.dist < castle.castle.r + 12) {
+    return { id: 'k' + castle.castle.id, name: castle.castle.name, label: 'Castle of' };
+  }
+  const port = nearestPort(seed, gen, x, z, near);
+  if (port && port.dist < port.port.r + 12) {
+    return { id: 'p' + port.port.id, name: port.port.name, label: 'Port of' };
+  }
+  const village = nearestVillage(seed, gen, x, z, near);
+  if (village && village.dist < village.village.r + 12) {
+    return { id: 'v' + village.village.id, name: village.village.name, label: 'Village of' };
+  }
+  return null;
+}
+
+// A dragon that is roaring also breathes: a few embers under its snout.
+function emitDragonBreath(dt) {
+  for (const mob of creatureMgr.creatures.values()) {
+    if (!mob.species.dragon || mob.roarT <= 0) continue;
+    if (Math.random() > dt * 14) continue;
+    const dx = Math.sin(mob.yaw);
+    const dz = -Math.cos(mob.yaw);
+    const reach = mob.species.breath || 2.2;
+    spawnPoofParticles(mob.x + dx * reach, mob.y + 0.4, mob.z + dz * reach, [1, 0.52, 0.14], 2);
+  }
+}
+
 // ---------------------------------------------------------------- creatures
 const chunkReady = (cx, cz) => {
   const ch = chunks.get(chunkKey(cx, cz));
@@ -472,8 +558,9 @@ function syncCreatureRigs(dt) {
   for (const [id, mob] of live) {
     let rig = creatureRigs.get(id);
     if (!rig) {
-      rig = buildCreatureRig(mob.species.key);
-      rig.group.scale.setScalar(0.94 + Math.random() * 0.12); // a little variety
+      rig = buildCreatureRig(mob.species.key, mob.variant);
+      const base = rig.baseScale || 1;
+      rig.group.scale.setScalar(base * (0.94 + Math.random() * 0.12)); // a little variety
       scene.add(rig.group);
       creatureRigs.set(id, rig);
     }
@@ -624,7 +711,8 @@ function blockHitDistance(hit, eye) {
 
 function killCreature(mob) {
   sfx.poof();
-  spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key));
+  spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 16);
+  if (mob.species.aquatic) sfx.splash();
   creatureMgr.remove(mob.id);
 }
 
@@ -829,16 +917,47 @@ async function boot() {
     get player() { return player; },
     get chunks() { return chunks; },
     get creatures() { return creatureMgr ? creatureMgr.creatures : new Map(); },
+    // the manager itself: the spawn bookkeeping lives there
+    get manager() { return creatureMgr; },
     save: () => saveGame(),
     get fps() { return fpsEma; },
     get renderer() { return renderer; },
     get scene() { return scene; },
     get camera() { return camera; },
     get seed() { return worldSeed; },
+    // the world's vertical bounds: the tests sample columns, so they need to
+    // know where the sky ends and where the sea starts
+    get worldHeight() { return WORLD_HEIGHT; },
+    get seaLevel() { return SEA_LEVEL; },
+    get treeLine() { return TREE_LINE; },
     getBlock,
     setBlock,
+    B,          // the block registry: the browser tests name blocks, not ids
     // villages are pure seed logic: handy to jump to one from the console
     nearestVillage: (dist = 1024) => nearestVillage(worldSeed, gen, player.x, player.z, dist),
+    // ... and so is the nearest patch of water deep enough for sea life
+    nearestSea: (dist = 512, minDepth = 3) => nearestSea(gen, player.x, player.z, minDepth, dist),
+    nearestCity: (dist = 2048) => nearestCity(worldSeed, gen, player.x, player.z, dist),
+    nearestCastle: (dist = 4096) => nearestCastle(worldSeed, gen, player.x, player.z, dist),
+    nearestPort: (dist = 2048) => nearestPort(worldSeed, gen, player.x, player.z, dist),
+    nearestDragon: (dist = 8192) => nearestDragon(worldSeed, gen, player.x, player.z, dist),
+    // how many creatures actually have a rig in the scene, by kind: the
+    // browser test uses this instead of walking the scene graph
+    rigCount: () => {
+      const out = { total: creatureRigs.size, citizen: 0, villager: 0, flying: 0, dragon: 0, sea: 0, animal: 0 };
+      for (const id of creatureRigs.keys()) {
+        const mob = creatureMgr.creatures.get(id);
+        if (!mob) continue;
+        const sp = mob.species;
+        if (sp.key === 'citizen') out.citizen++;
+        else if (sp.dragon) out.dragon++;
+        else if (sp.flying) out.flying++;
+        else if (sp.humanoid) out.villager++;
+        else if (sp.aquatic) out.sea++;
+        else out.animal++;
+      }
+      return out;
+    },
   };
 
   $('btn-play').disabled = false;
@@ -992,29 +1111,54 @@ function frame(now) {
     // occasional distant calls, at most one every 1.4s
     const nowMs = performance.now();
     for (const mob of creatureMgr.calls) {
-      if (nowMs - lastCallTime > 1400) {
-        if (mob.species.humanoid) sfx.villager();
-        else sfx.call(mob.species.callRate);
-        lastCallTime = nowMs;
-        break;
-      }
+      if (nowMs - lastCallTime <= 1400) break;
+      // sea life only carries through the water, and a call it cannot deliver
+      // must not eat the slot either
+      if (mob.species.aquatic && !player.inWater) continue;
+      if (mob.species.dragon) sfx.dragon();
+      else if (mob.species.flying) sfx.bird(mob.species.key);
+      else if (mob.species.humanoid) sfx.villager();
+      else if (mob.species.aquatic) sfx.seaCall(mob.species);
+      else sfx.call(mob.species.callRate);
+      lastCallTime = nowMs;
+      break;
+    }
+    // poof where a swimmer gave up on the dry land it was stranded on
+    for (const mob of creatureMgr.stranded) {
+      spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 10);
+    }
+    if (simDt > 0) {
+      emitBubbles(simDt);
+      emitDragonBreath(simDt);
     }
   }
 
-  // announce the village as you walk into it (once per village, per visit)
+  // announce whatever you walk into: a village, a city, a castle or a port
   if (started && !paused) {
     const vkey = pcx + ',' + pcz;
     if (vkey !== villageCheckKey) {
       villageCheckKey = vkey;
-      const near = nearestVillage(worldSeed, gen, player.x, player.z, 56);
-      if (near) {
-        if (near.village.id !== lastVillageSeen) {
-          lastVillageSeen = near.village.id;
-          toast('Village of ' + near.village.name, 2600);
+      const place = nearestPlace(worldSeed, gen, player.x, player.z);
+      if (place) {
+        if (place.id !== lastPlaceSeen) {
+          lastPlaceSeen = place.id;
+          toast(place.label + ' ' + place.name, 2600);
         }
       } else {
-        lastVillageSeen = null;
+        lastPlaceSeen = null;
       }
+    }
+    // and the first time a dragon gets close enough to be worth mentioning
+    const dragon = [...creatureMgr.creatures.values()].find((c) => c.species.dragon);
+    if (dragon) {
+      const dist = Math.hypot(dragon.x - player.x, dragon.z - player.z);
+      if (dist < 240 && lastDragonSeen !== dragon.id) {
+        lastDragonSeen = dragon.id;
+        toast('A dragon circles over the peaks', 3200);
+        sfx.dragon();
+      }
+    } else {
+      lastDragonSeen = null;
     }
   }
 
@@ -1075,12 +1219,18 @@ function frame(now) {
 
   // debug
   if (showDebug) {
+    const pop = [];
+    if (creatureMgr && creatureMgr.villagerCount) pop.push(`${creatureMgr.villagerCount} villagers`);
+    if (creatureMgr && creatureMgr.citizenCount) pop.push(`${creatureMgr.citizenCount} citizens`);
+    if (creatureMgr && creatureMgr.seaCount) pop.push(`${creatureMgr.seaCount} sea`);
+    if (creatureMgr && creatureMgr.birdCount) pop.push(`${creatureMgr.birdCount} birds`);
+    if (creatureMgr && creatureMgr.dragonCount) pop.push(`${creatureMgr.dragonCount} dragon`);
     $('debug').innerHTML =
       `FPS ${fpsEma.toFixed(0)}<br>` +
       `XYZ ${player.x.toFixed(1)} / ${player.y.toFixed(1)} / ${player.z.toFixed(1)}<br>` +
       `chunk ${pcx}, ${pcz} · loaded ${chunks.size}<br>` +
       `mobs ${creatureMgr ? creatureMgr.creatures.size : 0}` +
-      (creatureMgr && creatureMgr.villagerCount ? ` (${creatureMgr.villagerCount} villagers)` : '') + '<br>' +
+      (pop.length ? ` (${pop.join(', ')})` : '') + '<br>' +
       `tris ${renderer.info.render.triangles.toLocaleString()}<br>` +
       `${player.flying ? 'flying' : player.inWater ? 'swimming' : player.onGround ? 'ground' : 'air'}<br>` +
       `seed ${worldSeed}`;

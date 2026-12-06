@@ -380,6 +380,305 @@ function paintHayTop(p) {
   p.speckle(0, 12, [150, 124, 64], 0.1);
 }
 
+function paintConcrete(p) {
+  p.fillNoise([178, 178, 174], 7);
+  p.speckle(0, 6, [162, 162, 158], 0.14);
+  p.speckle(0, 6, [192, 192, 188], 0.1);
+  for (let i = 0; i < 12; i++) {
+    p.set(Math.floor(p.rand() * TILE), Math.floor(p.rand() * TILE), 158, 158, 155);
+  }
+  for (let x = 0; x < TILE; x++) p.set(x, 7, 165, 165, 161); // form-work seam
+}
+
+function paintAsphalt(p) {
+  p.fillNoise([72, 72, 76], 9);
+  p.speckle(0, 10, [58, 58, 62], 0.22);
+  p.speckle(0, 8, [98, 98, 100], 0.1);
+}
+
+function paintStoneBrick(p) {
+  const mortar = [128, 128, 126];
+  for (let y = 0; y < TILE; y++) {
+    const row = Math.floor(y / 4);
+    const offset = row % 2 === 0 ? 0 : 5;
+    for (let x = 0; x < TILE; x++) {
+      const isMortar = y % 4 === 3 || (x + offset) % 10 === 9;
+      const base = isMortar ? mortar : [154, 152, 148];
+      const [r, g, b] = p.jitter(base, 9);
+      p.set(x, y, r, g, b);
+    }
+  }
+}
+
+function paintMarble(p) {
+  p.fillNoise([232, 232, 228], 4);
+  // grey veins: a couple of wandering curves
+  for (let v = 0; v < 2; v++) {
+    const phase = p.rand() * TILE;
+    for (let x = 0; x < TILE; x++) {
+      const y = Math.round(3 + v * 8 + Math.sin((x + phase) * 0.5) * 2.4 + x * 0.22);
+      for (let d = 0; d < 2; d++) {
+        const [r, g, b] = p.jitter([178, 180, 186], 8);
+        p.set(x, y + d, r, g, b);
+      }
+    }
+  }
+}
+
+function paintSlate(p) {
+  // overlapping courses, alternating shade, dark gaps
+  for (let y = 0; y < TILE; y++) {
+    const course = Math.floor(y / 4);
+    const base = course % 2 === 0 ? [74, 82, 96] : [84, 92, 106];
+    for (let x = 0; x < TILE; x++) {
+      const seam = (x + course * 3) % 8 === 0;
+      const [r, g, b] = p.jitter(seam ? [52, 58, 70] : base, 7);
+      p.set(x, y, r, g, b);
+    }
+    if (y % 4 === 3) for (let x = 0; x < TILE; x++) p.set(x, y, 46, 52, 62);
+  }
+}
+
+function paintScreen(p) {
+  // dark frame around a lit panel
+  p.fillNoise([26, 26, 32], 4);
+  for (let y = 2; y < TILE - 2; y++) {
+    for (let x = 2; x < TILE - 2; x++) {
+      const glow = 150 + Math.sin(((y - 2) / (TILE - 5)) * Math.PI) * 90;
+      const [r, g, b] = p.jitter([glow * 0.7, glow * 0.85, glow], 10);
+      p.set(x, y, r, g, b);
+    }
+  }
+  for (let x = 3; x < TILE - 3; x += 3) {
+    for (let y = 3; y < TILE - 3; y++) p.set(x, y, 200, 220, 235);
+  }
+}
+
+// --------------------------------------------------------------- signage
+// Five-pixel glyphs on a coloured panel: a city has to read from a distance.
+const GLYPHS = {
+  C: ['.###.', '#...#', '#....', '#...#', '.###.'],
+  S: ['.####', '#....', '.###.', '....#', '####.'],
+  H: ['#...#', '#...#', '####.', '#...#', '#...#'],
+  F: ['####.', '#....', '###..', '#....', '#....'],
+  PLUS: ['.###.', '.###.', '#####', '.###.', '.###.'],
+  DOLLAR: ['..#..', '.####', '.#...', '####.', '..#..'],
+};
+
+function paintSign(p, bg, glyph, fg) {
+  p.fillNoise(bg, 8);
+  for (let i = 0; i < TILE; i++) {
+    p.set(i, 0, 44, 42, 40);
+    p.set(i, TILE - 1, 44, 42, 40);
+    p.set(0, i, 44, 42, 40);
+    p.set(TILE - 1, i, 44, 42, 40);
+  }
+  const rows = GLYPHS[glyph];
+  for (let gy = 0; gy < 5; gy++) {
+    for (let gx = 0; gx < 5; gx++) {
+      if (rows[gy][gx] !== '#') continue;
+      for (let dy = 0; dy < 2; dy++) {
+        for (let dx = 0; dx < 2; dx++) {
+          const [r, g, b] = p.jitter(fg, 8);
+          p.set(3 + gx * 2 + dx, 3 + gy * 2 + dy, r, g, b);
+        }
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------- furniture
+function paintTableTop(p) {
+  paintPlanks(p);
+  for (let i = 0; i < TILE; i++) {
+    p.set(i, 0, 122, 96, 62);
+    p.set(i, TILE - 1, 122, 96, 62);
+    p.set(0, i, 122, 96, 62);
+    p.set(TILE - 1, i, 122, 96, 62);
+  }
+}
+
+function paintTableSide(p) {
+  paintPlanks(p);
+  for (let x = 0; x < TILE; x++) {
+    for (let y = 10; y < TILE; y++) p.set(x, y, 96, 74, 46); // apron + shade
+  }
+  for (let y = 12; y < TILE; y++) {
+    for (const x of [1, 2, 13, 14]) p.set(x, y, 58, 44, 28); // legs
+  }
+}
+
+function paintChairTop(p) {
+  paintPlanks(p);
+  for (let x = 0; x < TILE; x++) {
+    for (let y = 0; y < 3; y++) p.set(x, y, 118, 90, 56); // back rail
+  }
+}
+
+function paintChairSide(p) {
+  paintPlanks(p);
+  for (let x = 0; x < TILE; x++) {
+    for (let y = 9; y < 11; y++) p.set(x, y, 122, 96, 62); // seat
+  }
+  for (let y = 11; y < TILE; y++) {
+    for (const x of [2, 3, 12, 13]) p.set(x, y, 70, 54, 34);
+  }
+  for (let y = 1; y < 10; y++) {
+    for (const x of [2, 3]) p.set(x, y, 96, 74, 46); // back
+  }
+}
+
+function paintBedTop(p) {
+  p.fillNoise([72, 96, 168], 8); // duvet
+  for (let x = 1; x < TILE - 1; x++) {
+    for (let y = 1; y < 6; y++) {
+      const [r, g, b] = p.jitter([236, 236, 230], 6);
+      p.set(x, y, r, g, b); // pillow
+    }
+  }
+  for (let x = 0; x < TILE; x++) p.set(x, 6, 54, 74, 138); // fold
+}
+
+function paintBedSide(p) {
+  p.fillNoise([214, 214, 208], 6);
+  for (let x = 0; x < TILE; x++) {
+    for (let y = 0; y < 5; y++) {
+      const [r, g, b] = p.jitter([72, 96, 168], 8);
+      p.set(x, y, r, g, b);
+    }
+  }
+  for (let x = 0; x < TILE; x++) p.set(x, TILE - 1, 96, 74, 46);
+}
+
+function paintShelf(p) {
+  paintPlanks(p);
+  const cols = [[168, 62, 54], [62, 92, 158], [188, 156, 62], [78, 128, 76], [140, 82, 148]];
+  for (const shelfY of [1, 6, 11]) {
+    let x = 1;
+    while (x < TILE - 1) {
+      const w = 1 + Math.floor(p.rand() * 2);
+      const c = cols[Math.floor(p.rand() * cols.length)];
+      for (let dx = 0; dx < w && x + dx < TILE - 1; dx++) {
+        for (let dy = 0; dy < 4; dy++) {
+          const [r, g, b] = p.jitter(c, 12);
+          p.set(x + dx, shelfY + dy, r, g, b);
+        }
+      }
+      x += w + (p.rand() < 0.2 ? 1 : 0);
+    }
+    for (let i = 0; i < TILE; i++) p.set(i, shelfY + 4, 118, 92, 58);
+  }
+}
+
+function paintLamp(p) {
+  // warm globe on a dark base
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      if (y > 12) {
+        p.set(x, y, 58, 54, 50);
+        continue;
+      }
+      const t = Math.max(0, 1 - Math.hypot(x - 7.5, y - 7) / 8);
+      const [r, g, b] = p.jitter([200 + 55 * t, 170 + 70 * t, 90 + 110 * t], 8);
+      p.set(x, y, r, g, b);
+    }
+  }
+}
+
+function paintCounterTop(p) {
+  p.fillNoise([128, 100, 66], 8);
+  for (let i = 0; i < TILE; i++) {
+    p.set(i, 0, 96, 74, 48);
+    p.set(i, TILE - 1, 96, 74, 48);
+    p.set(0, i, 96, 74, 48);
+    p.set(TILE - 1, i, 96, 74, 48);
+  }
+}
+
+function paintCounterSide(p) {
+  p.fillNoise([150, 122, 84], 8);
+  for (let x = 0; x < TILE; x++) p.set(x, 0, 96, 74, 48);
+  for (const [x0, x1] of [[2, 6], [9, 13]]) {
+    for (let y = 4; y < 13; y++) {
+      for (let x = x0; x <= x1; x++) p.set(x, y, 132, 104, 70);
+    }
+  }
+  for (let x = 0; x < TILE; x++) p.set(x, 14, 88, 68, 44);
+}
+
+function paintCrate(p) {
+  paintPlanks(p);
+  for (let i = 0; i < TILE; i++) {
+    p.set(i, 0, 108, 84, 52);
+    p.set(i, TILE - 1, 108, 84, 52);
+    p.set(0, i, 108, 84, 52);
+    p.set(TILE - 1, i, 108, 84, 52);
+  }
+  for (let i = 1; i < TILE - 1; i++) {
+    p.set(i, i, 128, 100, 62);
+    p.set(i, TILE - 1 - i, 128, 100, 62);
+  }
+}
+
+function paintSail(p) {
+  p.fillNoise([228, 224, 210], 5);
+  for (let y = 0; y < TILE; y += 4) {
+    for (let x = 0; x < TILE; x++) p.set(x, y, 196, 192, 178);
+  }
+  for (let x = 0; x < TILE; x += 5) {
+    for (let y = 0; y < TILE; y++) p.set(x, y, 206, 202, 188);
+  }
+}
+
+function paintBanner(p) {
+  p.fillNoise([156, 42, 48], 9);
+  for (let x = 0; x < TILE; x++) {
+    const y = 6 + Math.round(Math.abs(x - 7.5) * 0.5);
+    p.set(x, y, 214, 176, 76);
+    p.set(x, y + 1, 214, 176, 76);
+  }
+  for (let i = 0; i < TILE; i++) p.set(i, 0, 108, 84, 52);
+}
+
+function paintOre(p, color, spread) {
+  paintStone(p);
+  for (let k = 0; k < 5; k++) {
+    const cx = 2 + Math.floor(p.rand() * 12);
+    const cy = 2 + Math.floor(p.rand() * 12);
+    const r = 1 + Math.floor(p.rand() * spread);
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) > r) continue;
+        const [cr, cg, cb] = p.jitter(color, 16);
+        p.set(cx + dx, cy + dy, cr, cg, cb);
+      }
+    }
+  }
+}
+
+function paintLadder(p) {
+  // Two rails and four rungs on nothing at all: the gaps are the point, so
+  // this is a cutout tile (alphaTest 0.5) and you see straight through it.
+  const wood = [126, 92, 52];
+  const dark = [92, 66, 38];
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) p.set(x, y, 0, 0, 0, 0);
+  }
+  for (const x of [3, 4, 11, 12]) {
+    for (let y = 0; y < TILE; y++) {
+      const [r, g, b] = p.jitter(x === 3 || x === 12 ? dark : wood, 9);
+      p.set(x, y, r, g, b);
+    }
+  }
+  for (const y of [2, 7, 12]) {
+    for (let x = 3; x <= 12; x++) {
+      const [r, g, b] = p.jitter(wood, 9);
+      p.set(x, y, r, g, b);
+      p.set(x, y + 1, r * 0.82, g * 0.82, b * 0.82);   // a shaded underside
+    }
+  }
+}
+
 const PAINTERS = {
   [T.GRASS_TOP]: paintGrassTop,
   [T.GRASS_SIDE]: paintGrassSide,
@@ -403,6 +702,34 @@ const PAINTERS = {
   [T.THATCH]: paintThatch,
   [T.HAY_SIDE]: paintHaySide,
   [T.HAY_TOP]: paintHayTop,
+  [T.CONCRETE]: paintConcrete,
+  [T.ASPHALT]: paintAsphalt,
+  [T.STONE_BRICK]: paintStoneBrick,
+  [T.MARBLE]: paintMarble,
+  [T.SLATE]: paintSlate,
+  [T.SCREEN]: paintScreen,
+  [T.SIGN_CINEMA]: (p) => paintSign(p, [172, 44, 52], 'C', [246, 240, 232]),
+  [T.SIGN_BANK]: (p) => paintSign(p, [38, 88, 62], 'DOLLAR', [236, 202, 96]),
+  [T.SIGN_SHOP]: (p) => paintSign(p, [46, 88, 168], 'S', [246, 240, 232]),
+  [T.SIGN_FOOD]: (p) => paintSign(p, [206, 122, 44], 'F', [250, 244, 236]),
+  [T.SIGN_HOSPITAL]: (p) => paintSign(p, [238, 238, 234], 'PLUS', [198, 46, 52]),
+  [T.SIGN_HOTEL]: (p) => paintSign(p, [96, 62, 148], 'H', [246, 240, 232]),
+  [T.TABLE_TOP]: paintTableTop,
+  [T.TABLE_SIDE]: paintTableSide,
+  [T.CHAIR_TOP]: paintChairTop,
+  [T.CHAIR_SIDE]: paintChairSide,
+  [T.BED_TOP]: paintBedTop,
+  [T.BED_SIDE]: paintBedSide,
+  [T.SHELF]: paintShelf,
+  [T.LAMP]: paintLamp,
+  [T.COUNTER_TOP]: paintCounterTop,
+  [T.COUNTER_SIDE]: paintCounterSide,
+  [T.CRATE]: paintCrate,
+  [T.SAIL]: paintSail,
+  [T.BANNER]: paintBanner,
+  [T.COAL_ORE]: (p) => paintOre(p, [34, 32, 34], 2),
+  [T.GOLD_ORE]: (p) => paintOre(p, [226, 176, 62], 1),
+  [T.LADDER]: paintLadder,
 };
 
 /**

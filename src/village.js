@@ -9,9 +9,11 @@
 // not. A site is a flat, temperate, above-sea-level patch of grass holding a
 // well, a cobbled crossroads, a few thatched houses and some hay bales.
 
-import { hash2 } from './noise.js';
+import { hash2, mulberry32 } from './noise.js';
 import { B } from './blocks.js';
-import { CHUNK_X, CHUNK_Z, SEA_LEVEL } from './worldgen.js';
+import { CHUNK_X, CHUNK_Z, SEA_LEVEL, TREE_LINE } from './worldgen.js';
+import { Builder, furnishRoom } from './stamp.js';
+import { cityAtCell, CITY_CELL_CHUNKS, CITY_RADIUS, CITY_BLEND } from './city.js';
 
 const TAU = Math.PI * 2;
 
@@ -21,8 +23,10 @@ export const VILLAGE_JITTER = 16;      // blocks a site may drift from its centr
 export const VILLAGE_RADIUS = 24;      // a village never leaves this disc
 export const VILLAGE_MAX_HOUSES = 6;
 const WALL_H = 4;                      // wall courses above the floor
-const SITE_MAX_HEIGHT = 38;            // below the snow line, like the trees
-const SITE_MAX_RELIEF = 8;             // how bumpy a site may be
+// Read lazily: worldgen imports us, so TREE_LINE is not initialised yet when
+// this module is evaluated.
+const siteMaxHeight = () => TREE_LINE - 4;   // below the forest line, like the trees
+const SITE_MAX_RELIEF = 8;                  // how bumpy a site may be
 
 // ------------------------------------------------------------------ names
 const NAME_A = ['Ash', 'Bram', 'Cold', 'Elder', 'Fen', 'Gray', 'Hollow', 'Mill',
@@ -89,6 +93,25 @@ export function nearestVillage(seed, gen, x, z, maxDist = 640) {
   return best && bestD <= maxDist ? { village: best, dist: bestD } : null;
 }
 
+/**
+ * Is (x, z) inside a city's graded ground? Cities are bigger and rarer, so a
+ * village that would land on one gets out of the way instead of the two of
+ * them growing into each other.
+ */
+function coveredByCity(gen, x, z) {
+  const cell = CITY_CELL_CHUNKS * CHUNK_X;
+  const ccx = Math.floor(x / cell);
+  const ccz = Math.floor(z / cell);
+  const reach = CITY_RADIUS + CITY_BLEND + 8;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = cityAtCell(gen.seed, gen, ccx + dx, ccz + dz);
+      if (c && Math.hypot(c.x - x, c.z - z) < reach) return true;
+    }
+  }
+  return false;
+}
+
 function buildVillage(seed, gen, vcx, vcz) {
   if (hash2(vcx, vcz, seed ^ 0x2f4a7c11) > VILLAGE_CHANCE) return null;
 
@@ -98,6 +121,7 @@ function buildVillage(seed, gen, vcx, vcz) {
   const cx = vcx * cell + (cell >> 1) + jx;
   const cz = vcz * cell + (cell >> 1) + jz;
 
+  if (coveredByCity(gen, cx, cz)) return null;
   if (!flatSite(gen, cx, cz)) return null;
 
   const vseed = (hash2(cx, cz, seed ^ 0x51ab1e) * 0x7ffffffe) | 0;
@@ -130,7 +154,7 @@ function flatSite(gen, cx, cz) {
   for (let dz = -R; dz <= R; dz += 2) {
     for (let dx = -R; dx <= R; dx += 2) {
       const h = gen.surfaceHeight(cx + dx, cz + dz);
-      if (h < SEA_LEVEL + 2 || h > SITE_MAX_HEIGHT) return false; // grass, never shore
+      if (h < SEA_LEVEL + 2 || h > siteMaxHeight()) return false; // grass, never shore
       if (gen.biomeAt(cx + dx, cz + dz) < -0.5) return false;     // same rule as trees
       if (h < min) min = h;
       if (h > max) max = h;
@@ -329,6 +353,7 @@ function stampWell(gen, data, cx, cz, v, touches) {
 }
 
 function stampHouse(gen, data, cx, cz, h) {
+  const b = new Builder(gen, data, cx, cz);
   const x0 = h.x - (h.w >> 1);
   const x1 = x0 + h.w - 1;
   const z0 = h.z - (h.d >> 1);
@@ -390,6 +415,29 @@ function stampHouse(gen, data, cx, cz, h) {
     gen.set(data, cx, cz, wx, base + 3, wz, B.GLASS);
   }
 
+  // ---- rooms. Every house is furnished; the big ones get a partition wall
+  // splitting the back off as a bedroom, with a doorway in it and a corridor
+  // down both sides so the front door always reaches every room.
+  const rnd = mulberry32((h.x * 73856093) ^ (h.z * 19349663) ^ 0x51ed27);
+  const inward = { x0: [x0 + 1, h.z], x1: [x1 - 1, h.z], z0: [h.x, z0 + 1], z1: [h.x, z1 - 1] }[h.door];
+  const room = { x0: x0 + 1, z0: z0 + 1, x1: x1 - 1, z1: z1 - 1, base, door: { x: inward[0], z: inward[1] } };
+  if (h.w >= 7 && h.d >= 7) {
+    const midZ = h.z;
+    for (let x = x0 + 2; x <= x1 - 2; x++) {
+      for (let y = base + 1; y <= base + 4; y++) b.put(x, y, midZ, B.PLANKS);
+    }
+    const gapX = (x0 + x1) >> 1;
+    b.air(gapX, base + 1, midZ);
+    b.air(gapX, base + 2, midZ);
+    furnishRoom(b, { ...room, z1: midZ - 1 }, 'house', rnd);
+    furnishRoom(b, { ...room, z0: midZ + 1, door: null }, 'house', rnd);
+  } else {
+    furnishRoom(b, room, 'house', rnd);
+  }
+  // a hearth: a stone stack with a fire burning in it
+  b.box(x1 - 1, base + 1, z1 - 1, x1 - 1, base + 2, z1 - 1, B.STONE_BRICK);
+  b.put(x1 - 1, base + 1, z1 - 1, B.LAMP);
+
   // ---- stepped thatch roof, ridge along the long axis, one block of overhang
   const ridgeX = h.w >= h.d;
   const span = ridgeX ? h.d : h.w;
@@ -406,6 +454,10 @@ function stampHouse(gen, data, cx, cz, h) {
       }
     }
   }
+
+  // ---- chimney last, so it stands proud of the ridge
+  const ridgeY = base + WALL_H + 1 + ((Math.min(h.w, h.d) - 1) >> 1);
+  for (let y = base + 2; y <= ridgeY + 2; y++) b.put(x1 - 1, y, z0 + 1, B.STONE_BRICK);
 }
 
 // ------------------------------------------------------------- villager AI
@@ -417,7 +469,7 @@ function stampHouse(gen, data, cx, cz, h) {
  */
 export function villagerSpawns(gen, v) {
   const blocked = villageBlockedColumns(v);
-  const want = 3 + Math.floor(hash2(v.seed, 41, 0x111) * 4); // 3..6 villagers
+  const want = 9 + Math.floor(hash2(v.seed, 41, 0x111) * 7); // 9..15 villagers
   const out = [];
   for (let i = 0; i < want * 5 && out.length < want; i++) {
     const a = hash2(i, 43, v.seed ^ 0x1313) * TAU;

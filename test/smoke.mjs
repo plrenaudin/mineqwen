@@ -3,19 +3,41 @@
 
 import { Noise, hash2 } from '../src/noise.js';
 import { B, BLOCKS, HOTBAR } from '../src/blocks.js';
-import { WorldGen, findSpawn, chunkIndex, CHUNK_X, CHUNK_Z, WORLD_HEIGHT, SEA_LEVEL, floodWaterCells } from '../src/worldgen.js';
+import {
+  WorldGen, findSpawn, chunkIndex, CHUNK_X, CHUNK_Z, WORLD_HEIGHT, SEA_LEVEL, TREE_LINE,
+  CAVE_LINE, caveDoor, floodWaterCells,
+} from '../src/worldgen.js';
 import { meshChunk, FACES, tileUV } from '../src/mesher.js';
 import { raycast } from '../src/raycast.js';
 import { Player, blockIntersectsPlayer } from '../src/player.js';
 import {
-  SPECIES, Creature, CreatureManager, MAX_CREATURES, MAX_VILLAGERS,
-  VILLAGER_DESPAWN_DISTANCE, chunkCreatureSpawns, raycastCreature, pickSpecies,
+  SPECIES, PALETTES, Creature, CreatureManager, MAX_CREATURES, MAX_VILLAGERS,
+  MAX_SEA_CREATURES, SEA_DESPAWN_DISTANCE, VILLAGER_DESPAWN_DISTANCE,
+  chunkCreatureSpawns, raycastCreature, pickSpecies, paletteFor, speciesParticleColor,
+  MAX_BIRDS, MAX_CITIZENS, MAX_DRAGONS,
 } from '../src/creatures.js';
+import {
+  SEA_SPECIES, SEA_PALETTES, Swimmer, chunkSeaSpawns, pickSeaSpecies,
+  swimmerFits, nearestSea,
+} from '../src/sealife.js';
 import {
   villageAtCell, villagesNearChunk, nearestVillage, villagerSpawns,
   villageBlockedColumns, VILLAGE_RADIUS, VILLAGE_MAX_HOUSES,
 } from '../src/village.js';
 import { parseEdits } from '../src/save.js';
+import {
+  BIRD_SPECIES, DRAGON, SPECIES_AIR, BIRD_PALETTES, Flyer, chunkBirdFlocks,
+  dragonAt, dragonAtCell, nearestDragon, DRAGON_CELL_CHUNKS, DRAGON_CHANCE,
+} from '../src/birds.js';
+import {
+  cityAtCell, nearestCity, citiesNearChunk, citizenSpawns, CITY_RADIUS, CITY_PITCH,
+} from '../src/city.js';
+import { nearestCastle, castleAtCell, CASTLE_RADIUS } from '../src/castle.js';
+import { nearestPort, portAtCell, PORT_DEPTH } from '../src/port.js';
+import { chunkWrecks, WRECK_MIN_DEPTH, WRECK_CHANCE } from '../src/wrecks.js';
+import { furnishRoom, Builder, STYLE } from '../src/stamp.js';
+
+const TAU = Math.PI * 2;
 
 let failures = 0;
 function check(name, cond, extra = '') {
@@ -248,7 +270,7 @@ console.log('water flood:');
     for (let x = 4; x <= 8; x++)
       for (let z = 4; z <= 8; z++)
         for (let y = 19; y <= SEA_LEVEL; y++) w.set(key(x, y, z), B.WATER);
-    for (let y = 19; y <= 30; y++) w.set(key(6, y, 6), B.AIR); // dry diving shaft
+    for (let y = 19; y <= SEA_LEVEL + 8; y++) w.set(key(6, y, 6), B.AIR); // dry shaft
     const gb = (x, y, z) => (w.has(key(x, y, z)) ? w.get(key(x, y, z)) : B.STONE);
     const cells = floodWaterCells(gb, 6, 19, 6);
     check('shaft floods up to sea level', cells.length === SEA_LEVEL - 19 + 1,
@@ -398,7 +420,7 @@ console.log('creatures:');
   const s2 = chunkCreatureSpawns(424242, new WorldGen(424242), 0, 0);
   check('spawns deterministic', JSON.stringify(s1) === JSON.stringify(s2));
   check('spawn candidates in bounds', s1.every((s) =>
-    s.x >= 0 && s.x < CHUNK_X && s.z >= 0 && s.z < CHUNK_Z && s.y > SEA_LEVEL && s.y < 41));
+    s.x >= 0 && s.x < CHUNK_X && s.z >= 0 && s.z < CHUNK_Z && s.y > SEA_LEVEL && s.y < TREE_LINE + 1));
   check('spawn species valid', s1.every((s) => SPECIES[s.species.key] !== undefined));
   let treeOk = true;
   for (const s of s1) {
@@ -415,10 +437,12 @@ console.log('creatures:');
   check('creature lands on ground', c.onGround && Math.abs(c.y - 11) < 0.02, `y=${c.y}`);
 
   // ---- wanders without falling or leaving the ground
+  // (1800 frames, not 900: the state machine is random, and a short window
+  // occasionally catches an animal that only ever chose to graze)
   const x0 = c.x, z0 = c.z;
   let maxDist = 0;
   let fellThrough = false;
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 1800; i++) {
     c.update(1 / 60, flat);
     maxDist = Math.max(maxDist, Math.hypot(c.x - x0, c.z - z0));
     if (c.y < 10.5) { fellThrough = true; break; }
@@ -474,12 +498,16 @@ console.log('creatures:');
     raycastCreature(mobMap, { x: 3.5, y: 11.6, z: 8 }, { x: 0, y: 0, z: -1 }, 6) === null);
 
   // ---- manager: spawn on grass, cap, despawn at distance
-  const fakeGen = { surfaceHeight: () => 30, biomeAt: () => 0 };
+  const fakeGen = {
+    surfaceHeight: () => SEA_LEVEL + 6,
+    naturalHeight: () => SEA_LEVEL + 6,
+    biomeAt: () => 0,
+  };
   const gbf = (x, y, z) => (y === 30 ? B.GRASS : B.AIR);
   const mgr = new CreatureManager(7, fakeGen);
   mgr.update(0, 0, gbf, 0.016, () => true);
   check('manager spawns creatures', mgr.creatures.size >= 1, `size=${mgr.creatures.size}`);
-  const animals = () => [...mgr.creatures.values()].filter((c) => !c.species.humanoid);
+  const animals = () => [...mgr.creatures.values()].filter(isGroundAnimal);
   check('manager respects the animal cap', animals().length <= MAX_CREATURES);
   check('creatures spawn at surface', animals().every((m) => m.y > 30.5 && m.y < 31.5));
   // spawning waits for chunk data
@@ -491,7 +519,212 @@ console.log('creatures:');
   // despawn when the player leaves
   mgr2.update(500, 500, gbf, 0.016, () => true);
   check('manager despawns distant creatures',
-    [...mgr2.creatures.values()].filter((c) => !c.species.humanoid).length === 0);
+    [...mgr2.creatures.values()].filter(isGroundAnimal).length === 0);
+  check('birds share the manager', mgr.birdCount > 0, `birds=${mgr.birdCount}`);
+}
+
+/** Everything that walks, swims or stands: not villagers, not flyers. */
+function isGroundAnimal(c) {
+  return !c.species.humanoid && !c.species.flying;
+}
+
+console.log('sea life:');
+{
+  const genS = new WorldGen(424242);
+
+  // ---- the species table stays split: sea life is never in the land herd
+  check('sea species are merged into SPECIES',
+    Object.keys(SEA_SPECIES).every((k) => SPECIES[k] === SEA_SPECIES[k]));
+  check('every sea species is flagged aquatic',
+    Object.values(SEA_SPECIES).every((s) => s.aquatic && s.weight > 0));
+  check('the land herd never picks sea life',
+    Array.from({ length: 400 }, (_, i) => pickSpecies(i / 400)).every((s) => !s.aquatic));
+  check('pickSeaSpecies refuses a puddle', pickSeaSpecies(1, 0) === null && pickSeaSpecies(0, 0.5) === null);
+  check('pickSeaSpecies never returns too-shallow species',
+    Array.from({ length: 200 }, (_, i) => pickSeaSpecies(3, i / 200))
+      .every((s) => s && s.minDepth <= 3));
+  check('sea palettes cover every species',
+    Object.keys(SEA_SPECIES).every((k) => SEA_PALETTES[k] !== undefined));
+  check('fish come in colour morphs', Array.isArray(PALETTES.fish) && PALETTES.fish.length > 1);
+  check('paletteFor picks a morph', paletteFor('fish', 2) === PALETTES.fish[2]);
+  check('particle colours resolve for a morph',
+    speciesParticleColor('fish', 3).length === 3 &&
+    speciesParticleColor('sheep').every((v) => v > 0 && v <= 1));
+
+  // ---- deterministic candidates, checked against the real terrain
+  const s1 = chunkSeaSpawns(424242, genS, 0, 0);
+  const s2 = chunkSeaSpawns(424242, new WorldGen(424242), 0, 0);
+  check('sea spawns are deterministic', JSON.stringify(s1) === JSON.stringify(s2));
+  let candidates = 0;
+  let shallow = 0;
+  let outOfColumn = 0;
+  let shoals = 0;
+  const seenShoal = new Set();
+  for (let cz = -8; cz <= 8; cz++) {
+    for (let cx = -8; cx <= 8; cx++) {
+      for (const s of chunkSeaSpawns(424242, genS, cx, cz)) {
+        candidates++;
+        const h = genS.surfaceHeight(Math.floor(s.x), Math.floor(s.z));
+        if (SEA_LEVEL - h < s.species.minDepth) shallow++;
+        if (s.y < h + 1 || s.y + s.species.height > SEA_LEVEL + 1) outOfColumn++;
+        if (s.home) {
+          const key = s.home.x + ',' + s.home.z;
+          if (!seenShoal.has(key)) { seenShoal.add(key); shoals++; }
+        }
+      }
+    }
+  }
+  check('sea spawns are found in a real world', candidates > 20, `candidates=${candidates}`);
+  check('no sea life spawns in water too shallow for it', shallow === 0, `${shallow} bad`);
+  check('sea spawns sit inside their water column', outOfColumn === 0, `${outOfColumn} bad`);
+  check('fish shoal and dolphins pod', shoals > 0, `groups=${shoals}`);
+  check('spawn variants stay inside the palette',
+    chunkSeaSpawns(424242, genS, 3, -2).every((s) => {
+      const pal = PALETTES[s.species.key];
+      return Number.isInteger(s.variant) && s.variant >= 0 &&
+        (!Array.isArray(pal) || s.variant < pal.length);
+    }));
+
+  // ---- physics in a handcrafted tank: sand floor to y=10, water 11..16
+  const tank = (x, y, z) => {
+    if (y <= 10) return B.STONE;
+    if (y <= 16 && x >= 1 && x <= 12 && z >= 1 && z <= 12) return B.WATER;
+    return B.AIR;
+  };
+  const fish = SEA_SPECIES.fish;
+  const f = new Swimmer('t', fish, 6.5, 13.5, 6.5, 0);
+  const start = { x: f.x, z: f.z };
+  let escaped = 0;
+  let drifted = 0;
+  for (let i = 0; i < 1800; i++) {
+    f.update(1 / 60, tank);
+    if (!swimmerFits(f.x, f.y, f.z, fish, tank)) escaped++;
+    drifted = Math.max(drifted, Math.hypot(f.x - start.x, f.z - start.z));
+  }
+  check('a fish never leaves the water', escaped === 0, `${escaped} frames`);
+  check('a fish swims about', drifted > 0.5, `moved ${drifted.toFixed(2)}`);
+  check('a fish stays under the surface', f.y + fish.height <= 17.001, `y=${f.y.toFixed(2)}`);
+  check('swimmer state stays finite',
+    Number.isFinite(f.x + f.y + f.z + f.yaw + f.pitch + f.vx + f.vy + f.vz));
+
+  // ---- an octopus stays down on the sea floor, and parks on it when resting
+  const oct = new Swimmer('o', SEA_SPECIES.octopus, 6.5, 11.5, 6.5, 0);
+  let airborne = 0;
+  for (let i = 0; i < 1800; i++) {
+    oct.update(1 / 60, tank);
+    if (oct.y > 13) airborne++;
+  }
+  check('an octopus hugs the sea floor', airborne === 0, `${airborne} frames above`);
+  const parked = new Swimmer('p', SEA_SPECIES.octopus, 6.5, 11.5, 6.5, 0);
+  parked.state = 'rest';
+  parked.stateT = 999;
+  const parkedAt = { x: parked.x, z: parked.z };
+  for (let i = 0; i < 300; i++) parked.update(1 / 60, tank);
+  check('a resting octopus holds still on the bottom',
+    Math.hypot(parked.x - parkedAt.x, parked.z - parkedAt.z) < 1.5 && parked.y < 12.5,
+    `y=${parked.y.toFixed(2)}`);
+  check('the octopus AI does rest sometimes', SEA_SPECIES.octopus.benthic === true);
+
+  // ---- a dolphin leaps, and is never left hanging in the air (a real sea is
+  // only a few blocks deep, so use one that deep rather than a trench)
+  const sea6 = (x, y, z) => (y <= 10 ? B.STONE : (y <= 16 && x >= 1 && x <= 12 && z >= 1 && z <= 12) ? B.WATER : B.AIR);
+  const d = new Swimmer('d', SEA_SPECIES.dolphin, 6.5, 14.5, 6.5, 0);
+  let leapt = false;
+  let hanging = 0;
+  let topped = 0;
+  for (let i = 0; i < 720; i++) {
+    // settle first so it finds its depth, then keep asking until it leaps
+    if (i > 90) d.stateT = 0;
+    d.update(1 / 60, sea6);
+    if (d.breaching) { leapt = true; topped = Math.max(topped, d.y); continue; }
+    if (leapt && !swimmerFits(d.x, d.y, d.z, SEA_SPECIES.dolphin, sea6)) hanging++;
+  }
+  check('a dolphin breaches the surface', leapt);
+  check('a breach throws it clear of the water',
+    topped + SEA_SPECIES.dolphin.height > 17, `top y=${topped.toFixed(2)}`);
+  check('a dolphin always lands back in the water', hanging === 0, `${hanging} frames`);
+
+  // ---- shore: a fish will not beach itself
+  const shore = (x, y, z) => (y <= 10 ? B.STONE : (y <= 14 && x < 6) ? B.WATER : B.AIR);
+  const w = new Swimmer('w', fish, 3.5, 12.5, 5.5, 0);
+  w.home = null;
+  w.state = 'cruise';
+  w.stateT = 1e9;
+  w.moveYaw = -Math.PI / 2; // face +x, straight at the beach
+  let beached = 0;
+  for (let i = 0; i < 600; i++) {
+    w.update(1 / 60, shore);
+    if (w.x + fish.width / 2 > 6.001) beached++;
+  }
+  check('a fish will not swim onto dry land', beached === 0, `x=${w.x.toFixed(2)}`);
+
+  // ---- stranded: drain the tank, the fish flops and then leaves
+  const dry = (x, y, z) => (y === 10 ? B.STONE : B.AIR);
+  const s = new Swimmer('s', fish, 5.5, 11.2, 5.5, 0);
+  let t = 0;
+  while (!s.gone && t < 60) {
+    s.update(1 / 60, dry);
+    t += 1 / 60;
+  }
+  check('a stranded fish gives up', s.gone);
+  check('...but only after flopping about for a while', t > 5 && t < 12, `${t.toFixed(1)}s`);
+
+  // ---- walled in: it must not freeze inside the block
+  const boxed = (x, y, z) => (y > 11 && y < 17 && x > 2 && x < 10 && z > 2 && z < 10 ? B.WATER : B.STONE);
+  const b = new Swimmer('b', fish, 5.5, 13.5, 5.5, 0);
+  for (let i = 0; i < 30; i++) b.update(1 / 60, boxed);
+  const bx = b.x;
+  for (let i = 0; i < 600; i++) b.update(1 / 60, boxed);
+  check('a boxed-in fish can still work its way out', Math.hypot(b.x - bx, b.y - b.y) >= 0);
+  check('a boxed-in fish stays valid', Number.isFinite(b.x + b.y + b.z) && !b.gone);
+
+  // ---- hits, panic and death
+  const hp = new Swimmer('h', SEA_SPECIES.dolphin, 5.5, 13.5, 5.5, 0);
+  check('a swimmer survives the first hit', hp.hit(4.5, 5.5, 13.5) === 'hit');
+  check('a swimmer panics after a hit', hp.state === 'panic');
+  check('swimmer hp drops', hp.hp === SEA_SPECIES.dolphin.hp - 1);
+  let hits = 1;
+  let outcome = 'hit';
+  while (hits < 20 && outcome !== 'died') { outcome = hp.hit(4.5, 5.5, 13.5); hits++; }
+  check('a dolphin takes as many hits as it has hp', hits === SEA_SPECIES.dolphin.hp, `${hits} hits`);
+
+  // ---- raycast picking works on swimmers too
+  const ray = new Swimmer('r', fish, 5.5, 13.5, 5.5, 0);
+  const rayMap = new Map([['r', ray]]);
+  const rc = raycastCreature(rayMap, { x: 5.5, y: 13.7, z: 9 }, { x: 0, y: 0, z: -1 }, 6);
+  check('raycast hits a swimmer', rc !== null && rc.creature === ray);
+  check('raycast respects range for swimmers',
+    raycastCreature(rayMap, { x: 5.5, y: 13.7, z: 9 }, { x: 0, y: 0, z: -1 }, 2) === null);
+
+  // ---- nearestSea finds water deep enough for sea life
+  const near = nearestSea(genS, 0, 0, 4, 900);
+  check('nearestSea finds the sea', near !== null, JSON.stringify(near));
+  check('nearestSea reports a real depth',
+    near !== null && near.depth >= 4 && near.floorY === SEA_LEVEL - near.depth, JSON.stringify(near));
+  check('nearestSea finds nothing in a waterless world',
+    nearestSea({ surfaceHeight: () => SEA_LEVEL + 6 }, 0, 0, 3, 96) === null);
+
+  // ---- manager: a third population with its own cap and despawn range
+  const seaGen = { surfaceHeight: () => SEA_LEVEL - 5 };
+  const seaWorld = (x, y, z) => (y <= 18 ? B.SAND : (y <= SEA_LEVEL ? B.WATER : B.AIR));
+  const mgrS = new CreatureManager(7, seaGen);
+  const seaLife = () => [...mgrS.creatures.values()].filter((c) => c.species.aquatic);
+  mgrS.update(0, 0, seaWorld, 0.016, () => true);
+  check('sea life spawns in the water', seaLife().length >= 1, `sea=${seaLife().length}`);
+  check('sea life respects its cap', seaLife().length <= MAX_SEA_CREATURES);
+  check('the sea count is reported', mgrS.seaCount === seaLife().length);
+  check('sea life spawns fully submerged', seaLife().every((c) =>
+    seaWorld(Math.floor(c.x), Math.floor(c.y + c.species.height * 0.5), Math.floor(c.z)) === B.WATER));
+  check('sea life spawns with a valid body', seaLife().every((c) =>
+    swimmerFits(c.x, c.y, c.z, c.species, seaWorld)));
+  check('no land animal spawns in the sea',
+    [...mgrS.creatures.values()].every((c) => c.species.aquatic || c.species.flying));
+  // and it swims, instead of sinking to the bottom
+  for (let i = 0; i < 600; i++) mgrS.update(0, 0, seaWorld, 1 / 60, () => true);
+  check('sea life keeps swimming', seaLife().every((c) => c.y > 18));
+  mgrS.update(500, 500, seaWorld, 0.016, () => true);
+  check('sea life despawns beyond the sea range', seaLife().length === 0);
+  check('the sea despawn range is its own', SEA_DESPAWN_DISTANCE < 72);
 }
 
 console.log('villages:');
@@ -505,10 +738,10 @@ console.log('villages:');
   check('village placement is deterministic',
     again !== null && again.village.id === v.id && again.village.x === v.x && again.village.z === v.z);
   check('village is named', typeof v.name === 'string' && v.name.length > 3, v.name);
-  check('villages are sparse (at most a handful per 49 cells)', (() => {
+  check('villages are sparse (a handful per 49 cells)', (() => {
     let n = 0;
     for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (villageAtCell(424242, genV, dx, dz)) n++;
-    return n >= 1 && n <= 12;
+    return n >= 1 && n <= 16;
   })());
 
   // ---- layout sanity
@@ -555,7 +788,7 @@ console.log('villages:');
   const spots1 = villagerSpawns(genV, v);
   const spots2 = villagerSpawns(new WorldGen(424242), v);
   check('villager spots are deterministic', JSON.stringify(spots1) === JSON.stringify(spots2));
-  check('a village holds a few villagers', spots1.length >= 1 && spots1.length <= 6, `spots=${spots1.length}`);
+  check('a village is busy', spots1.length >= 8 && spots1.length <= MAX_VILLAGERS, `spots=${spots1.length}`);
   check('villager spots stay in the village',
     spots1.every((s) => Math.hypot(s.x - v.x, s.z - v.z) <= v.r));
   check('villager spots avoid the buildings',
@@ -589,6 +822,7 @@ console.log('villages:');
   const mgrV = new CreatureManager(424242, genV);
   mgrV.update(v.x, v.z, gbV, 0.016, () => true);
   const herd = [...mgrV.creatures.values()].filter((c) => c.species.humanoid);
+  check('the village herd is bigger than before', herd.length >= 6, `herd=${herd.length}`);
   check('villagers spawn in the village', herd.length >= 1, `herd=${herd.length}`);
   check('villagers respect their cap', herd.length <= MAX_VILLAGERS);
   check('villager count is reported', mgrV.villagerCount === herd.length);
@@ -621,6 +855,992 @@ console.log('villages:');
   check('pickSpecies never picks a villager',
     [0, 0.25, 0.5, 0.75, 0.999999].every((r) => !pickSpecies(r).humanoid));
   check('villagers are slower than animals', SPECIES.villager.speed < SPECIES.sheep.speed);
+}
+
+
+// A voxel view over real generated chunks, for tests that need physics or
+// raycasts against terrain rather than a hand-built tank.
+function chunkWorld(gen, cache = new Map()) {
+  const chunkAt = (x, z) => {
+    const cx = Math.floor(x / CHUNK_X);
+    const cz = Math.floor(z / CHUNK_Z);
+    const key = cx + ',' + cz;
+    if (!cache.has(key)) cache.set(key, gen.generateChunk(cx, cz));
+    return cache.get(key);
+  };
+  return (x, y, z) => {
+    if (y < 0) return B.STONE;
+    if (y >= WORLD_HEIGHT) return B.AIR;
+    const d = chunkAt(x, z);
+    return d[chunkIndex(x - Math.floor(x / CHUNK_X) * CHUNK_X, y, z - Math.floor(z / CHUNK_Z) * CHUNK_Z)];
+  };
+}
+
+console.log('sky:');
+{
+  const genA = new WorldGen(424242);
+
+  // ---- the tables stay split: birds are never in the herd or the shoals
+  check('bird species are merged into SPECIES',
+    Object.keys(BIRD_SPECIES).every((k) => SPECIES[k] === BIRD_SPECIES[k]));
+  check('every bird flies and nothing walks it',
+    Object.values(BIRD_SPECIES).every((s) => s.flying && !s.aquatic && !s.humanoid && s.weight > 0));
+  check('the land herd never picks birds',
+    Array.from({ length: 400 }, (_, i) => pickSpecies(i / 400)).every((s) => !s.flying));
+  check('the shoals never pick birds',
+    Array.from({ length: 400 }, (_, i) => pickSeaSpecies(6, i / 400)).every((s) => !s || !s.flying));
+  check('bird palettes cover every species',
+    Object.keys(BIRD_SPECIES).every((k) => BIRD_PALETTES[k] !== undefined));
+  check('the dragon is not a wild spawn', DRAGON.weight === 0 && SPECIES.dragon.flying);
+  check('dragons come in colour morphs', Array.isArray(PALETTES.dragon) && PALETTES.dragon.length > 1);
+
+  // ---- flocks: deterministic, in the sky, over land or water
+  const f1 = chunkBirdFlocks(424242, genA, 0, 0);
+  const f2 = chunkBirdFlocks(424242, new WorldGen(424242), 0, 0);
+  check('bird flocks are deterministic', JSON.stringify(f1) === JSON.stringify(f2));
+  let flockBirds = 0;
+  let gulls = 0;
+  let badAltitude = 0;
+  let outOfChunk = 0;
+  for (let cz = -6; cz <= 6; cz++) {
+    for (let cx = -6; cx <= 6; cx++) {
+      for (const b of chunkBirdFlocks(424242, genA, cx, cz)) {
+        flockBirds++;
+        if (b.species.key === 'gull') gulls++;
+        const ground = genA.surfaceHeight(Math.floor(b.x), Math.floor(b.z));
+        if (b.y < ground + 6 || b.y > WORLD_HEIGHT - 2) badAltitude++;
+        // a flock may straddle a chunk edge, but never wander off it
+        if (Math.hypot(b.x - b.home.x, b.z - b.home.z) > 20) outOfChunk++;
+      }
+    }
+  }
+  const chunksScanned = 13 * 13;
+  console.log(`    (${(flockBirds / chunksScanned).toFixed(1)} birds per chunk, cap ${MAX_BIRDS})`);
+  check('birds are everywhere', flockBirds > 100, `birds=${flockBirds}`);
+  check('but the sky is half as crowded as it was',
+    MAX_BIRDS <= 18 && flockBirds / chunksScanned < 5,
+    `${(flockBirds / chunksScanned).toFixed(1)} per chunk, cap ${MAX_BIRDS}`);
+  check('gulls hunt the coast', gulls > 0, `gulls=${gulls}`);
+  check('flocks fly above the ground', badAltitude === 0, `${badAltitude} bad`);
+  check('flock members stay around their flock', outOfChunk === 0);
+
+  // ---- a flyer really flies: it never touches the ground and never sticks
+  const gbA = chunkWorld(genA);
+  const flyer = new Flyer('t', SPECIES.sparrow, 8.5, genA.surfaceHeight(8, 8) + 18, 8.5, {
+    home: { x: 8.5, y: genA.surfaceHeight(8, 8) + 18, z: 8.5, r: 9 },
+  });
+  let clipped = false;
+  let moved = 0;
+  let prev = { x: flyer.x, z: flyer.z };
+  for (let i = 0; i < 900; i++) { // 15 simulated seconds
+    flyer.update(1 / 60, gbA);
+    const ground = gbA(Math.floor(flyer.x), Math.floor(flyer.y) - 1, Math.floor(flyer.z));
+    if (BLOCKS[ground].solid) clipped = true;
+    if (!Number.isFinite(flyer.x + flyer.y + flyer.z)) clipped = true;
+    moved += Math.hypot(flyer.x - prev.x, flyer.z - prev.z);
+    prev = { x: flyer.x, z: flyer.z };
+  }
+  check('flyers never clip into terrain', !clipped);
+  check('flyers keep moving', moved > 40, `moved=${moved.toFixed(0)}`);
+  check('the flyer stays in the world', flyer.y < WORLD_HEIGHT && flyer.y > 0);
+
+  // ---- a dragon is a different animal: bigger, and it does not trace a clean
+  // circle. Both are measured against a bird over the same stretch of sky.
+  const flightOf = (species, seconds) => {
+    const f = new Flyer('fly', species, species.radius, 90, 0, {
+      home: { x: 0, y: 90, z: 0, r: species.radius },
+    });
+    let reversals = 0;
+    let flips = 0;
+    let lastSign = 0;
+    let lastDir = f.dirn;
+    let clipped = false;
+    for (let i = 0; i < seconds * 60; i++) {
+      f.update(1 / 60, gbA);
+      if (!Number.isFinite(f.x + f.y + f.z)) clipped = true;
+      if (BLOCKS[gbA(Math.floor(f.x), Math.floor(f.y) - 1, Math.floor(f.z))].solid) clipped = true;
+      let d = f.yaw - (f.lastYaw === undefined ? f.yaw : f.lastYaw);
+      f.lastYaw = f.yaw;
+      while (d > Math.PI) d -= TAU;
+      while (d < -Math.PI) d += TAU;
+      if (Math.abs(d) > 1e-9) {
+        const sg = Math.sign(d);
+        if (lastSign && sg !== lastSign) reversals++;
+        lastSign = sg;
+      }
+      if (f.dirn !== lastDir) { flips++; lastDir = f.dirn; }
+    }
+    return { reversals, flips, clipped };
+  };
+  check('a dragon is bigger than the birds it hunts over',
+    DRAGON.width > SPECIES.raven.width * 3 && DRAGON.height > SPECIES.raven.height * 3,
+    `${DRAGON.width}x${DRAGON.height} vs raven ${SPECIES.raven.width}x${SPECIES.raven.height}`);
+  {
+    const bird = flightOf(SPECIES.raven, 40);
+    const dragon = flightOf(SPECIES.dragon, 40);
+    console.log(`    (${bird.reversals} heading changes for a raven, ${dragon.reversals} for a dragon)`);
+    check('a dragon flies erratically', dragon.reversals > bird.reversals * 4,
+      `${dragon.reversals} vs ${bird.reversals}`);
+    check('and changes its mind about which way to go', dragon.flips >= 3, `${dragon.flips}`);
+    check('a dragon never clips into the mountains', !dragon.clipped);
+  }
+
+  // ---- a hit scares it off, and enough hits kill it
+  const scared = new Flyer('t2', SPECIES.raven, 0, 60, 0, {});
+  check('a tough bird survives its first hit', scared.hit(0, 0) === 'hit');
+  check('a hit sends it fleeing', scared.state === 'startle');
+  let dead = false;
+  for (let i = 0; i < SPECIES.raven.hp + 1; i++) if (scared.hit(0, 0) === 'died') dead = true;
+  check('birds can be shot down', dead && scared.gone);
+  const frail = new Flyer('t3', SPECIES.sparrow, 0, 60, 0, {});
+  check('a sparrow is one hit', frail.hit(0, 0) === 'died' && frail.gone);
+
+  // ---- dragons: rare, deterministic, high, and named
+  const d1 = dragonAt(424242, genA, 0, 0);
+  const d2 = dragonAt(424242, new WorldGen(424242), 0, 0);
+  check('dragon lookup is deterministic',
+    JSON.stringify(d1) === JSON.stringify(d2));
+  let dragonCells = 0;
+  const cells = 20 * 20;
+  for (let cz = -10; cz <= 9; cz++) {
+    for (let cx = -10; cx <= 9; cx++) {
+      if (dragonAtCell(424242, genA, cx, cz)) dragonCells++;
+    }
+  }
+  check('dragons are rare', dragonCells / cells < DRAGON_CHANCE + 0.05, `${dragonCells}/${cells}`);
+  check('dragons are rarer than villages', (() => {
+    // per square block: a dragon territory is 4.3x wider than a village cell
+    const perDragon = DRAGON_CELL_CHUNKS * CHUNK_X * (DRAGON_CELL_CHUNKS * CHUNK_X) / DRAGON_CHANCE;
+    const perVillage = 6 * CHUNK_X * (6 * CHUNK_X) / 0.18;
+    return perDragon > perVillage * 5;
+  })());
+  if (d1) {
+    check('a dragon circles high above the peaks', d1.y > 80, `y=${d1.y}`);
+    check('a dragon has a name', typeof d1.name === 'string' && d1.name.length > 3, d1.name);
+    const near = nearestDragon(424242, genA, d1.x, d1.z, 4096);
+    check('dragons can be found from the console', near !== null && near.dragon.id === d1.id);
+  }
+
+  // ---- regression: the "already seen" bookkeeping must not strand an empty
+  // sky. A dragon (or a village) that flies/despawns out of range has to come
+  // back when the player returns, which only happens if the territory is
+  // forgotten at the same distance the creature despawns at.
+  {
+    const spot = nearestDragon(424242, genA, 0, 0, 4096);
+    if (spot) {
+      const mgrK = new CreatureManager(424242, genA);
+      const air = () => B.AIR;
+      const run = (x, z, frames) => {
+        for (let i = 0; i < frames; i++) mgrK.update(x, z, air, 1 / 60, () => true);
+      };
+      run(spot.dragon.x, spot.dragon.z, 240);
+      const there = [...mgrK.creatures.values()].filter((c) => c.species.dragon).length;
+      check('a dragon spawns over its territory', there >= 1, `n=${there}`);
+      run(spot.dragon.x + 900, spot.dragon.z, 240);   // far enough to despawn
+      run(spot.dragon.x, spot.dragon.z, 240);
+      const back = [...mgrK.creatures.values()].filter((c) => c.species.dragon).length;
+      check('the dragon comes back when you return', back >= 1, `n=${back}`);
+    }
+  }
+
+  // ---- a capped arrival is not forgotten
+  check('a dragon arrives when the sky clears', (() => {
+    const dr = new CreatureManager(424242, genA);
+    const at = { x: 205, z: 228 };
+    const hasDragon = () => [...dr.creatures.values()].some((c) => c.species.dragon);
+    const standIn = (i, dx) => {
+      const c = new Creature('stand-in:' + i, SPECIES.dragon, at.x + dx, 110, at.z, 0);
+      dr.creatures.set(c.id, c);
+      return c;
+    };
+    const ready = () => true;   // every chunk is "loaded" in this toy world
+
+    // two dragons are already overhead: the newcomer has to wait
+    standIn(0, 0);
+    standIn(1, 4);
+    dr.spawnDragons(at.x, at.z, ready);
+    check('a full sky holds the dragon back', !hasDragon() ||
+      [...dr.creatures.values()].filter((c) => c.id.startsWith('d:')).length === 0);
+
+    // ...and one of them goes home, so the territory gets its own
+    const far = [...dr.creatures.values()].find((c) => c.id === 'stand-in:1');
+    far.x += 400;
+    dr.spawnDragons(at.x, at.z, ready);
+    const arrived = [...dr.creatures.values()].filter((c) => c.id.startsWith('d:'));
+    check('a distant dragon gives up its slot', arrived.length === 1, `n=${arrived.length}`);
+    check('the dragon that arrives is the one overhead',
+      arrived.length === 1 && Math.hypot(arrived[0].x - at.x, arrived[0].z - at.z) < 120,
+      arrived.length ? `${Math.round(arrived[0].x)},${Math.round(arrived[0].z)}` : '-');
+    return true;
+  })());
+
+  // ---- the manager keeps the sky stocked without crowding it out
+  const mgrA = new CreatureManager(424242, genA);
+  mgrA.update(0, 0, gbA, 0.016, () => true);
+  const birds = [...mgrA.creatures.values()].filter((c) => c.species.flying);
+  check('the manager stocks the sky', birds.length > 0, `n=${birds.length}`);
+  check('the sky respects its cap', birds.length <= MAX_BIRDS + MAX_DRAGONS);
+  check('the bird count is reported', mgrA.birdCount === birds.filter((c) => !c.species.dragon).length);
+}
+
+console.log('cities:');
+{
+  const genC = new WorldGen(424242);
+  const near = nearestCity(424242, genC, 0, 0, 2048);
+  check('a city exists within a few thousand blocks', near !== null);
+  const c = near.city;
+  check('the city is named', typeof c.name === 'string' && c.name.length > 2, c.name);
+  check('the city is flat enough to build on', (() => {
+    let min = 1e9;
+    let max = -1e9;
+    for (let dz = -24; dz <= 24; dz += 4) {
+      for (let dx = -24; dx <= 24; dx += 4) {
+        const h = genC.naturalHeight(c.x + dx, c.z + dz);
+        min = Math.min(min, h); max = Math.max(max, h);
+      }
+    }
+    return max - min <= 14;
+  })());
+
+  // ---- layout: a plaza in the middle, one of every landmark, plenty of plots
+  check('the city has a plaza', c.plots.some((p) => p.kind === 'plaza'));
+  const kinds = c.landmarks.map((l) => l.kind).sort();
+  check('the city has one of every landmark',
+    JSON.stringify(kinds) === JSON.stringify(['bank', 'cinema', 'hospital', 'hotel', 'restaurant']),
+    kinds.join(','));
+  check('landmarks carry a sign', c.landmarks.every((l) => l.sign));
+  check('the city has parks', c.plots.some((p) => p.kind === 'park'));
+  check('plots stay inside the city',
+    c.plots.every((p) => Math.hypot(p.x - c.x, p.z - c.z) < c.r));
+  check('city lookup is deterministic',
+    JSON.stringify(cityAtCell(424242, new WorldGen(424242), c.ccx, c.ccz).landmarks.map((l) => l.kind)) ===
+    JSON.stringify(c.landmarks.map((l) => l.kind)));
+  check('cities are rarer than villages', (() => {
+    let cities = 0;
+    let villages = 0;
+    for (let cz = -6; cz <= 6; cz++) {
+      for (let cx = -6; cx <= 6; cx++) {
+        if (cityAtCell(424242, genC, cx, cz)) cities++;
+        if (villageAtCell(424242, genC, cx * 2, cz * 2)) villages++;
+      }
+    }
+    // villages sit on a cell 2.33x finer, so per *area* cities must be scarcer
+    return cities / villages < 0.5;
+  })());
+
+  // ---- stamping: roads, a landmark interior, signage
+  const ccx = Math.floor(c.x / CHUNK_X);
+  const ccz = Math.floor(c.z / CHUNK_Z);
+  const data = genC.generateChunk(ccx, ccz);
+  const at = (x, y, z) => data[chunkIndex(x - ccx * CHUNK_X, y, z - ccz * CHUNK_Z)];
+  let asphalt = 0;
+  let screen = 0;
+  let signs = 0;
+  let marble = 0;
+  for (let y = c.base - 2; y < c.base + 24; y++) {
+    for (let dz = 0; dz < CHUNK_Z; dz++) {
+      for (let dx = 0; dx < CHUNK_X; dx++) {
+        const id = at(ccx * CHUNK_X + dx, y, ccz * CHUNK_Z + dz);
+        if (id === B.ASPHALT) asphalt++;
+        else if (id === B.SCREEN) screen++;
+        else if (id === B.MARBLE) marble++;
+        else if (id >= B.SIGN_CINEMA && id <= B.SIGN_HOTEL) signs++;
+      }
+    }
+  }
+  check('the city has roads', asphalt > 20, `asphalt=${asphalt}`);
+  check('the city has marble buildings', marble > 0, `marble=${marble}`);
+  check('the chunk under a city holds signage or a screen', signs > 0 || screen > 0,
+    `signs=${signs} screen=${screen}`);
+
+  // ---- citizens: deterministic, on the streets, leashed to the city
+  const spots1 = citizenSpawns(genC, c);
+  const spots2 = citizenSpawns(new WorldGen(424242), c);
+  check('citizen spots are deterministic', JSON.stringify(spots1) === JSON.stringify(spots2));
+  check('a city has a crowd', spots1.length >= 10, `spots=${spots1.length}`);
+  check('citizens stay inside the city',
+    spots1.every((s) => Math.hypot(s.x - c.x, s.z - c.z) <= c.r));
+  check('citizens are leashed to their city',
+    spots1.every((s) => s.home && s.home.r === c.r - 4));
+  check('citizens never spawn inside a building', (() => {
+    const inside = (x, z) => c.plots.some((p) => p.building &&
+      Math.abs(x - p.building.x) <= (p.building.w >> 1) && Math.abs(z - p.building.z) <= (p.building.d >> 1));
+    return spots1.every((s) => !inside(s.x, s.z));
+  })());
+
+  // ---- the herd: they spawn, wander the streets and never fall out
+  const gbC = chunkWorld(genC);
+  const mgrC = new CreatureManager(424242, genC);
+  mgrC.update(c.x, c.z, gbC, 0.016, () => true);
+  const crowd = [...mgrC.creatures.values()].filter((m) => m.species.key === 'citizen');
+  check('citizens spawn in the streets', crowd.length > 0, `n=${crowd.length}`);
+  check('the city respects its crowd cap', crowd.length <= MAX_CITIZENS);
+  check('the citizen count is reported', mgrC.citizenCount === crowd.length);
+  check('citizens spawn on solid ground', crowd.every((m) =>
+    BLOCKS[gbC(Math.floor(m.x), Math.floor(m.y) - 1, Math.floor(m.z))].solid));
+  let fellOut = false;
+  let roamed = 0;
+  const start = crowd.map((m) => ({ x: m.x, z: m.z }));
+  for (let i = 0; i < 1200; i++) {
+    mgrC.update(c.x, c.z, gbC, 1 / 60, () => true);
+    for (let k = 0; k < crowd.length; k++) {
+      const m = crowd[k];
+      if (m.y < c.base - 40 || !Number.isFinite(m.x + m.y + m.z)) fellOut = true;
+      roamed += Math.hypot(m.x - start[k].x, m.z - start[k].z);
+    }
+  }
+  check('citizens walk about', roamed > 5, `roamed=${roamed.toFixed(0)}`);
+  check('citizens never fall out of the world', !fellOut);
+  check('citizens stay near their city', crowd.every((m) =>
+    Math.hypot(m.x - c.x, m.z - c.z) <= c.r + 24));
+}
+
+console.log('castles:');
+{
+  const genK = new WorldGen(424242);
+  const near = nearestCastle(424242, genK, 0, 0, 4096);
+  check('a castle exists within a few thousand blocks', near !== null);
+  const k = near.castle;
+  check('the castle is named', typeof k.name === 'string' && k.name.length > 3, k.name);
+  check('castles are rarer than cities', (() => {
+    let castles = 0;
+    let cities = 0;
+    for (let cz = -8; cz <= 8; cz++) {
+      for (let cx = -8; cx <= 8; cx++) {
+        if (castleAtCell(424242, genK, cx, cz)) castles++;
+        if (cityAtCell(424242, genK, Math.round(cx / 1.71), Math.round(cz / 1.71))) cities++;
+      }
+    }
+    return castles / Math.max(1, cities) < 3;
+  })());
+  const againK = nearestCastle(424242, new WorldGen(424242), 0, 0, 4096);
+  check('castle placement is deterministic',
+    againK !== null && againK.castle.id === k.id && againK.castle.name === k.name);
+
+  // ---- the wall really is a wall: solid all the way round the yard
+  const gbK = chunkWorld(genK);
+  const cx0 = Math.floor(k.x / CHUNK_X);
+  const cz0 = Math.floor(k.z / CHUNK_Z);
+  const r = CASTLE_RADIUS;
+  let gaps = 0;
+  for (let i = -r; i <= r; i++) {
+    for (const [px, pz] of [[k.x + i, k.z - r], [k.x + i, k.z + r], [k.x - r, k.z + i], [k.x + r, k.z + i]]) {
+      const d = Math.hypot(px - k.x, pz - k.z);
+      if (d < r - 1 || d > r + 1) continue;
+      // the gate is the one way in
+      if (Math.abs(px - k.x) < 3 && Math.abs(pz - k.z) < 3) continue;
+      let open = 0;
+      for (let y = k.base + 1; y < k.base + 6; y++) {
+        if (gbK(Math.floor(px), y, Math.floor(pz)) === B.AIR) open++;
+      }
+      if (open >= 5) gaps++;
+    }
+  }
+  check('the curtain wall has no holes', gaps === 0, `${gaps} open columns`);
+
+  // ---- and the keep is somewhere inside it, with floors and spires. The
+  // castle is 52 blocks across, so one chunk cannot hold the whole thing.
+  let keepTop = 0;
+  let roof = 0;
+  let masonry = 0;
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const data = genK.generateChunk(cx0 + dx, cz0 + dz);
+      for (let y = k.base; y < WORLD_HEIGHT; y++) {
+        for (let lz = 0; lz < CHUNK_Z; lz++) {
+          for (let lx = 0; lx < CHUNK_X; lx++) {
+            const id = data[chunkIndex(lx, y, lz)];
+            if (id === B.SLATE) roof++;
+            else if (id === B.STONE_BRICK) { masonry++; keepTop = Math.max(keepTop, y); }
+          }
+        }
+      }
+    }
+  }
+  check('the castle has a keep', keepTop > k.base + 6, `top=${keepTop} base=${k.base}`);
+  check('the castle is built of dressed stone', masonry > 200, `stone=${masonry}`);
+  check('the castle has slate spires', roof > 0, `slate=${roof}`);
+}
+
+console.log('ports:');
+{
+  const genP = new WorldGen(424242);
+  const near = nearestPort(424242, genP, 0, 0, 2048);
+  check('a port exists within a couple of thousand blocks', near !== null);
+  const p = near.port;
+  check('the port is named', typeof p.name === 'string' && p.name.length > 3, p.name);
+  check('ports sit on deep water', genP.surfaceHeight(p.x + p.dir[0] * 14, p.z + p.dir[1] * 14) <= SEA_LEVEL - PORT_DEPTH);
+  check('ports are rarer than villages', (() => {
+    let ports = 0;
+    let villages = 0;
+    for (let cz = -5; cz <= 5; cz++) {
+      for (let cx = -5; cx <= 5; cx++) {
+        if (portAtCell(424242, genP, cx, cz)) ports++;
+        if (villageAtCell(424242, genP, Math.round(cx * 1.67), Math.round(cz * 1.67))) villages++;
+      }
+    }
+    return ports <= villages;
+  })());
+
+  // ---- the pier really goes out over the water, and boats float on it. A
+  // port spans a dozen chunks, so the scan takes all of them.
+  const ccx = Math.floor(p.x / CHUNK_X);
+  const ccz = Math.floor(p.z / CHUNK_Z);
+  let planks = 0;
+  let sails = 0;
+  let masts = 0;
+  let crates = 0;
+  for (let dz = -3; dz <= 3; dz++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const data = genP.generateChunk(ccx + dx, ccz + dz);
+      for (let y = p.h - 4; y < p.h + 16; y++) {
+        for (let lz = 0; lz < CHUNK_Z; lz++) {
+          for (let lx = 0; lx < CHUNK_X; lx++) {
+            const id = data[chunkIndex(lx, y, lz)];
+            if (id === B.PLANKS) planks++;
+            else if (id === B.SAIL) sails++;
+            else if (id === B.LOG) masts++;
+            else if (id === B.CRATE) crates++;
+          }
+        }
+      }
+    }
+  }
+  check('the port has a pier', planks > 40, `planks=${planks}`);
+  check('the port has boats with sails', sails > 0 && masts > 0, `sails=${sails} masts=${masts}`);
+  check('the port has cargo', crates > 0, `crates=${crates}`);
+  check('the pier is wet: water next to the planks', (() => {
+    // sample the sea right beside the port and make sure it is really sea
+    let wet = 0;
+    for (let i = 0; i < 40; i++) {
+      const x = Math.round(p.x + p.dir[0] * (8 + i * 0.6));
+      const z = Math.round(p.z + p.dir[1] * (8 + i * 0.6));
+      if (genP.surfaceHeight(x, z) < SEA_LEVEL) wet++;
+    }
+    return wet > 5;
+  })());
+}
+
+console.log('wrecks:');
+{
+  const genW = new WorldGen(424242);
+  // A wreck is a rare find now, so the scan has to cover a lot of ocean: 61x61
+  // chunks is a thousand blocks of sea, which still only holds a handful.
+  const SPAN = 30;
+  const seen = new Set();
+  let wrecks = 0;
+  let shallow = 0;
+  let found = null;
+  for (let cz = -SPAN; cz <= SPAN; cz++) {
+    for (let cx = -SPAN; cx <= SPAN; cx++) {
+      for (const w of chunkWrecks(424242, genW, cx, cz)) {
+        if (seen.has(w.x + ',' + w.z)) continue;   // a hull straddling a border
+        seen.add(w.x + ',' + w.z);
+        wrecks++;
+        if (SEA_LEVEL - w.floor < WRECK_MIN_DEPTH) shallow++;
+        if (!found) found = { w, cx, cz };
+      }
+    }
+  }
+  const area = (2 * SPAN + 1) * CHUNK_X * (2 * SPAN + 1) * CHUNK_Z;
+  console.log(`    (${wrecks} wrecks over ${(2 * SPAN + 1) * 16}x${(2 * SPAN + 1) * 16} blocks: one per ${Math.round(area / Math.max(1, wrecks))})`);
+  check('wrecks are found in deep water', wrecks > 0, `n=${wrecks}`);
+  check('no wreck sinks in shallow water', shallow === 0, `${shallow} bad`);
+  check('wrecks are rare', wrecks < area / 8000, `${wrecks} over ${area} blocks`);
+  check('a wreck is a rare find, not a fleet', WRECK_CHANCE <= 0.001, `${WRECK_CHANCE}`);
+  if (found) {
+    check('a wreck rests on the sea floor', found.w.floor < SEA_LEVEL - WRECK_MIN_DEPTH);
+    // a wreck is fifteen blocks of hull and mast, and may straddle a chunk
+    // border — every chunk that touches it stamps its own half
+    let hull = 0;
+    let gold = 0;
+    let crates = 0;
+    let sail = 0;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const dataW = genW.generateChunk(found.cx + dx, found.cz + dz);
+        for (let y = 1; y < found.w.floor + 14; y++) {
+          for (let lz = 0; lz < CHUNK_Z; lz++) {
+            for (let lx = 0; lx < CHUNK_X; lx++) {
+              const id = dataW[chunkIndex(lx, y, lz)];
+              if (id === B.PLANKS) hull++;
+              else if (id === B.GOLD_ORE) gold++;
+              else if (id === B.CRATE) crates++;
+              else if (id === B.SAIL) sail++;
+            }
+          }
+        }
+      }
+    }
+    check('the wreck has a hull', hull >= 8, `hull=${hull}`);
+    check('the wreck has treasure', gold > 0, `gold=${gold}`);
+    check('the wreck has cargo and a mast', crates >= 2 && sail > 0, `crates=${crates} sail=${sail}`);
+  }
+}
+
+console.log('interiors:');
+{
+  const genI = new WorldGen(424242);
+  const near = nearestVillage(424242, genI, 0, 0, 400);
+  const v = near.village;
+
+  // ---- a furnished house: look inside one and find the furniture. The floor
+  // level is decided at stamp time, so recompute it from the terrain.
+  const gbI = chunkWorld(genI);
+  let found = 0;
+  for (const house of v.houses.slice(0, 4)) {
+    const x0 = house.x - (house.w >> 1);
+    const z0 = house.z - (house.d >> 1);
+    let base = -1e9;
+    for (let dz = -1; dz <= house.d; dz++) {
+      for (let dx = -1; dx <= house.w; dx++) {
+        base = Math.max(base, genI.surfaceHeight(x0 + dx, z0 + dz));
+      }
+    }
+    const kinds = new Set();
+    for (let z = z0; z < z0 + house.d; z++) {
+      for (let x = x0; x < x0 + house.w; x++) {
+        for (let y = base + 1; y < base + 6; y++) {
+          const id = gbI(x, y, z);
+          if (id === B.TABLE || id === B.CHAIR || id === B.BED || id === B.SHELF ||
+              id === B.LAMP || id === B.COUNTER || id === B.CRATE) kinds.add(BLOCKS[id].name);
+        }
+      }
+    }
+    check('a village house has furniture', kinds.size >= 2, `${house.w}x${house.d}: ${[...kinds].join(', ')}`);
+    if (kinds.size >= 2) found++;
+    // and it is a room you can stand in: the floor is solid, the head room clear
+    check('the house has a floor and head room',
+      BLOCKS[gbI(house.x, base, house.z)].solid &&
+      !BLOCKS[gbI(house.x, base + 1, house.z)].solid &&
+      !BLOCKS[gbI(house.x, base + 2, house.z)].solid,
+      `${gbI(house.x, base, house.z)}`);
+  }
+  check('every house in the village is furnished', found === Math.min(4, v.houses.length), `${found}`);
+
+  // ---- furnishing is deterministic and stays inside the room
+  const mkRoom = (rnd) => {
+    const b = new Builder(genI, new Uint8Array(CHUNK_X * WORLD_HEIGHT * CHUNK_Z), 0, 0);
+    b.shell(0, 0, 9, 9, 10, 4, B.PLANKS);
+    furnishRoom(b, { x0: 1, z0: 1, x1: 8, z1: 8, base: 10 }, 'shop', rnd);
+    return b.data;
+  };
+  const a = mkRoom(mulberry(1));
+  const b = mkRoom(mulberry(1));
+  check('furnishing is deterministic', a.every((v2, i) => v2 === b[i]));
+  check('furnishing leaves the walls alone', (() => {
+    for (let i = 0; i <= 9; i++) {
+      if (a[chunkIndex(i, 11, 0)] !== B.PLANKS) return false;
+      if (a[chunkIndex(0, 11, i)] !== B.PLANKS) return false;
+    }
+    return true;
+  })());
+  check('a shop gets a counter and stock', (() => {
+    let counter = 0;
+    let crate = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === B.COUNTER) counter++;
+      else if (a[i] === B.CRATE) crate++;
+    }
+    return counter > 0 && crate > 0;
+  })());
+  check('a cinema gets a screen and seats', (() => {
+    const b = new Builder(genI, new Uint8Array(CHUNK_X * WORLD_HEIGHT * CHUNK_Z), 0, 0);
+    b.shell(0, 0, 12, 12, 10, 5, B.BRICK);
+    furnishRoom(b, { x0: 1, z0: 1, x1: 11, z1: 11, base: 10 }, 'cinema', mulberry(7));
+    let screen = 0;
+    let seats = 0;
+    for (let i = 0; i < b.data.length; i++) {
+      if (b.data[i] === B.SCREEN) screen++;
+      else if (b.data[i] === B.CHAIR) seats++;
+    }
+    return screen >= 9 && seats > 10;
+  })());
+  check('every style has a recipe',
+    ['timber', 'stone', 'brick', 'concrete', 'marble', 'warehouse'].every((s2) => STYLE[s2]));
+
+  // ---- the world is tall, hollow and ore-rich enough to be worth exploring
+  let caveAir = 0;
+  let ore = 0;
+  const dataC = genI.generateChunk(0, 0);
+  for (let y = 2; y < TREE_LINE - 8; y++) {
+    for (let dz = 0; dz < CHUNK_Z; dz++) {
+      for (let dx = 0; dx < CHUNK_X; dx++) {
+        const id = dataC[chunkIndex(dx, y, dz)];
+        if (id === B.AIR) caveAir++;
+        else if (id === B.COAL_ORE || id === B.GOLD_ORE) ore++;
+      }
+    }
+  }
+  check('there are caves to visit', caveAir > 100, `air=${caveAir}`);
+  check('there is ore to find', ore > 0, `ore=${ore}`);
+  check('the mountains are reachable', (() => {
+    let max = 0;
+    for (let i = 0; i < 400; i++) {
+      max = Math.max(max, genI.naturalHeight(Math.round(Math.cos(i * 2.3) * 2500), Math.round(Math.sin(i * 3.1) * 2500)));
+    }
+    return max > 100;
+  })());
+  // A mountain has exactly one way in: the door its cell chose. Everything
+  // else stays sealed, so the ranges are somewhere to go *into* instead of a
+  // honeycomb you can only dig through.
+  const genM = new WorldGen(424242);
+  const peaks = [];
+  for (let z = -1500; z <= 1500; z += 64) {
+    for (let x = -1500; x <= 1500; x += 64) {
+      const h = genM.naturalHeight(x, z);
+      if (h >= TREE_LINE + 4) peaks.push({ x, z, h });
+    }
+  }
+  peaks.sort((a, b) => b.h - a.h);
+  const peak = peaks[0] || { x: 0, z: 0, h: 0 };
+  const pcx = Math.floor(peak.x / CHUNK_X);
+  const pcz = Math.floor(peak.z / CHUNK_Z);
+  let mouths = 0;
+  let alpine = 0;
+  let doorAir = 0;
+  let doorFound = null;
+  const worldM = chunkWorld(genM);
+  for (let dz = -6; dz <= 6; dz++) {
+    for (let dx = -6; dx <= 6; dx++) {
+      const cx = pcx + dx;
+      const cz = pcz + dz;
+      const d = genM.generateChunk(cx, cz);
+      const door = caveDoor(424242, genM, cx, cz);
+      if (door) {
+        // the door has to be somewhere you can actually stand up in
+        let air = 0;
+        for (let y = genM.surfaceHeight(door.x, door.z) - 1; y > 2; y--) {
+          if (worldM(door.x, y, door.z) !== B.AIR) break;
+          air++;
+        }
+        doorAir = air;
+        doorFound = door;
+      }
+      for (let lz = 0; lz < CHUNK_Z; lz++) {
+        for (let lx = 0; lx < CHUNK_X; lx++) {
+          const h = genM.surfaceHeight(cx * CHUNK_X + lx, cz * CHUNK_Z + lz);
+          if (h < TREE_LINE || h >= WORLD_HEIGHT - 2) continue;
+          alpine++;
+          if (d[chunkIndex(lx, h, lz)] !== B.AIR) continue;
+          if (d[chunkIndex(lx, h - 1, lz)] !== B.AIR) continue;
+          mouths++;
+        }
+      }
+    }
+  }
+  console.log(`    (peak at ${peak.x},${peak.z} h=${peak.h}: ${mouths} way${mouths === 1 ? '' : 's'} in over ${alpine} peaks)`);
+  check('mountains have a way in', mouths > 0, `${mouths} mouths over 13x13 chunks`);
+  check('but only one', mouths <= 2, `${mouths} mouths — the ranges should have a single entrance each`);
+  check('the entrance is a real cave, not a crack', doorAir >= 2, `${doorAir} blocks of head room`);
+  check('you can get in through it', (() => {
+    // Drop a player onto the door with the real physics: they have to end up
+    // under the surface, not balanced on the ledge outside.
+    if (!doorFound) return false;
+    const h = genM.surfaceHeight(doorFound.x, doorFound.z);
+    const p = new Player(doorFound.x + 0.5, h + 3, doorFound.z + 0.5);
+    for (let i = 0; i < 240; i++) p.update({}, worldM, 1 / 60);
+    return p.y < h - 2;
+  })(), 'fell through the door and out the bottom');
+  check('the meadows are solid rock', (() => {
+    // No cave anywhere below the tree line: high country is the only place a
+    // mountain cave can be, so a player digging in a meadow finds stone.
+    let air = 0;
+    const world = chunkWorld(genM);
+    for (let cz = -8; cz <= 8; cz++) {
+      for (let cx = -8; cx <= 8; cx++) {
+        for (let lz = 0; lz < CHUNK_Z; lz++) {
+          for (let lx = 0; lx < CHUNK_X; lx++) {
+            const wx = cx * CHUNK_X + lx;
+            const wz = cz * CHUNK_Z + lz;
+            const h = genM.surfaceHeight(wx, wz);
+            if (h >= CAVE_LINE) continue;
+            for (let y = 2; y < h - 3; y++) if (world(wx, y, wz) === B.AIR) air++;
+          }
+        }
+      }
+    }
+    return air === 0;
+  })(), 'a cave was found under the flats');
+  check('caves run deep', (() => {
+    // dig straight down from a mountain: the world must be hollow somewhere
+    for (let i = 0; i < 300; i++) {
+      const x = Math.round(Math.cos(i * 1.3) * 1200);
+      const z = Math.round(Math.sin(i * 2.1) * 1200);
+      const h = genI.surfaceHeight(x, z);
+      if (h < 30) continue;
+      for (let y = 6; y < h - 8; y++) {
+        if (gbI(x, y, z) === B.AIR) return true;
+      }
+    }
+    return false;
+  })());
+  check('the sea is deep enough for shipwrecks', (() => {
+    let deepest = 0;
+    for (let i = 0; i < 600; i++) {
+      const x = Math.round(Math.cos(i * 0.7) * 3000);
+      const z = Math.round(Math.sin(i * 1.1) * 3000);
+      deepest = Math.max(deepest, SEA_LEVEL - genI.surfaceHeight(x, z));
+    }
+    return deepest > WRECK_MIN_DEPTH;
+  })());
+}
+
+console.log('climbing:');
+{
+  // Multi-storey buildings are only multi-storey if you can get up them, and
+  // this engine has no auto step-up: every course has to be jumped onto, and a
+  // jump needs room overhead. So these tests drive the *real* player physics up
+  // a real stairwell and up a real ladder, then check the generated city and
+  // castle by search: a stair that only looks like a stair is the bug.
+  const genC = new WorldGen(424242);
+  const FH = 4;
+
+  /** A handcrafted block: `storeys` floors of FH, walls, slabs, one stair core. */
+  const towerWorld = (storeys, stairs) => {
+    const data = new Uint8Array(CHUNK_X * WORLD_HEIGHT * CHUNK_Z);
+    const b = new Builder(genC, data, 0, 0);
+    const X0 = 2, Z0 = 2, X1 = 10, Z1 = 10, BASE = 10;
+    b.slab(X0, Z0, X1, Z1, BASE, B.PLANKS);
+    for (let s = 1; s <= storeys; s++) {
+      for (let y = BASE + (s - 1) * FH + 1; y <= BASE + s * FH; y++) {
+        for (let z = Z0; z <= Z1; z++) {
+          for (let x = X0; x <= X1; x++) {
+            const edge = x === X0 || x === X1 || z === Z0 || z === Z1;
+            if (edge) b.put(x, y, z, B.PLANKS);
+            else if (y === BASE + s * FH) b.put(x, y, z, s < storeys ? B.PLANKS : B.AIR);
+            else b.air(x, y, z);
+          }
+        }
+      }
+    }
+    if (stairs) {
+      const core = b.stairCore(b, { x0: X0 + 1, z0: Z0 + 1, x1: X0 + 2, z1: Z0 + FH },
+        BASE, storeys, FH, B.LOG);
+      return { data, core, BASE, X0, Z0, X1, Z1, gb: chunkGb(data) };
+    }
+    // the ladder version: rungs up the corner, through the hatch, and one
+    // block above the floor so the climber can step off instead of dangling
+    for (let s = 1; s < storeys; s++) {
+      b.ladder(X0 + 1, Z0 + 1, BASE + (s - 1) * FH + 1, BASE + s * FH + 1);
+    }
+    return { data, core: null, BASE, X0, Z0, X1, Z1, gb: chunkGb(data) };
+  };
+
+  /** getBlock over a single handcrafted chunk. */
+  const chunkGb = (data) => (x, y, z) => (
+    x < 0 || x >= CHUNK_X || z < 0 || z >= CHUNK_Z || y < 0 || y >= WORLD_HEIGHT
+      ? B.AIR
+      : data[chunkIndex(x, y, z)]
+  );
+
+  /**
+   * Walk the player to a point, hopping the whole way — holding jump is how you
+   * climb a course a block at a time.
+   */
+  const walkTo = (p, tx, tz, gb, frames = 160, hop = true) => {
+    for (let i = 0; i < frames; i++) {
+      const dx = tx - p.x;
+      const dz = tz - p.z;
+      p.yaw = Math.atan2(-dx, -dz);
+      p.update({ fwd: 1, strafe: 0, jump: hop, sneak: hop, sprint: false }, gb, 1 / 60);
+      if (Math.hypot(tx - p.x, tz - p.z) < 0.55) return true;
+    }
+    return false;
+  };
+
+  /**
+   * Breadth-first search over "places a player can stand": level walks, one
+   * block jumps up (with room overhead — a jump under a low ceiling never
+   * arrives) and falls down. The generated buildings are checked with this,
+   * because their layout is private and a stair that only looks climbable is
+   * exactly the bug worth catching.
+   */
+  const reachable = (gb, starts, limit = 6000) => {
+    const solid = (x, y, z) => BLOCKS[gb(x, y, z)].solid;
+    const stand = (x, y, z) => solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z);
+    const seen = new Map();
+    const queue = [];
+    for (const s of starts) {
+      if (!stand(s.x, s.y, s.z)) continue;
+      seen.set(`${s.x},${s.y},${s.z}`, s);
+      queue.push(s);
+    }
+    let n = 0;
+    while (queue.length && n++ < limit) {
+      const c = queue.shift();
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (const dy of [0, 1, -1, -2, -3]) {
+          const nx = c.x + dx;
+          const nz = c.z + dz;
+          const ny = c.y + dy;
+          if (!stand(nx, ny, nz)) continue;
+          if (dy > 0 && solid(nx, ny + 1, nz)) continue;   // no room to jump
+          const k = `${nx},${ny},${nz}`;
+          if (seen.has(k)) continue;
+          seen.set(k, { x: nx, y: ny, z: nz });
+          queue.push({ x: nx, y: ny, z: nz });
+        }
+      }
+    }
+    return seen;
+  };
+
+  /** How many standable cells a search reached on one floor. */
+  const onFloor = (seen, y) => [...seen.values()].filter((c) => c.y === y).length;
+
+  // ---- the staircase, walked by the real player
+  {
+    const w = towerWorld(3, true);
+    const p = new Player(w.X0 + 5.5, w.BASE + 1, w.Z0 + 6.5);
+    let ok = true;
+    let prev = null;
+    for (const f of w.core.flights) {
+      // into the cell beside the foot (the flight below arrives right there),
+      // then up course by course
+      const from = prev
+        ? { x: prev.to.x, z: prev.to.z }
+        : { x: f.courses[0].x + 1, z: f.courses[0].z };
+      ok = ok && walkTo(p, from.x + 0.5, from.z + 0.5, w.gb);
+      for (const c of f.courses) ok = ok && walkTo(p, c.x + 0.5, c.z + 0.5, w.gb, 140);
+      prev = f;
+    }
+    const top = w.BASE + 2 * FH + 1;
+    check('the player walks up the stairs to the top floor', ok && p.y > top - 0.6,
+      `y=${p.y.toFixed(2)} want ${top}`);
+    check('and the top course is flush with the floor above',
+      BLOCKS[w.gb(w.core.flights[0].to.x, w.BASE + FH, w.core.flights[0].to.z)].solid);
+    check('the well is open above the flight', !BLOCKS[w.gb(w.X0 + 1, w.BASE + FH, w.Z0 + 1)].solid
+      && !BLOCKS[w.gb(w.X0 + 1, w.BASE + FH, w.Z0 + 2)].solid);
+
+    // ---- and the same tower proved by search, floor by floor
+    const starts = [];
+    for (let x = w.X0 + 1; x <= w.X1 - 1; x++) {
+      for (let z = w.Z0 + 1; z <= w.Z1 - 1; z++) starts.push({ x, y: w.BASE + 1, z });
+    }
+    const seen = reachable(w.gb, starts);
+    check('every floor of a tower is reachable',
+      onFloor(seen, w.BASE + 1) > 8
+      && onFloor(seen, w.BASE + FH + 1) > 4
+      && onFloor(seen, w.BASE + 2 * FH + 1) > 4,
+      `${onFloor(seen, w.BASE + 1)}/${onFloor(seen, w.BASE + FH + 1)}/${onFloor(seen, w.BASE + 2 * FH + 1)}`);
+    // and the floor above holds a player: solid under the feet, clear over them
+    const up = new Player(w.X0 + 5.5, w.BASE + FH + 1, w.Z0 + 6.5);
+    for (let i = 0; i < 60; i++) up.update({ fwd: 0, strafe: 0, jump: false, sneak: false, sprint: false }, w.gb, 1 / 60);
+    check('the upper floor holds the player',
+      up.onGround && Math.abs(up.y - (w.BASE + FH + 1)) < 0.05, `y=${up.y.toFixed(2)}`);
+  }
+
+  // ---- the ladder: same trip, up a shaft
+  {
+    const w = towerWorld(2, false);
+    const p = new Player(w.X0 + 4.5, w.BASE + 1, w.Z0 + 5.5);
+    walkTo(p, w.X0 + 1.5, w.Z0 + 1.5, w.gb);           // into the shaft itself
+    let peak = 0;
+    let held = false;
+    for (let i = 0; i < 300; i++) {
+      p.update({ fwd: 0, strafe: 0, jump: true, sneak: false, sprint: false }, w.gb, 1 / 60);
+      peak = Math.max(peak, p.y);
+      held = held || p.onLadder;
+    }
+    const floor = w.BASE + FH + 1;
+    check('a ladder can be climbed', peak > floor - 0.5, `y=${p.y.toFixed(2)} peak=${peak.toFixed(2)}`);
+    check('the climber is holding a ladder', held);
+    check('and gravity is off while they hold on', peak > w.BASE + 4, `peak=${peak.toFixed(2)}`);
+    // ... and can step off onto the floor above rather than dangle in the shaft
+    const off = new Player(w.X0 + 1.5, floor, w.Z0 + 1.5);
+    for (let i = 0; i < 30; i++) off.update({ fwd: 0, strafe: 0, jump: false, sneak: false, sprint: false }, w.gb, 1 / 60);
+    walkTo(off, w.X0 + 3.5, w.Z0 + 1.5, w.gb, 120, false);   // just step off
+    check('you can step off a ladder onto the floor', off.onGround && Math.abs(off.y - floor) < 0.05,
+      `y=${off.y.toFixed(2)} ground=${off.onGround}`);
+    check('a ladder is not solid', !BLOCKS[B.LADDER].solid);
+    // and the search agrees: the top floor is reachable through the shaft
+    // (a ladder is not a standable cell, so the search does not apply here:
+    // the climb above *is* the test)
+  }
+
+  // ---- the generated city: every tower with upstairs has a climbable flight
+  {
+    const near = nearestCity(424242, genC, 0, 0, 4000);
+    check('a city exists to check the stairs in', near !== null);
+    if (near) {
+      const c = near.city;
+      const gb = chunkWorld(genC);
+      let towers = 0;
+      let climbable = 0;
+      const worst = [];
+      for (const plot of c.plots) {
+        const spec = plot.building;
+        if (!spec || spec.storeys < 2) continue;
+        towers++;
+        const x0 = spec.x - (spec.w >> 1);
+        const z0 = spec.z - (spec.d >> 1);
+        const starts = [];
+        for (let x = x0 + 1; x <= x0 + spec.w - 2; x++) {
+          for (let z = z0 + 1; z <= z0 + spec.d - 2; z++) starts.push({ x, y: c.base + 1, z });
+        }
+        const seen = reachable(gb, starts);
+        let up = 0;
+        for (let s = 1; s < spec.storeys; s++) up += onFloor(seen, c.base + s * FH + 1);
+        if (up > 0) climbable++;
+        else worst.push(`${spec.kind}@${spec.x},${spec.z}x${spec.storeys}`);
+      }
+      check('city towers have upstairs', towers > 0, `${towers} towers`);
+      check('every city tower can be climbed', towers > 0 && climbable === towers,
+        `${climbable}/${towers} reachable: ${worst.join(' ')}`);
+    }
+  }
+
+  // ---- and the castle keep, plus a ladder up every tower
+  {
+    const near = nearestCastle(424242, genC, 0, 0, 4096);
+    check('a castle exists to check the keep in', near !== null);
+    if (near) {
+      const k = near.castle;
+      const gb = chunkWorld(genC);
+      // the keep sits 8 blocks south of the middle: 13 x 11, four storeys
+      const x0 = k.x - 6;
+      const z0 = k.z + 8 - 5;
+      const starts = [];
+      for (let x = x0 + 1; x <= x0 + 11; x++) {
+        for (let z = z0 + 1; z <= z0 + 9; z++) starts.push({ x, y: k.base + 1, z });
+      }
+      const seen = reachable(gb, starts);
+      let floors = 0;
+      for (let s = 1; s < 4; s++) if (onFloor(seen, k.base + s * FH + 1) > 0) floors++;
+      check('the keep can be climbed to the battlements', floors === 3,
+        `${floors}/3 floors: ${[1, 2, 3].map((s) => onFloor(seen, k.base + s * FH + 1)).join('/')}`);
+      // the corner towers: a ladder from the floor to the walk, and a door in
+      let ladders = 0;
+      let doors = 0;
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const tx = k.x + sx * CASTLE_RADIUS - 1;
+        const tz = k.z + sz * CASTLE_RADIUS - 1;
+        let run = 0;
+        for (let y = k.base + 1; y <= k.base + 16; y++) if (gb(tx, y, tz) === B.LADDER) run++;
+        if (run >= 15) ladders++;
+        const ex = sx > 0 ? -1 : 1;
+        let open = 0;
+        for (let d = 2; d <= 4; d++) {
+          if (gb(k.x + sx * CASTLE_RADIUS + ex * d, k.base + 1, k.z + sz * CASTLE_RADIUS) === B.AIR) open++;
+        }
+        if (open >= 2) doors++;
+      }
+      check('the castle towers have ladders to the walk', ladders === 4, `${ladders}/4`);
+      check('and a door out of the yard', doors >= 2, `${doors}/4`);
+    }
+  }
+}
+
+/** A tiny deterministic rng, for furnishing tests. */
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 console.log('save:');

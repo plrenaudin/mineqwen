@@ -4661,10 +4661,10 @@
       }
       output.object = object;
       return output;
-      function extractFromCache(cache2) {
+      function extractFromCache(cache5) {
         const values = [];
-        for (const key in cache2) {
-          const data = cache2[key];
+        for (const key in cache5) {
+          const data = cache5[key];
           delete data.metadata;
           values.push(data);
         }
@@ -5631,10 +5631,10 @@
       if (this.toneMapped === false) data.toneMapped = false;
       if (this.fog === false) data.fog = false;
       if (Object.keys(this.userData).length > 0) data.userData = this.userData;
-      function extractFromCache(cache2) {
+      function extractFromCache(cache5) {
         const values = [];
-        for (const key in cache2) {
-          const data2 = cache2[key];
+        for (const key in cache5) {
+          const data2 = cache5[key];
           delete data2.metadata;
           values.push(data2);
         }
@@ -8815,7 +8815,7 @@
       return false;
     }
     function saveCache(object, geometry, program, index) {
-      const cache2 = {};
+      const cache5 = {};
       const attributes2 = geometry.attributes;
       let attributesNum = 0;
       const programAttributes = program.getAttributes();
@@ -8832,11 +8832,11 @@
           if (attribute && attribute.data) {
             data.data = attribute.data;
           }
-          cache2[name] = data;
+          cache5[name] = data;
           attributesNum++;
         }
       }
-      currentState.attributes = cache2;
+      currentState.attributes = cache5;
       currentState.attributesNum = attributesNum;
       currentState.index = index;
     }
@@ -10621,241 +10621,241 @@
     return r;
   }
   function setValueV1f(gl, v) {
-    const cache2 = this.cache;
-    if (cache2[0] === v) return;
+    const cache5 = this.cache;
+    if (cache5[0] === v) return;
     gl.uniform1f(this.addr, v);
-    cache2[0] = v;
+    cache5[0] = v;
   }
   function setValueV2f(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y) {
         gl.uniform2f(this.addr, v.x, v.y);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform2fv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueV3f(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z) {
         gl.uniform3f(this.addr, v.x, v.y, v.z);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
-        cache2[2] = v.z;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
+        cache5[2] = v.z;
       }
     } else if (v.r !== void 0) {
-      if (cache2[0] !== v.r || cache2[1] !== v.g || cache2[2] !== v.b) {
+      if (cache5[0] !== v.r || cache5[1] !== v.g || cache5[2] !== v.b) {
         gl.uniform3f(this.addr, v.r, v.g, v.b);
-        cache2[0] = v.r;
-        cache2[1] = v.g;
-        cache2[2] = v.b;
+        cache5[0] = v.r;
+        cache5[1] = v.g;
+        cache5[2] = v.b;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform3fv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueV4f(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z || cache2[3] !== v.w) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z || cache5[3] !== v.w) {
         gl.uniform4f(this.addr, v.x, v.y, v.z, v.w);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
-        cache2[2] = v.z;
-        cache2[3] = v.w;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
+        cache5[2] = v.z;
+        cache5[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform4fv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueM2(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniformMatrix2fv(this.addr, false, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     } else {
-      if (arraysEqual(cache2, elements)) return;
+      if (arraysEqual(cache5, elements)) return;
       mat2array.set(elements);
       gl.uniformMatrix2fv(this.addr, false, mat2array);
-      copyArray(cache2, elements);
+      copyArray(cache5, elements);
     }
   }
   function setValueM3(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniformMatrix3fv(this.addr, false, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     } else {
-      if (arraysEqual(cache2, elements)) return;
+      if (arraysEqual(cache5, elements)) return;
       mat3array.set(elements);
       gl.uniformMatrix3fv(this.addr, false, mat3array);
-      copyArray(cache2, elements);
+      copyArray(cache5, elements);
     }
   }
   function setValueM4(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniformMatrix4fv(this.addr, false, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     } else {
-      if (arraysEqual(cache2, elements)) return;
+      if (arraysEqual(cache5, elements)) return;
       mat4array.set(elements);
       gl.uniformMatrix4fv(this.addr, false, mat4array);
-      copyArray(cache2, elements);
+      copyArray(cache5, elements);
     }
   }
   function setValueV1i(gl, v) {
-    const cache2 = this.cache;
-    if (cache2[0] === v) return;
+    const cache5 = this.cache;
+    if (cache5[0] === v) return;
     gl.uniform1i(this.addr, v);
-    cache2[0] = v;
+    cache5[0] = v;
   }
   function setValueV2i(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y) {
         gl.uniform2i(this.addr, v.x, v.y);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform2iv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueV3i(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z) {
         gl.uniform3i(this.addr, v.x, v.y, v.z);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
-        cache2[2] = v.z;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
+        cache5[2] = v.z;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform3iv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueV4i(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z || cache2[3] !== v.w) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z || cache5[3] !== v.w) {
         gl.uniform4i(this.addr, v.x, v.y, v.z, v.w);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
-        cache2[2] = v.z;
-        cache2[3] = v.w;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
+        cache5[2] = v.z;
+        cache5[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform4iv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueV1ui(gl, v) {
-    const cache2 = this.cache;
-    if (cache2[0] === v) return;
+    const cache5 = this.cache;
+    if (cache5[0] === v) return;
     gl.uniform1ui(this.addr, v);
-    cache2[0] = v;
+    cache5[0] = v;
   }
   function setValueV2ui(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y) {
         gl.uniform2ui(this.addr, v.x, v.y);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform2uiv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueV3ui(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z) {
         gl.uniform3ui(this.addr, v.x, v.y, v.z);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
-        cache2[2] = v.z;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
+        cache5[2] = v.z;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform3uiv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueV4ui(gl, v) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     if (v.x !== void 0) {
-      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z || cache2[3] !== v.w) {
+      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z || cache5[3] !== v.w) {
         gl.uniform4ui(this.addr, v.x, v.y, v.z, v.w);
-        cache2[0] = v.x;
-        cache2[1] = v.y;
-        cache2[2] = v.z;
-        cache2[3] = v.w;
+        cache5[0] = v.x;
+        cache5[1] = v.y;
+        cache5[2] = v.z;
+        cache5[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache2, v)) return;
+      if (arraysEqual(cache5, v)) return;
       gl.uniform4uiv(this.addr, v);
-      copyArray(cache2, v);
+      copyArray(cache5, v);
     }
   }
   function setValueT1(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache2[0] !== unit) {
+    if (cache5[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache2[0] = unit;
+      cache5[0] = unit;
     }
     const emptyTexture2D = this.type === gl.SAMPLER_2D_SHADOW ? emptyShadowTexture : emptyTexture;
     textures.setTexture2D(v || emptyTexture2D, unit);
   }
   function setValueT3D1(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache2[0] !== unit) {
+    if (cache5[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache2[0] = unit;
+      cache5[0] = unit;
     }
     textures.setTexture3D(v || empty3dTexture, unit);
   }
   function setValueT6(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache2[0] !== unit) {
+    if (cache5[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache2[0] = unit;
+      cache5[0] = unit;
     }
     textures.setTextureCube(v || emptyCubeTexture, unit);
   }
   function setValueT2DArray1(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache2[0] !== unit) {
+    if (cache5[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache2[0] = unit;
+      cache5[0] = unit;
     }
     textures.setTexture2DArray(v || emptyArrayTexture, unit);
   }
@@ -10996,48 +10996,48 @@
     gl.uniform4uiv(this.addr, v);
   }
   function setValueT1Array(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache2, units)) {
+    if (!arraysEqual(cache5, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache2, units);
+      copyArray(cache5, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture2D(v[i] || emptyTexture, units[i]);
     }
   }
   function setValueT3DArray(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache2, units)) {
+    if (!arraysEqual(cache5, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache2, units);
+      copyArray(cache5, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture3D(v[i] || empty3dTexture, units[i]);
     }
   }
   function setValueT6Array(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache2, units)) {
+    if (!arraysEqual(cache5, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache2, units);
+      copyArray(cache5, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTextureCube(v[i] || emptyCubeTexture, units[i]);
     }
   }
   function setValueT2DArrayArray(gl, v, textures) {
-    const cache2 = this.cache;
+    const cache5 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache2, units)) {
+    if (!arraysEqual(cache5, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache2, units);
+      copyArray(cache5, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture2DArray(v[i] || emptyArrayTexture, units[i]);
@@ -11899,20 +11899,20 @@
       this.materialCache.clear();
     }
     _getShaderCacheForMaterial(material) {
-      const cache2 = this.materialCache;
-      let set = cache2.get(material);
+      const cache5 = this.materialCache;
+      let set = cache5.get(material);
       if (set === void 0) {
         set = /* @__PURE__ */ new Set();
-        cache2.set(material, set);
+        cache5.set(material, set);
       }
       return set;
     }
     _getShaderStage(code) {
-      const cache2 = this.shaderCache;
-      let stage = cache2.get(code);
+      const cache5 = this.shaderCache;
+      let stage = cache5.get(code);
       if (stage === void 0) {
         stage = new WebGLShaderStage(code);
-        cache2.set(code, stage);
+        cache5.set(code, stage);
       }
       return stage;
     }
@@ -12644,7 +12644,7 @@
     return (lightB.castShadow ? 2 : 0) - (lightA.castShadow ? 2 : 0) + (lightB.map ? 1 : 0) - (lightA.map ? 1 : 0);
   }
   function WebGLLights(extensions, capabilities) {
-    const cache2 = new UniformsCache();
+    const cache5 = new UniformsCache();
     const shadowCache = ShadowUniformsCache();
     const state = {
       version: 0,
@@ -12718,7 +12718,7 @@
           }
           numLightProbes++;
         } else if (light.isDirectionalLight) {
-          const uniforms = cache2.get(light);
+          const uniforms = cache5.get(light);
           uniforms.color.copy(light.color).multiplyScalar(light.intensity * scaleFactor);
           if (light.castShadow) {
             const shadow = light.shadow;
@@ -12735,7 +12735,7 @@
           state.directional[directionalLength] = uniforms;
           directionalLength++;
         } else if (light.isSpotLight) {
-          const uniforms = cache2.get(light);
+          const uniforms = cache5.get(light);
           uniforms.position.setFromMatrixPosition(light.matrixWorld);
           uniforms.color.copy(color).multiplyScalar(intensity * scaleFactor);
           uniforms.distance = distance;
@@ -12763,14 +12763,14 @@
           }
           spotLength++;
         } else if (light.isRectAreaLight) {
-          const uniforms = cache2.get(light);
+          const uniforms = cache5.get(light);
           uniforms.color.copy(color).multiplyScalar(intensity);
           uniforms.halfWidth.set(light.width * 0.5, 0, 0);
           uniforms.halfHeight.set(0, light.height * 0.5, 0);
           state.rectArea[rectAreaLength] = uniforms;
           rectAreaLength++;
         } else if (light.isPointLight) {
-          const uniforms = cache2.get(light);
+          const uniforms = cache5.get(light);
           uniforms.color.copy(light.color).multiplyScalar(light.intensity * scaleFactor);
           uniforms.distance = light.distance;
           uniforms.decay = light.decay;
@@ -12791,7 +12791,7 @@
           state.point[pointLength] = uniforms;
           pointLength++;
         } else if (light.isHemisphereLight) {
-          const uniforms = cache2.get(light);
+          const uniforms = cache5.get(light);
           uniforms.skyColor.copy(light.color).multiplyScalar(intensity * scaleFactor);
           uniforms.groundColor.copy(light.groundColor).multiplyScalar(intensity * scaleFactor);
           state.hemi[hemiLength] = uniforms;
@@ -13236,12 +13236,12 @@
       const material = event.target;
       material.removeEventListener("dispose", onMaterialDispose);
       for (const id in _materialCache) {
-        const cache2 = _materialCache[id];
+        const cache5 = _materialCache[id];
         const uuid = event.target.uuid;
-        if (uuid in cache2) {
-          const shadowMaterial = cache2[uuid];
+        if (uuid in cache5) {
+          const shadowMaterial = cache5[uuid];
           shadowMaterial.dispose();
-          delete cache2[uuid];
+          delete cache5[uuid];
         }
       }
     }
@@ -16194,13 +16194,13 @@
     function updateBufferData(uniformsGroup) {
       const buffer = buffers[uniformsGroup.id];
       const uniforms = uniformsGroup.uniforms;
-      const cache2 = uniformsGroup.__cache;
+      const cache5 = uniformsGroup.__cache;
       gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
       for (let i = 0, il = uniforms.length; i < il; i++) {
         const uniformArray = Array.isArray(uniforms[i]) ? uniforms[i] : [uniforms[i]];
         for (let j = 0, jl = uniformArray.length; j < jl; j++) {
           const uniform = uniformArray[j];
-          if (hasUniformChanged(uniform, i, j, cache2) === true) {
+          if (hasUniformChanged(uniform, i, j, cache5) === true) {
             const offset = uniform.__offset;
             const values = Array.isArray(uniform.value) ? uniform.value : [uniform.value];
             let arrayOffset = 0;
@@ -16234,21 +16234,21 @@
       }
       gl.bindBuffer(gl.UNIFORM_BUFFER, null);
     }
-    function hasUniformChanged(uniform, index, indexArray, cache2) {
+    function hasUniformChanged(uniform, index, indexArray, cache5) {
       const value = uniform.value;
       const indexString = index + "_" + indexArray;
-      if (cache2[indexString] === void 0) {
+      if (cache5[indexString] === void 0) {
         if (typeof value === "number" || typeof value === "boolean") {
-          cache2[indexString] = value;
+          cache5[indexString] = value;
         } else {
-          cache2[indexString] = value.clone();
+          cache5[indexString] = value.clone();
         }
         return true;
       } else {
-        const cachedObject = cache2[indexString];
+        const cachedObject = cache5[indexString];
         if (typeof value === "number" || typeof value === "boolean") {
           if (cachedObject !== value) {
-            cache2[indexString] = value;
+            cache5[indexString] = value;
             return true;
           }
         } else {
@@ -19410,8 +19410,38 @@
     TALL_GRASS: 16,
     THATCH: 17,
     // village roofs
-    HAY: 18
+    HAY: 18,
     // village hay bales
+    // --- cities: pavement, walls, signage and the interiors that fill them
+    CONCRETE: 19,
+    ASPHALT: 20,
+    STONE_BRICK: 21,
+    MARBLE: 22,
+    SLATE: 23,
+    // roofs: castles, warehouses, city towers
+    SCREEN: 24,
+    // cinema
+    SIGN_CINEMA: 25,
+    SIGN_BANK: 26,
+    SIGN_SHOP: 27,
+    SIGN_FOOD: 28,
+    SIGN_HOSPITAL: 29,
+    SIGN_HOTEL: 30,
+    TABLE: 31,
+    CHAIR: 32,
+    BED: 33,
+    SHELF: 34,
+    LAMP: 35,
+    COUNTER: 36,
+    // --- ports and shipwrecks
+    CRATE: 37,
+    SAIL: 38,
+    BANNER: 39,
+    // castle pennants
+    COAL_ORE: 40,
+    GOLD_ORE: 41,
+    LADDER: 42
+    // climbing: multi-storey buildings, wells, castle drums
   };
   var T = {
     GRASS_TOP: 0,
@@ -19435,7 +19465,35 @@
     TALL_GRASS: 18,
     THATCH: 19,
     HAY_SIDE: 20,
-    HAY_TOP: 21
+    HAY_TOP: 21,
+    CONCRETE: 22,
+    ASPHALT: 23,
+    STONE_BRICK: 24,
+    MARBLE: 25,
+    SLATE: 26,
+    SCREEN: 27,
+    SIGN_CINEMA: 28,
+    SIGN_BANK: 29,
+    SIGN_SHOP: 30,
+    SIGN_FOOD: 31,
+    SIGN_HOSPITAL: 32,
+    SIGN_HOTEL: 33,
+    TABLE_TOP: 34,
+    TABLE_SIDE: 35,
+    CHAIR_TOP: 36,
+    CHAIR_SIDE: 37,
+    BED_TOP: 38,
+    BED_SIDE: 39,
+    SHELF: 40,
+    LAMP: 41,
+    COUNTER_TOP: 42,
+    COUNTER_SIDE: 43,
+    CRATE: 44,
+    SAIL: 45,
+    BANNER: 46,
+    COAL_ORE: 47,
+    GOLD_ORE: 48,
+    LADDER: 49
   };
   var BLOCKS = {};
   function def(id, name, opts) {
@@ -19473,6 +19531,38 @@
   defPlant(B.TALL_GRASS, "Tall Grass", T.TALL_GRASS);
   def(B.THATCH, "Thatch Roof", { tex: { all: T.THATCH }, sound: "soft" });
   def(B.HAY, "Hay Bale", { tex: { top: T.HAY_TOP, bottom: T.HAY_TOP, side: T.HAY_SIDE }, sound: "soft" });
+  def(B.CONCRETE, "Concrete", { tex: { all: T.CONCRETE }, sound: "stone" });
+  def(B.ASPHALT, "Asphalt", { tex: { all: T.ASPHALT }, sound: "soft" });
+  def(B.STONE_BRICK, "Stone Bricks", { tex: { all: T.STONE_BRICK }, sound: "stone" });
+  def(B.MARBLE, "Marble", { tex: { all: T.MARBLE }, sound: "stone" });
+  def(B.SLATE, "Slate Roof", { tex: { all: T.SLATE }, sound: "stone" });
+  def(B.SCREEN, "Cinema Screen", { tex: { all: T.SCREEN }, sound: "glass" });
+  def(B.SIGN_CINEMA, "Cinema Sign", { tex: { all: T.SIGN_CINEMA }, sound: "wood" });
+  def(B.SIGN_BANK, "Bank Sign", { tex: { all: T.SIGN_BANK }, sound: "wood" });
+  def(B.SIGN_SHOP, "Shop Sign", { tex: { all: T.SIGN_SHOP }, sound: "wood" });
+  def(B.SIGN_FOOD, "Restaurant Sign", { tex: { all: T.SIGN_FOOD }, sound: "wood" });
+  def(B.SIGN_HOSPITAL, "Hospital Sign", { tex: { all: T.SIGN_HOSPITAL }, sound: "wood" });
+  def(B.SIGN_HOTEL, "Hotel Sign", { tex: { all: T.SIGN_HOTEL }, sound: "wood" });
+  def(B.COUNTER, "Counter", { tex: { top: T.COUNTER_TOP, bottom: T.PLANKS, side: T.COUNTER_SIDE }, sound: "wood" });
+  def(B.CRATE, "Crate", { tex: { all: T.CRATE }, sound: "wood" });
+  def(B.SAIL, "Sail", { tex: { all: T.SAIL }, sound: "soft" });
+  def(B.BANNER, "Banner", { tex: { all: T.BANNER }, sound: "soft" });
+  def(B.COAL_ORE, "Coal Ore", { tex: { all: T.COAL_ORE }, sound: "stone" });
+  def(B.GOLD_ORE, "Gold Ore", { tex: { all: T.GOLD_ORE }, sound: "stone" });
+  def(B.TABLE, "Table", { tex: { top: T.TABLE_TOP, bottom: T.PLANKS, side: T.TABLE_SIDE }, sound: "wood" });
+  def(B.CHAIR, "Chair", { tex: { top: T.CHAIR_TOP, bottom: T.PLANKS, side: T.CHAIR_SIDE }, sound: "wood" });
+  def(B.BED, "Bed", { tex: { top: T.BED_TOP, bottom: T.PLANKS, side: T.BED_SIDE }, sound: "soft" });
+  def(B.SHELF, "Bookshelf", { tex: { top: T.PLANKS, bottom: T.PLANKS, side: T.SHELF }, sound: "wood" });
+  def(B.LAMP, "Lamp", { tex: { all: T.LAMP }, sound: "glass" });
+  def(B.LADDER, "Ladder", {
+    tex: { all: T.LADDER },
+    kind: "cutout",
+    opaque: false,
+    solid: false,
+    ladder: true,
+    climb: 3.4,
+    sound: "wood"
+  });
   function blockName(id) {
     return BLOCKS[id] ? BLOCKS[id].name : "Unknown";
   }
@@ -19621,15 +19711,829 @@
     return t * t * (3 - 2 * t);
   }
 
-  // src/village.js
+  // src/stamp.js
+  var Builder = class {
+    constructor(gen2, data, cx, cz) {
+      this.gen = gen2;
+      this.data = data;
+      this.cx = cx;
+      this.cz = cz;
+    }
+    put(x, y, z, id) {
+      this.gen.set(this.data, this.cx, this.cz, x, y, z, id);
+    }
+    air(x, y, z) {
+      this.put(x, y, z, B.AIR);
+    }
+    ifAir(x, y, z, id) {
+      this.gen.setIfAir(this.data, this.cx, this.cz, x, y, z, id);
+    }
+    box(x0, y0, z0, x1, y1, z1, id) {
+      for (let y = y0; y <= y1; y++) {
+        for (let z = z0; z <= z1; z++) {
+          for (let x = x0; x <= x1; x++) this.put(x, y, z, id);
+        }
+      }
+    }
+    /** A solid rectangle of blocks at one height (roads, floors, roofs). */
+    slab(x0, z0, x1, z1, y, id) {
+      for (let z = z0; z <= z1; z++) {
+        for (let x = x0; x <= x1; x++) this.put(x, y, z, id);
+      }
+    }
+    column(x, y0, y1, z, id) {
+      for (let y = y0; y <= y1; y++) this.put(x, y, z, id);
+    }
+    /**
+     * Level a rectangular pad: cut whatever pokes above `base`, fill whatever
+     * is below it. Ground under the pad stays natural (dirt/sand), so the top
+     * surface is whatever the caller paints on afterwards.
+     */
+    gradeRect(x0, z0, x1, z1, base) {
+      for (let z = z0; z <= z1; z++) {
+        for (let x = x0; x <= x1; x++) {
+          const h = this.gen.surfaceHeight(x, z);
+          if (h > base) {
+            for (let y = base + 1; y <= h; y++) this.air(x, y, z);
+          } else if (h < base) {
+            for (let y = h + 1; y <= base; y++) {
+              this.put(x, y, z, h < SEA_LEVEL ? B.SAND : B.DIRT);
+            }
+          }
+        }
+      }
+    }
+    /** Highest natural column inside a rectangle. */
+    padBase(x0, z0, x1, z1) {
+      let base = -1e9;
+      for (let z = z0; z <= z1; z++) {
+        for (let x = x0; x <= x1; x++) {
+          const h = this.gen.surfaceHeight(x, z);
+          if (h > base) base = h;
+        }
+      }
+      return base;
+    }
+    /**
+     * Hollow a building: walls all round, the inside cleared, a floor at
+     * `base` and a ceiling at `base + height`. Corners and the floor/ceiling
+     * get their own material so the shell reads as masonry.
+     */
+    shell(x0, z0, x1, z1, base, height, wallId, floorId, ceilId) {
+      for (let y = base + 1; y <= base + height; y++) {
+        for (let z = z0; z <= z1; z++) {
+          for (let x = x0; x <= x1; x++) {
+            const edge = x === x0 || x === x1 || z === z0 || z === z1;
+            const top = y === base + height;
+            this.put(x, y, z, edge ? wallId : top && ceilId !== void 0 ? ceilId : B.AIR);
+          }
+        }
+      }
+      if (floorId !== void 0) this.slab(x0, z0, x1, z1, base, floorId);
+      return base + height;
+    }
+    /**
+     * Cut a doorway (two blocks of air, so both a player and a NPC fit) with a
+     * doorstep on the outside. `side` is one of 'x0' 'x1' 'z0' 'z1'.
+     */
+    doorway(x0, z0, x1, z1, base, side, stepId = B.COBBLE) {
+      const mid = { x: x0 + x1 >> 1, z: z0 + z1 >> 1 };
+      const at = {
+        x0: [x0, mid.z],
+        x1: [x1, mid.z],
+        z0: [mid.x, z0],
+        z1: [mid.x, z1]
+      }[side];
+      const out = {
+        x0: [x0 - 1, mid.z],
+        x1: [x1 + 1, mid.z],
+        z0: [mid.x, z0 - 1],
+        z1: [mid.x, z1 + 1]
+      }[side];
+      this.air(at[0], base + 1, at[1]);
+      this.air(at[0], base + 2, at[1]);
+      this.put(out[0], base, out[1], stepId);
+      return { x: at[0], z: at[1] };
+    }
+    /**
+     * Punch windows: `pane` two blocks high, centred on each wall segment.
+     * `skip` is the side the door is on (never window there).
+     */
+    windows(x0, z0, x1, z1, base, pane, skip) {
+      const put = (side, x, z) => {
+        if (side === skip) return;
+        this.put(x, base + 2, z, pane);
+        this.put(x, base + 3, z, pane);
+      };
+      const midX = x0 + x1 >> 1;
+      const midZ = z0 + z1 >> 1;
+      put("x0", x0, midZ);
+      put("x1", x1, midZ);
+      put("z0", midX, z0);
+      put("z1", midX, z1);
+      if (x1 - x0 >= 7) {
+        put("x0", x0, z0 + 2);
+        put("x1", x1, z1 - 2);
+      }
+      if (z1 - z0 >= 7) {
+        put("z0", x0 + 2, z0);
+        put("z1", x1 - 2, z1);
+      }
+    }
+    /**
+     * A stepped staircase climbing `height` blocks, one block per step, along
+     * `dir` ('+x' '-x' '+z' '-z'). Blocks are solid, so you walk up them.
+     */
+    staircase(x, y0, z, height, dir, id) {
+      for (let k = 0; k < height; k++) {
+        const dx = dir === "+x" ? k : dir === "-x" ? -k : 0;
+        const dz = dir === "+z" ? k : dir === "-z" ? -k : 0;
+        this.put(x + dx, y0 + k, z + dz, id);
+      }
+    }
+    /**
+     * A flight of steps that actually gets you upstairs, which is not the same
+     * thing as `staircase`: this engine has no auto step-up, so every course has
+     * to be jumped onto, and a jump needs room overhead. Two things happen here:
+     *
+     *  - the courses are one block apart and contiguous (see `staircase`);
+     *  - the slab above the flight is cut away over every course but the last, so
+     *    each jump has head room, and the last course sits *in* the slab above,
+     *    flush with the floor, so you step off the stair onto the next floor.
+     *
+     * Stack flights with `stairCore`, which alternates the lane and reverses the
+     * direction: a straight run repeated in the same lane has its next foot
+     * hanging over the well below it, and one repeated in the same direction puts
+     * the next foot inside the course you are standing on.
+     *
+     * `floorY` is the slab you set off from and `height` the storey height, so
+     * the slab you arrive on is `floorY + height`.
+     * @returns `from` the foot, `to` the arrival (walking level), `courses` the
+     *   steps and `cells` the well opened in the floor above.
+     */
+    stairwell(x, z, floorY, height, dir, id) {
+      const dx = dir === "+x" ? 1 : dir === "-x" ? -1 : 0;
+      const dz = dir === "+z" ? 1 : dir === "-z" ? -1 : 0;
+      const steps = height - 1;
+      const cells = [];
+      const courses = [];
+      for (let k = 0; k < steps; k++) {
+        this.put(x + dx * k, floorY + height, z + dz * k, B.AIR);
+        cells.push({ x: x + dx * k, z: z + dz * k });
+      }
+      for (let k = 0; k <= steps; k++) {
+        this.put(x + dx * k, floorY + 1 + k, z + dz * k, id);
+        courses.push({ x: x + dx * k, y: floorY + 1 + k, z: z + dz * k });
+      }
+      return {
+        from: { x, z, y: floorY + 1 },
+        to: { x: x + dx * steps, z: z + dz * steps, y: floorY + height + 1 },
+        courses,
+        cells
+      };
+    }
+    /**
+     * A ladder shaft: rungs up a column, with the slab above cleared at every
+     * floor so the climb carries on through the building. Hold jump to climb.
+     * @returns the top rung's cell.
+     */
+    ladder(x, z, y0, y1) {
+      for (let y = y0; y <= y1; y++) this.put(x, y, z, B.LADDER);
+      return { x, z, y: y1 };
+    }
+    /**
+     * A whole stair core: the flights of a `storeys`-floor building, zig-zagging
+     * up a two-lane band in one corner, plus the columns of that band to keep
+     * clear of furniture on every floor (a table on the first course of a flight
+     * is a stair you cannot climb).
+     *
+     * @param band { x0, z0, x1, z1 } the two lanes and the run, world blocks
+     * @param fh storey height, `id` the material of the courses
+     */
+    stairCore(b, band, base, storeys, fh, id) {
+      const flights = [];
+      let lane = band.x0;
+      let z = band.z0;
+      let dir = "+z";
+      let top = null;
+      for (let s = 1; s < storeys; s++) {
+        top = b.stairwell(lane, z, base + (s - 1) * fh, fh, dir, id);
+        flights.push(top);
+        dir = dir === "+z" ? "-z" : "+z";
+        lane = lane === band.x0 ? band.x1 : band.x0;
+        z = top.to.z;
+      }
+      const keep = [];
+      for (let x = band.x0; x <= band.x1; x++) {
+        for (let zz = band.z0; zz <= band.z1; zz++) keep.push({ x, z: zz });
+      }
+      return { keep, flights, top };
+    }
+    /**
+     * Furniture kit: everything an interior needs, placed from a corner
+     * (`x0, z0` is the inside corner) with the room's floor at `base`.
+     * `plan` is a list of [block, dx, dz] pairs.
+     */
+    furnish(x0, z0, base, plan) {
+      for (const [id, dx, dz] of plan) {
+        const y = base + (id === B.LAMP ? 2 : 1);
+        this.put(x0 + dx, y, z0 + dz, id);
+      }
+    }
+    /** A lamp post: a post with a lamp on top. */
+    lamppost(x, z, base, height = 4, post = B.LOG) {
+      this.column(x, base + 1, base + height, z, post);
+      this.put(x, base + height + 1, z, B.LAMP);
+    }
+  };
+  var STYLE = {
+    timber: { wall: B.PLANKS, floor: B.PLANKS, trim: B.LOG, roof: B.THATCH, step: B.COBBLE },
+    stone: { wall: B.COBBLE, floor: B.COBBLE, trim: B.LOG, roof: B.THATCH, step: B.COBBLE },
+    brick: { wall: B.BRICK, floor: B.PLANKS, trim: B.STONE_BRICK, roof: B.SLATE, step: B.STONE_BRICK },
+    concrete: { wall: B.CONCRETE, floor: B.CONCRETE, trim: B.STONE_BRICK, roof: B.SLATE, step: B.CONCRETE },
+    marble: { wall: B.MARBLE, floor: B.MARBLE, trim: B.STONE_BRICK, roof: B.SLATE, step: B.MARBLE },
+    warehouse: { wall: B.PLANKS, floor: B.PLANKS, trim: B.LOG, roof: B.SLATE, step: B.PLANKS }
+  };
+  var ROOM_PLANS = {
+    house: { table: 1, chair: 2, bed: 1, shelf: 1, lamp: 1, extraBed: 0.5 },
+    shop: { counter: 2, crate: 2, shelf: 2, lamp: 1 },
+    office: { table: 2, chair: 2, shelf: 2, lamp: 2 },
+    restaurant: { table: 2, chair: 4, counter: 1, lamp: 2 },
+    bank: { counter: 2, chair: 1, lamp: 3, shelf: 1 },
+    hospital: { bed: 3, counter: 1, lamp: 2, shelf: 1 },
+    hotel: { counter: 2, chair: 2, bed: 1, lamp: 2, shelf: 1 },
+    cinema: { screen: 1, chair: 0, lamp: 1 }
+  };
+  function furnishRoom(b, room, kind, rnd = Math.random) {
+    const plan = ROOM_PLANS[kind] || ROOM_PLANS.house;
+    const { x0, z0, x1, z1, base } = room;
+    const taken = /* @__PURE__ */ new Set();
+    const key = (x, z) => x + "," + z;
+    for (const cell of room.keep || []) {
+      taken.add(key(cell.x, cell.z));
+      taken.add(key(cell.x + (cell.ax || 0), cell.z + (cell.az || 0)));
+    }
+    if (room.door) {
+      taken.add(key(room.door.x, room.door.z));
+      const ax = room.door.x === x0 || room.door.x === x1 ? room.door.x === x0 ? 1 : -1 : 0;
+      const az = room.door.z === z0 || room.door.z === z1 ? room.door.z === z0 ? 1 : -1 : 0;
+      taken.add(key(room.door.x + ax, room.door.z + az));
+    }
+    const free = (x, z, m = 0) => {
+      if (taken.has(key(x, z))) return false;
+      if (x < x0 + m || x > x1 - m || z < z0 + m || z > z1 - m) return false;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dz === 0) continue;
+          if (taken.has(key(x + dx, z + dz))) return false;
+        }
+      }
+      return true;
+    };
+    const place = (id, m = 0) => {
+      for (let i = 0; i < 60; i++) {
+        const x = x0 + Math.floor(rnd() * (x1 - x0 + 1));
+        const z = z0 + Math.floor(rnd() * (z1 - z0 + 1));
+        if (!free(x, z, m)) continue;
+        taken.add(key(x, z));
+        b.put(x, base + 1, z, id);
+        return { x, z };
+      }
+      return null;
+    };
+    const placeLamp = () => {
+      for (let i = 0; i < 40; i++) {
+        const x = x0 + Math.floor(rnd() * (x1 - x0 + 1));
+        const z = z0 + Math.floor(rnd() * (z1 - z0 + 1));
+        if (taken.has(key(x, z))) continue;
+        b.put(x, base + 4, z, B.LAMP);
+        return;
+      }
+    };
+    if (kind === "cinema") {
+      const screenZ = z1;
+      for (let x = x0 + 1; x <= x1 - 1; x++) b.put(x, base + 2, screenZ, B.SCREEN);
+      for (let z = z0 + 1; z <= z1 - 3; z++) {
+        for (let x = x0; x <= x1; x++) {
+          if ((x - x0) % 2 === 1) continue;
+          b.put(x, base + 1, z, B.CHAIR);
+          taken.add(key(x, z));
+        }
+      }
+      placeLamp();
+      return;
+    }
+    for (const [item, count] of Object.entries(plan)) {
+      const n = item === "extraBed" ? rnd() < count ? 1 : 0 : count;
+      for (let i = 0; i < n; i++) {
+        const id = {
+          table: B.TABLE,
+          chair: B.CHAIR,
+          bed: B.BED,
+          shelf: B.SHELF,
+          extraBed: B.BED,
+          counter: B.COUNTER,
+          crate: B.CRATE,
+          lamp: B.LAMP
+        }[item];
+        if (item === "lamp") placeLamp();
+        else if (item === "shelf") place(id, 0);
+        else if (item === "counter") place(id, 0);
+        else place(id, 1);
+      }
+    }
+  }
+  function plantTree(b, x, z, groundY, height = 5) {
+    const topY = groundY + height;
+    for (let dy = -2; dy <= 1; dy++) {
+      const radius = dy <= -1 ? 2 : 1;
+      for (let dx = -radius; dx <= radius; dx++) {
+        for (let dz = -radius; dz <= radius; dz++) {
+          if (dx === 0 && dz === 0 && dy <= 0) continue;
+          b.ifAir(x + dx, topY + dy, z + dz, B.LEAVES);
+        }
+      }
+    }
+    b.ifAir(x, topY + 1, z, B.LEAVES);
+    for (let y = groundY + 1; y <= topY; y++) b.put(x, y, z, B.LOG);
+  }
+  function fountain(b, x, z, base) {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const rim = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+        b.put(x + dx, base, z + dz, B.MARBLE);
+        if (rim) b.put(x + dx, base + 1, z + dz, B.STONE_BRICK);
+        else b.put(x + dx, base + 1, z + dz, B.WATER);
+      }
+    }
+    b.put(x, base + 1, z, B.WATER);
+    b.put(x, base + 2, z, B.MARBLE);
+  }
+
+  // src/city.js
   var TAU = Math.PI * 2;
+  var CITY_CELL_CHUNKS = 14;
+  var CITY_CHANCE = 0.5;
+  var CITY_RADIUS = 44;
+  var CITY_BLEND = 16;
+  var CITY_PITCH = 16;
+  var ROAD_HALF = 1;
+  var LANDINGS = ["cinema", "bank", "food", "hospital", "hotel"];
+  var CITY_A = [
+    "Kings",
+    "Grey",
+    "Nova",
+    "Iron",
+    "Salt",
+    "Amber",
+    "North",
+    "Storm",
+    "Raven",
+    "Gold",
+    "Winter",
+    "East",
+    "Bright",
+    "Fen",
+    "Wolf",
+    "Marble"
+  ];
+  var CITY_B = [
+    "port",
+    "holm",
+    "grad",
+    "bury",
+    "field",
+    "haven",
+    "ford",
+    "gate",
+    "wick",
+    "stead",
+    "mont",
+    "reach",
+    "cross",
+    "hall"
+  ];
+  var cache = /* @__PURE__ */ new Map();
+  var building = /* @__PURE__ */ new Set();
+  function cityAtCell(seed, gen2, ccx, ccz) {
+    const key = (seed | 0) + ":" + ccx + "," + ccz;
+    const hit = cache.get(key);
+    if (hit !== void 0) return hit;
+    if (building.has(key)) return null;
+    building.add(key);
+    const c = buildCity(seed | 0, gen2, ccx, ccz);
+    building.delete(key);
+    if (cache.size > 512) cache.clear();
+    cache.set(key, c);
+    return c;
+  }
+  function citiesNearChunk(seed, gen2, cx, cz, margin = 3) {
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const cell = CITY_CELL_CHUNKS * CHUNK_X;
+    const ccx = Math.floor(ox / cell);
+    const ccz = Math.floor(oz / cell);
+    const out = [];
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const c = cityAtCell(seed, gen2, ccx + dx, ccz + dz);
+        if (!c) continue;
+        if (c.x + c.r + margin < ox || c.x - c.r - margin > ox + CHUNK_X - 1) continue;
+        if (c.z + c.r + margin < oz || c.z - c.r - margin > oz + CHUNK_Z - 1) continue;
+        out.push(c);
+      }
+    }
+    return out;
+  }
+  function nearestCity(seed, gen2, x, z, maxDist = 1024) {
+    const cell = CITY_CELL_CHUNKS * CHUNK_X;
+    const ccx = Math.floor(x / cell);
+    const ccz = Math.floor(z / cell);
+    const span = Math.max(1, Math.ceil(maxDist / cell));
+    let best = null;
+    let bestD = Infinity;
+    for (let ring = 0; ring <= span; ring++) {
+      for (let dz = -ring; dz <= ring; dz++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+          const c = cityAtCell(seed, gen2, ccx + dx, ccz + dz);
+          if (!c) continue;
+          const d = Math.hypot(c.x - x, c.z - z);
+          if (d < bestD) {
+            bestD = d;
+            best = c;
+          }
+        }
+      }
+    }
+    return best && bestD <= maxDist ? { city: best, dist: bestD } : null;
+  }
+  function cityGrade(seed, gen2, wx, wz) {
+    const cell = CITY_CELL_CHUNKS * CHUNK_X;
+    const c = cityAtCell(seed, gen2, Math.floor(wx / cell), Math.floor(wz / cell));
+    if (!c) return null;
+    const d = Math.hypot(wx - c.x, wz - c.z);
+    if (d <= c.r) return c.base;
+    if (d > c.r + c.blend) return null;
+    const nat = gen2.naturalHeight(wx, wz);
+    const t = smoothstep(c.r, c.r + c.blend, d);
+    return Math.max(SEA_LEVEL + 1, Math.round(c.base + (nat - c.base) * t));
+  }
+  function buildCity(seed, gen2, ccx, ccz) {
+    if (hash2(ccx * 3 + 1, ccz * 5 - 2, seed ^ 1261212135) > CITY_CHANCE) return null;
+    const cell = CITY_CELL_CHUNKS * CHUNK_X;
+    const cx = ccx * cell + (cell >> 1);
+    const cz = ccz * cell + (cell >> 1);
+    if (!flatSite(gen2, cx, cz)) return null;
+    const cseed = hash2(cx, cz, seed ^ 7842353) * 2147483646 | 0;
+    const city = {
+      id: ccx + "," + ccz,
+      ccx,
+      ccz,
+      x: cx,
+      z: cz,
+      r: CITY_RADIUS,
+      blend: CITY_BLEND,
+      base: cityBase(gen2, cx, cz),
+      seed: cseed,
+      name: cityName(cseed),
+      plots: layoutPlots(cseed, gen2, cx, cz),
+      landmarks: [],
+      blocked: null
+    };
+    city.landmarks = placeLandmarks(city);
+    return city;
+  }
+  function cityName(cseed) {
+    const a = CITY_A[Math.floor(hash2(cseed, 71, 24929) * CITY_A.length)];
+    const b = CITY_B[Math.floor(hash2(cseed, 73, 29298) * CITY_B.length)];
+    return a + b;
+  }
+  function cityBase(gen2, cx, cz) {
+    const hs = [];
+    for (let dz = -24; dz <= 24; dz += 2) {
+      for (let dx = -24; dx <= 24; dx += 2) hs.push(gen2.naturalHeight(cx + dx, cz + dz));
+    }
+    hs.sort((a, b) => a - b);
+    return hs[hs.length >> 1];
+  }
+  function flatSite(gen2, cx, cz) {
+    let min = 1e9;
+    let max = -1e9;
+    for (let dz = -CITY_RADIUS; dz <= CITY_RADIUS; dz += 3) {
+      for (let dx = -CITY_RADIUS; dx <= CITY_RADIUS; dx += 3) {
+        const h = gen2.naturalHeight(cx + dx, cz + dz);
+        if (h < SEA_LEVEL + 3) return false;
+        if (h > TREE_LINE - 6) return false;
+        if (h < min) min = h;
+        if (h > max) max = h;
+      }
+    }
+    return max - min <= 14;
+  }
+  function layoutPlots(cseed, gen2, cx, cz) {
+    const plots = [];
+    const n = 2;
+    for (let gz = -n; gz <= n; gz++) {
+      for (let gx = -n; gx <= n; gx++) {
+        const px = cx + gx * CITY_PITCH;
+        const pz = cz + gz * CITY_PITCH;
+        if (Math.hypot(gx * CITY_PITCH, gz * CITY_PITCH) > CITY_RADIUS - 8) continue;
+        const kind = gx === 0 && gz === 0 ? "plaza" : hash2(gx * 13 + gz, gz * 7 - gx, cseed ^ 11031) < 0.16 ? "park" : "block";
+        plots.push({ gx, gz, x: px, z: pz, kind, building: null });
+      }
+    }
+    for (const p of plots) {
+      if (p.kind !== "block") continue;
+      const r = hash2(p.x, p.z, cseed ^ 20817);
+      const w = 9 + 2 * Math.floor(hash2(p.z, p.x, cseed ^ 25186) * 2);
+      const d = 9 + 2 * Math.floor(hash2(p.x + 3, p.z - 5, cseed ^ 29555) * 2);
+      const style = r < 0.3 ? "timber" : r < 0.65 ? "brick" : r < 0.85 ? "concrete" : "stone";
+      const storeys = r > 0.85 ? 2 : 1;
+      p.building = {
+        x: p.x,
+        z: p.z,
+        w,
+        d,
+        style,
+        storeys,
+        kind: storeys > 1 ? "office" : r < 0.3 ? "house" : "shop",
+        sign: null
+      };
+    }
+    return plots;
+  }
+  function placeLandmarks(city) {
+    const out = [];
+    const free = city.plots.filter((p) => p.kind === "block" && p.building);
+    free.sort((a, b) => Math.hypot(a.x - city.x, a.z - city.z) - Math.hypot(b.x - city.x, b.z - city.z));
+    const used = /* @__PURE__ */ new Set();
+    for (const kind of LANDINGS) {
+      for (const p of free) {
+        if (used.has(p)) continue;
+        const spec = landmarkSpec(kind, p);
+        if (!spec) continue;
+        p.building = spec;
+        p.kind = "landmark";
+        used.add(p);
+        out.push(spec);
+        break;
+      }
+    }
+    return out;
+  }
+  function landmarkSpec(kind, plot) {
+    const base = { x: plot.x, z: plot.z, style: "concrete", sign: signFor(kind) };
+    switch (kind) {
+      case "cinema":
+        return { ...base, w: 11, d: 11, storeys: 1, kind: "cinema", style: "brick" };
+      case "bank":
+        return { ...base, w: 11, d: 9, storeys: 2, kind: "bank", style: "marble" };
+      case "food":
+        return { ...base, w: 9, d: 9, storeys: 1, kind: "restaurant", style: "brick" };
+      case "hospital":
+        return { ...base, w: 11, d: 9, storeys: 2, kind: "hospital", style: "concrete" };
+      case "hotel":
+        return { ...base, w: 9, d: 9, storeys: 3, kind: "hotel", style: "marble" };
+      default:
+        return null;
+    }
+  }
+  function signFor(kind) {
+    return {
+      cinema: B.SIGN_CINEMA,
+      bank: B.SIGN_BANK,
+      food: B.SIGN_FOOD,
+      hospital: B.SIGN_HOSPITAL,
+      hotel: B.SIGN_HOTEL,
+      shop: B.SIGN_SHOP
+    }[kind] || null;
+  }
+  function cityBlockedColumns(c) {
+    if (c.blocked) return c.blocked;
+    const s = /* @__PURE__ */ new Set();
+    const add = (x, z) => s.add(x + "," + z);
+    for (const p of c.plots) {
+      if (!p.building) continue;
+      const { x, z, w, d } = p.building;
+      for (let dz = -(d >> 1) - 2; dz <= (d >> 1) + 2; dz++) {
+        for (let dx = -(w >> 1) - 2; dx <= (w >> 1) + 2; dx++) add(x + dx, z + dz);
+      }
+    }
+    for (let dz = -4; dz <= 4; dz++) {
+      for (let dx = -4; dx <= 4; dx++) add(c.x + dx, c.z + dz);
+    }
+    c.blocked = s;
+    return s;
+  }
+  function stampCity(gen2, data, cx, cz, c) {
+    const b = new Builder(gen2, data, cx, cz);
+    const base = c.base;
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const touches = (x0, x1, z0, z1) => x1 >= ox && x0 < ox + CHUNK_X && z1 >= oz && z0 < oz + CHUNK_Z;
+    const road = (x, z) => {
+      if (Math.hypot(x - c.x, z - c.z) > c.r - 1) return;
+      b.put(x, base, z, B.ASPHALT);
+    };
+    for (let g = -2; g <= 2; g++) {
+      const line = g * CITY_PITCH;
+      for (let t = -(c.r - 2); t <= c.r - 2; t++) {
+        for (let w = -ROAD_HALF; w <= ROAD_HALF; w++) {
+          if (touches(c.x + line + w, c.x + line + w, c.z + t, c.z + t)) road(c.x + line + w, c.z + t);
+          if (touches(c.x + t, c.x + t, c.z + line + w, c.z + line + w)) road(c.x + t, c.z + line + w);
+        }
+        for (const side of [-ROAD_HALF - 1, ROAD_HALF + 1]) {
+          if (touches(c.x + line + side, c.x + line + side, c.z + t, c.z + t)) {
+            b.put(c.x + line + side, base, c.z + t, B.CONCRETE);
+          }
+          if (touches(c.x + t, c.x + t, c.z + line + side, c.z + line + side)) {
+            b.put(c.x + t, base, c.z + line + side, B.CONCRETE);
+          }
+        }
+      }
+    }
+    if (touches(c.x - 5, c.x + 5, c.z - 5, c.z + 5)) {
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dz)) >= 4;
+          b.put(c.x + dx, base, c.z + dz, ring ? B.STONE_BRICK : B.MARBLE);
+        }
+      }
+      fountain(b, c.x, c.z, base);
+      for (const [dx, dz] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) {
+        b.lamppost(c.x + dx, c.z + dz, base, 4, B.STONE_BRICK);
+      }
+    }
+    for (const p of c.plots) {
+      if (p.kind === "plaza" || !touches(p.x - 8, p.x + 8, p.z - 8, p.z + 8)) continue;
+      if (p.building) {
+        stampBuilding(b, p.building, base, c);
+      } else if (p.kind === "park") {
+        stampPark(b, p, base, c);
+      }
+    }
+    for (let g = -2; g <= 2; g++) {
+      const line = g * CITY_PITCH;
+      for (let t = -(c.r - 6); t <= c.r - 6; t += 8) {
+        if (touches(c.x + line + 2, c.x + line + 2, c.z + t, c.z + t)) {
+          b.lamppost(c.x + line + 2, c.z + t, base, 4, B.STONE_BRICK);
+        }
+        if (touches(c.x + t, c.x + t, c.z + line + 2, c.z + line + 2)) {
+          b.lamppost(c.x + t, c.z + line + 2, base, 4, B.STONE_BRICK);
+        }
+      }
+    }
+  }
+  function stampPark(b, p, base, c) {
+    for (let dz = -6; dz <= 6; dz++) {
+      for (let dx = -6; dx <= 6; dx++) {
+        b.put(p.x + dx, base, p.z + dz, B.GRASS);
+      }
+    }
+    const rnd = hash2(p.x, p.z, c.seed ^ 15420);
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU + rnd * TAU;
+      const r = 2 + i * 7 % 3;
+      plantTree(b, p.x + Math.round(Math.cos(a) * r), p.z + Math.round(Math.sin(a) * r), base, 5);
+    }
+    b.lamppost(p.x, p.z, base, 3, B.LOG);
+    for (let i = 0; i < 6; i++) {
+      const x = p.x - 5 + i * 5 % 11;
+      const z = p.z - 5 + i * 3 % 11;
+      b.ifAir(x, base + 1, z, i % 2 ? B.FLOWER_YELLOW : B.TALL_GRASS);
+    }
+  }
+  function stampBuilding(b, spec, base, city) {
+    const S = STYLE[spec.style] || STYLE.concrete;
+    const { w, d, storeys } = spec;
+    const x0 = spec.x - (w >> 1);
+    const x1 = x0 + w - 1;
+    const z0 = spec.z - (d >> 1);
+    const z1 = z0 + d - 1;
+    const FH = 4;
+    const top = base + FH * storeys;
+    b.slab(x0, z0, x1, z1, base, S.floor);
+    for (let s = 1; s <= storeys; s++) {
+      const yLo = base + (s - 1) * FH + 1;
+      const yHi = base + s * FH;
+      for (let y = yLo; y <= yHi; y++) {
+        for (let z = z0; z <= z1; z++) {
+          for (let x = x0; x <= x1; x++) {
+            const edge = x === x0 || x === x1 || z === z0 || z === z1;
+            const corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+            if (edge) {
+              b.put(x, y, z, corner ? S.trim : S.wall);
+            } else if (y === yHi) {
+              b.put(x, y, z, s < storeys ? S.wall : B.AIR);
+            } else {
+              b.air(x, y, z);
+            }
+          }
+        }
+      }
+      const wy = base + (s - 1) * FH + 2;
+      for (const [wx, wz] of [[x0, spec.z], [x1, spec.z], [spec.x, z0], [spec.x, z1]]) {
+        b.put(wx, wy, wz, B.GLASS);
+        if (s === 1) b.put(wx, wy + 1, wz, B.GLASS);
+      }
+      if (w >= 11) {
+        b.put(x0, wy, spec.z - 3, B.GLASS);
+        b.put(x1, wy, spec.z + 3, B.GLASS);
+      }
+    }
+    const side = doorSide(city, spec);
+    const door = b.doorway(x0, z0, x1, z1, base, side, S.step);
+    const roofId = spec.style === "timber" ? B.THATCH : B.SLATE;
+    b.slab(x0 - 1, z0 - 1, x1 + 1, z1 + 1, top + 1, roofId);
+    for (let x = x0 - 1; x <= x1 + 1; x++) {
+      b.put(x, top + 2, z0 - 1, S.wall);
+      b.put(x, top + 2, z1 + 1, S.wall);
+    }
+    for (let z = z0 - 1; z <= z1 + 1; z++) {
+      b.put(x0 - 1, top + 2, z, S.wall);
+      b.put(x1 + 1, top + 2, z, S.wall);
+    }
+    if (spec.sign) {
+      const at = { x0: [x0 - 1, spec.z], x1: [x1 + 1, spec.z], z0: [spec.x, z0 - 1], z1: [spec.x, z1 + 1] }[side];
+      b.put(at[0], base + 4, at[1], spec.sign);
+      b.put(at[0], base + 5, at[1], S.trim);
+    }
+    const rnd = mulberry(city, spec);
+    const core = storeys > 1 ? b.stairCore(
+      b,
+      { x0: x0 + 1, z0: z0 + 1, x1: x0 + 2, z1: z0 + FH },
+      base,
+      storeys,
+      FH,
+      S.trim
+    ) : null;
+    furnishRoom(b, { x0: x0 + 1, z0: z0 + 1, x1: x1 - 1, z1: z1 - 1, base, door, keep: core ? core.keep : null }, spec.kind, rnd);
+    for (let s = 1; s < storeys; s++) {
+      furnishRoom(b, {
+        x0: x0 + 1,
+        z0: z0 + 1,
+        x1: x1 - 1,
+        z1: z1 - 1,
+        base: base + s * FH,
+        door: null,
+        keep: core.keep
+      }, "office", rnd);
+    }
+    b.put(spec.x, base + FH - 1, spec.z, B.LAMP);
+  }
+  function doorSide(city, spec) {
+    const dx = city.x - spec.x;
+    const dz = city.z - spec.z;
+    if (Math.abs(dx) >= Math.abs(dz)) return dx > 0 ? "x1" : "x0";
+    return dz > 0 ? "z1" : "z0";
+  }
+  function mulberry(city, spec) {
+    return mulberry32(spec.x * 19349663 ^ spec.z * 83492791 ^ (city.seed | 0) | 0);
+  }
+  function citizenSpawns(gen2, c) {
+    const out = [];
+    const want = 14 + Math.floor(hash2(c.seed, 81, 37265) * 9);
+    const home = { x: c.x + 0.5, z: c.z + 0.5, r: c.r - 4 };
+    for (let i = 0; i < want * 8 && out.length < want; i++) {
+      const g = Math.floor(hash2(i, 83, c.seed ^ 41377) * 5) - 2;
+      const line = g * CITY_PITCH + (ROAD_HALF + 1) * (hash2(i, 87, c.seed ^ 45489) < 0.5 ? 1 : -1);
+      const along = Math.round((hash2(i, 89, c.seed ^ 49601) * 2 - 1) * (c.r - 8));
+      const alongZ = hash2(i, 91, c.seed ^ 53713) < 0.5;
+      const x = alongZ ? c.x + along : c.x + line;
+      const z = alongZ ? c.z + line : c.z + along;
+      if (Math.hypot(x - c.x, z - c.z) > c.r - 2) continue;
+      if (insideBuilding(c, x, z)) continue;
+      const h = gen2.surfaceHeight(x, z);
+      if (h < SEA_LEVEL) continue;
+      out.push({
+        x: x + 0.5,
+        y: h + 1,
+        z: z + 0.5,
+        yaw: hash2(i, 93, c.seed ^ 57825) * TAU,
+        home
+      });
+    }
+    return out;
+  }
+  function insideBuilding(c, x, z) {
+    for (const p of c.plots) {
+      if (!p.building) continue;
+      const { w, d } = p.building;
+      if (Math.abs(x - p.building.x) <= w >> 1 && Math.abs(z - p.building.z) <= d >> 1) return true;
+    }
+    return false;
+  }
+
+  // src/village.js
+  var TAU2 = Math.PI * 2;
   var VILLAGE_CELL_CHUNKS = 6;
   var VILLAGE_CHANCE = 0.8;
   var VILLAGE_JITTER = 16;
   var VILLAGE_RADIUS = 24;
   var VILLAGE_MAX_HOUSES = 6;
   var WALL_H = 4;
-  var SITE_MAX_HEIGHT = 38;
+  var siteMaxHeight = () => TREE_LINE - 4;
   var SITE_MAX_RELIEF = 8;
   var NAME_A = [
     "Ash",
@@ -19663,14 +20567,14 @@
     "stead",
     "barrow"
   ];
-  var cache = /* @__PURE__ */ new Map();
+  var cache2 = /* @__PURE__ */ new Map();
   function villageAtCell(seed, gen2, vcx, vcz) {
     const key = (seed | 0) + ":" + vcx + "," + vcz;
-    const hit = cache.get(key);
+    const hit = cache2.get(key);
     if (hit !== void 0) return hit;
     const v = buildVillage(seed | 0, gen2, vcx, vcz);
-    if (cache.size > 2048) cache.clear();
-    cache.set(key, v);
+    if (cache2.size > 2048) cache2.clear();
+    cache2.set(key, v);
     return v;
   }
   function villagesNearChunk(seed, gen2, cx, cz, margin = 4) {
@@ -19714,6 +20618,19 @@
     }
     return best && bestD <= maxDist ? { village: best, dist: bestD } : null;
   }
+  function coveredByCity(gen2, x, z) {
+    const cell = CITY_CELL_CHUNKS * CHUNK_X;
+    const ccx = Math.floor(x / cell);
+    const ccz = Math.floor(z / cell);
+    const reach = CITY_RADIUS + CITY_BLEND + 8;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const c = cityAtCell(gen2.seed, gen2, ccx + dx, ccz + dz);
+        if (c && Math.hypot(c.x - x, c.z - z) < reach) return true;
+      }
+    }
+    return false;
+  }
   function buildVillage(seed, gen2, vcx, vcz) {
     if (hash2(vcx, vcz, seed ^ 793410577) > VILLAGE_CHANCE) return null;
     const cell = VILLAGE_CELL_CHUNKS * CHUNK_X;
@@ -19721,7 +20638,8 @@
     const jz = Math.round((hash2(vcx - 23, vcz + 11, seed ^ 7842305) * 2 - 1) * VILLAGE_JITTER);
     const cx = vcx * cell + (cell >> 1) + jx;
     const cz = vcz * cell + (cell >> 1) + jz;
-    if (!flatSite(gen2, cx, cz)) return null;
+    if (coveredByCity(gen2, cx, cz)) return null;
+    if (!flatSite2(gen2, cx, cz)) return null;
     const vseed = hash2(cx, cz, seed ^ 5352222) * 2147483646 | 0;
     const houses = layoutHouses(vseed, gen2, cx, cz);
     return {
@@ -19744,14 +20662,14 @@
     const b = NAME_B[Math.floor(hash2(vseed, 67, 21074) * NAME_B.length)];
     return a + b;
   }
-  function flatSite(gen2, cx, cz) {
+  function flatSite2(gen2, cx, cz) {
     let min = 1e9;
     let max = -1e9;
     const R = VILLAGE_RADIUS;
     for (let dz = -R; dz <= R; dz += 2) {
       for (let dx = -R; dx <= R; dx += 2) {
         const h = gen2.surfaceHeight(cx + dx, cz + dz);
-        if (h < SEA_LEVEL + 2 || h > SITE_MAX_HEIGHT) return false;
+        if (h < SEA_LEVEL + 2 || h > siteMaxHeight()) return false;
         if (gen2.biomeAt(cx + dx, cz + dz) < -0.5) return false;
         if (h < min) min = h;
         if (h > max) max = h;
@@ -19761,16 +20679,16 @@
   }
   function layoutHouses(vseed, gen2, cx, cz) {
     const houses = [];
-    const start = hash2(vseed, 1, 40503) * TAU;
+    const start = hash2(vseed, 1, 40503) * TAU2;
     for (let i = 0; i < 12 && houses.length < VILLAGE_MAX_HOUSES; i++) {
       const w = 5 + 2 * Math.floor(hash2(i, 3, vseed ^ 17) * 2);
       const d = 5 + 2 * Math.floor(hash2(i, 5, vseed ^ 34) * 2);
       const ring = 11 + Math.floor(hash2(i, 7, vseed ^ 51) * 5);
-      const a = start + i / 12 * TAU + (hash2(i, 9, vseed ^ 68) - 0.5) * 0.4;
+      const a = start + i / 12 * TAU2 + (hash2(i, 9, vseed ^ 68) - 0.5) * 0.4;
       const hx = cx + Math.round(Math.cos(a) * ring);
       const hz = cz + Math.round(Math.sin(a) * ring);
       if (!houseFits(gen2, cx, cz, hx, hz, w, d, houses)) continue;
-      houses.push({ x: hx, z: hz, w, d, door: doorSide(cx, cz, hx, hz) });
+      houses.push({ x: hx, z: hz, w, d, door: doorSide2(cx, cz, hx, hz) });
     }
     return houses;
   }
@@ -19799,7 +20717,7 @@
     }
     return max - min <= 2;
   }
-  function doorSide(cx, cz, hx, hz) {
+  function doorSide2(cx, cz, hx, hz) {
     const dx = cx - hx;
     const dz = cz - hz;
     if (Math.abs(dx) >= Math.abs(dz)) return dx > 0 ? "x1" : "x0";
@@ -19809,7 +20727,7 @@
     const out = [];
     const want = 3 + Math.floor(hash2(vseed, 21, 1301) * 3);
     for (let i = 0; i < want * 4 && out.length < want; i++) {
-      const a = hash2(i, 31, vseed ^ 119) * TAU;
+      const a = hash2(i, 31, vseed ^ 119) * TAU2;
       const r = 6 + hash2(i, 33, vseed ^ 136) * (VILLAGE_RADIUS - 11);
       const x = cx + Math.round(Math.cos(a) * r);
       const z = cz + Math.round(Math.sin(a) * r);
@@ -19917,6 +20835,7 @@
     gen2.set(data, cx, cz, v.x, base + 5, v.z, B.THATCH);
   }
   function stampHouse(gen2, data, cx, cz, h) {
+    const b = new Builder(gen2, data, cx, cz);
     const x0 = h.x - (h.w >> 1);
     const x1 = x0 + h.w - 1;
     const z0 = h.z - (h.d >> 1);
@@ -19969,6 +20888,24 @@
       gen2.set(data, cx, cz, wx, base + 2, wz, B.GLASS);
       gen2.set(data, cx, cz, wx, base + 3, wz, B.GLASS);
     }
+    const rnd = mulberry32(h.x * 73856093 ^ h.z * 19349663 ^ 5369127);
+    const inward = { x0: [x0 + 1, h.z], x1: [x1 - 1, h.z], z0: [h.x, z0 + 1], z1: [h.x, z1 - 1] }[h.door];
+    const room = { x0: x0 + 1, z0: z0 + 1, x1: x1 - 1, z1: z1 - 1, base, door: { x: inward[0], z: inward[1] } };
+    if (h.w >= 7 && h.d >= 7) {
+      const midZ = h.z;
+      for (let x = x0 + 2; x <= x1 - 2; x++) {
+        for (let y = base + 1; y <= base + 4; y++) b.put(x, y, midZ, B.PLANKS);
+      }
+      const gapX = x0 + x1 >> 1;
+      b.air(gapX, base + 1, midZ);
+      b.air(gapX, base + 2, midZ);
+      furnishRoom(b, { ...room, z1: midZ - 1 }, "house", rnd);
+      furnishRoom(b, { ...room, z0: midZ + 1, door: null }, "house", rnd);
+    } else {
+      furnishRoom(b, room, "house", rnd);
+    }
+    b.box(x1 - 1, base + 1, z1 - 1, x1 - 1, base + 2, z1 - 1, B.STONE_BRICK);
+    b.put(x1 - 1, base + 1, z1 - 1, B.LAMP);
     const ridgeX = h.w >= h.d;
     const span = ridgeX ? h.d : h.w;
     const half = span - 1 >> 1;
@@ -19984,13 +20921,15 @@
         }
       }
     }
+    const ridgeY = base + WALL_H + 1 + (Math.min(h.w, h.d) - 1 >> 1);
+    for (let y = base + 2; y <= ridgeY + 2; y++) b.put(x1 - 1, y, z0 + 1, B.STONE_BRICK);
   }
   function villagerSpawns(gen2, v) {
     const blocked = villageBlockedColumns(v);
-    const want = 3 + Math.floor(hash2(v.seed, 41, 273) * 4);
+    const want = 9 + Math.floor(hash2(v.seed, 41, 273) * 7);
     const out = [];
     for (let i = 0; i < want * 5 && out.length < want; i++) {
-      const a = hash2(i, 43, v.seed ^ 4883) * TAU;
+      const a = hash2(i, 43, v.seed ^ 4883) * TAU2;
       const r = 3 + hash2(i, 47, v.seed ^ 5911) * (v.r - 7);
       const x = v.x + Math.round(Math.cos(a) * r);
       const z = v.z + Math.round(Math.sin(a) * r);
@@ -19999,20 +20938,768 @@
         x: x + 0.5,
         y: gen2.surfaceHeight(x, z) + 1,
         z: z + 0.5,
-        yaw: hash2(i, 51, v.seed ^ 6425) * TAU,
+        yaw: hash2(i, 51, v.seed ^ 6425) * TAU2,
         home: { x: v.x + 0.5, z: v.z + 0.5, r: v.r - 3 }
       });
     }
     return out;
   }
 
+  // src/castle.js
+  var TAU3 = Math.PI * 2;
+  var CASTLE_CELL_CHUNKS = 24;
+  var CASTLE_CHANCE = 0.22;
+  var CASTLE_RADIUS = 26;
+  var WALL_H2 = 9;
+  var WALL_T = 2;
+  var CASTLE_A = [
+    "Raven",
+    "Stone",
+    "Grey",
+    "Hollow",
+    "Iron",
+    "Winter",
+    "Thorn",
+    "Black",
+    "Old",
+    "High",
+    "Wolf",
+    "Storm"
+  ];
+  var CASTLE_B = ["castle", "keep", "hold", "fell", "crag", "reach", "barrow", "spire"];
+  var cache3 = /* @__PURE__ */ new Map();
+  function castleAtCell(seed, gen2, ccx, ccz) {
+    const key = (seed | 0) + ":" + ccx + "," + ccz;
+    const hit = cache3.get(key);
+    if (hit !== void 0) return hit;
+    const c = buildCastle(seed | 0, gen2, ccx, ccz);
+    if (cache3.size > 512) cache3.clear();
+    cache3.set(key, c);
+    return c;
+  }
+  function castlesNearChunk(seed, gen2, cx, cz, margin = 3) {
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const cell = CASTLE_CELL_CHUNKS * CHUNK_X;
+    const ccx = Math.floor(ox / cell);
+    const ccz = Math.floor(oz / cell);
+    const out = [];
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const c = castleAtCell(seed, gen2, ccx + dx, ccz + dz);
+        if (!c) continue;
+        if (c.x + c.r + margin < ox || c.x - c.r - margin > ox + CHUNK_X - 1) continue;
+        if (c.z + c.r + margin < oz || c.z - c.r - margin > oz + CHUNK_Z - 1) continue;
+        out.push(c);
+      }
+    }
+    return out;
+  }
+  function nearestCastle(seed, gen2, x, z, maxDist = 2048) {
+    const cell = CASTLE_CELL_CHUNKS * CHUNK_X;
+    const ccx = Math.floor(x / cell);
+    const ccz = Math.floor(z / cell);
+    const span = Math.max(1, Math.ceil(maxDist / cell));
+    let best = null;
+    let bestD = Infinity;
+    for (let ring = 0; ring <= span; ring++) {
+      for (let dz = -ring; dz <= ring; dz++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+          const c = castleAtCell(seed, gen2, ccx + dx, ccz + dz);
+          if (!c) continue;
+          const d = Math.hypot(c.x - x, c.z - z);
+          if (d < bestD) {
+            bestD = d;
+            best = c;
+          }
+        }
+      }
+    }
+    return best && bestD <= maxDist ? { castle: best, dist: bestD } : null;
+  }
+  function buildCastle(seed, gen2, ccx, ccz) {
+    if (hash2(ccx * 11 + 3, ccz * 13 - 7, seed ^ 439041101) > CASTLE_CHANCE) return null;
+    const cell = CASTLE_CELL_CHUNKS * CHUNK_X;
+    const jx = Math.round((hash2(ccx + 5, ccz - 3, seed ^ 725372254) * 2 - 1) * 20);
+    const jz = Math.round((hash2(ccx - 9, ccz + 7, seed ^ 1011703407) * 2 - 1) * 20);
+    const cx = ccx * cell + (cell >> 1) + jx;
+    const cz = ccz * cell + (cell >> 1) + jz;
+    let min = 1e9;
+    let max = -1e9;
+    for (let dz = -CASTLE_RADIUS; dz <= CASTLE_RADIUS; dz += 3) {
+      for (let dx = -CASTLE_RADIUS; dx <= CASTLE_RADIUS; dx += 3) {
+        const h = gen2.naturalHeight(cx + dx, cz + dz);
+        if (h < SEA_LEVEL + 4 || h > TREE_LINE - 2) return null;
+        if (h < min) min = h;
+        if (h > max) max = h;
+      }
+    }
+    if (max - min > 18) return null;
+    const cseed = hash2(cx, cz, seed ^ 1550679695) * 2147483646 | 0;
+    const base = Math.max(min, max - 4);
+    return {
+      id: ccx + "," + ccz,
+      x: cx,
+      z: cz,
+      r: CASTLE_RADIUS + 8,
+      base,
+      seed: cseed,
+      name: castleName(cseed),
+      gate: gateSide(cseed),
+      blocked: null
+    };
+  }
+  function castleName(cseed) {
+    const a = CASTLE_A[Math.floor(hash2(cseed, 91, 33153) * CASTLE_A.length)];
+    const b = CASTLE_B[Math.floor(hash2(cseed, 93, 37522) * CASTLE_B.length)];
+    return a + " " + b.charAt(0).toUpperCase() + b.slice(1);
+  }
+  function gateSide(cseed) {
+    const i = Math.floor(hash2(cseed, 95, 41891) * 4);
+    return ["x0", "x1", "z0", "z1"][i];
+  }
+  function stampCastle(gen2, data, cx, cz, c) {
+    const b = new Builder(gen2, data, cx, cz);
+    const R = CASTLE_RADIUS;
+    const base = c.base;
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const touches = (x0, x1, z0, z1) => x1 >= ox && x0 < ox + CHUNK_X && z1 >= oz && z0 < oz + CHUNK_Z;
+    if (!touches(c.x - R - 10, c.x + R + 10, c.z - R - 10, c.z + R + 10)) return;
+    b.gradeRect(c.x - R - 2, c.z - R - 2, c.x + R + 2, c.z + R + 2, base);
+    for (let dz = -R; dz <= R; dz++) {
+      for (let dx = -R; dx <= R; dx++) {
+        const path = Math.abs(dx) <= 2 || Math.abs(dz) <= 2;
+        b.put(c.x + dx, base, c.z + dz, path ? B.COBBLE : B.GRASS);
+      }
+    }
+    const put = (x, y, z, id) => b.put(x, y, z, id);
+    for (let t = -R; t <= R; t++) {
+      for (let k = 0; k < WALL_T; k++) {
+        const off = R - k;
+        for (let y = base + 1; y <= base + WALL_H2; y++) {
+          put(c.x + t, y, c.z - off, B.STONE_BRICK);
+          put(c.x + t, y, c.z + off, B.STONE_BRICK);
+          put(c.x - off, y, c.z + t, B.STONE_BRICK);
+          put(c.x + off, y, c.z + t, B.STONE_BRICK);
+        }
+      }
+      if (t % 2 === 0) {
+        put(c.x + t, base + WALL_H2 + 1, c.z - R, B.STONE_BRICK);
+        put(c.x + t, base + WALL_H2 + 1, c.z + R, B.STONE_BRICK);
+        put(c.x - R, base + WALL_H2 + 1, c.z + t, B.STONE_BRICK);
+        put(c.x + R, base + WALL_H2 + 1, c.z + t, B.STONE_BRICK);
+      }
+    }
+    for (let t = -R + 6; t <= R - 6; t += 12) {
+      put(c.x + t, base + WALL_H2, c.z - R + 1, B.BANNER);
+      put(c.x + t, base + WALL_H2, c.z + R - 1, B.BANNER);
+    }
+    stampGatehouse(b, c, base);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const door = Math.abs(sx) >= Math.abs(sz) ? sx > 0 ? "-x" : "+x" : sz > 0 ? "-z" : "+z";
+      stampTower(b, c.x + sx * R, c.z + sz * R, base, 15, door, 3);
+    }
+    const kx = c.x;
+    const kz = c.z + 8;
+    stampKeep(b, c, kx, kz, base);
+    stampWell2(b, c.x - 8, c.z - 8, base);
+    stampBarracks(b, c, c.x + 9, c.z - 8, base);
+    for (const [dx, dz] of [[-10, 6], [-6, 10], [10, 8]]) {
+      plantTree(b, c.x + dx, c.z + dz, base, 5);
+    }
+  }
+  function stampTower(b, x, z, base, height, door = "+z", depth = 2) {
+    const R = 3;
+    const top = base + height;
+    const hx = x - 1;
+    const hz = z - 1;
+    for (let y = base + 1; y <= top; y++) {
+      for (let dz = -R; dz <= R; dz++) {
+        for (let dx = -R; dx <= R; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dz)) >= R - 1;
+          b.put(x + dx, y, z + dz, ring ? B.STONE_BRICK : B.AIR);
+        }
+      }
+      if (y > base + 1 && y < top && (y - base) % 4 === 0) {
+        for (let dz = -R + 2; dz <= R - 2; dz++) {
+          for (let dx = -R + 2; dx <= R - 2; dx++) {
+            if (x + dx === hx && z + dz === hz) continue;
+            b.put(x + dx, y, z + dz, B.PLANKS);
+          }
+        }
+      }
+    }
+    b.ladder(hx, hz, base + 1, top);
+    const [ex, ez] = { "+x": [1, 0], "-x": [-1, 0], "+z": [0, 1], "-z": [0, -1] }[door] || [0, 1];
+    for (let k = R - 1; k < R - 1 + depth; k++) {
+      b.air(x + ex * k, base + 1, z + ez * k);
+      b.air(x + ex * k, base + 2, z + ez * k);
+    }
+    for (const [dx, dz] of [[-R, 0], [R, 0], [0, -R], [0, R]]) {
+      b.put(x + dx, top - 2, z + dz, B.GLASS);
+    }
+    for (let dz = -R; dz <= R; dz++) {
+      for (let dx = -R; dx <= R; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== R) continue;
+        if ((dx + dz) % 2 === 0) b.put(x + dx, top + 1, z + dz, B.STONE_BRICK);
+      }
+    }
+    b.put(x, top + 1, z, B.BANNER);
+  }
+  function stampGatehouse(b, c, base) {
+    const R = CASTLE_RADIUS;
+    const at = { x0: [c.x - R, c.z], x1: [c.x + R, c.z], z0: [c.x, c.z - R], z1: [c.x, c.z + R] }[c.gate];
+    const along = c.gate === "x0" || c.gate === "x1";
+    const gx = at[0];
+    const gz = at[1];
+    for (let t = -1; t <= 1; t++) {
+      for (let k = 0; k < WALL_T + 1; k++) {
+        const off = R - k;
+        for (let y = base + 1; y <= base + 4; y++) {
+          if (along) b.air(gx + (gx > c.x ? k : -k), y, gz + t);
+          else b.air(gx + t, y, gz + (gz > c.z ? k : -k));
+        }
+      }
+    }
+    const flank = along ? gx > c.x ? "+x" : "-x" : gz > c.z ? "+z" : "-z";
+    for (const t of [-3, 3]) {
+      stampTower(b, along ? gx : gx + t, along ? gz + t : gz, base, 13, flank);
+    }
+    for (let t = -3; t <= 3; t++) {
+      if (along) b.box(gx - 1, base + 5, gz + t, gx + 1, base + 6, gz + t, B.STONE_BRICK);
+      else b.box(gx + t, base + 5, gz - 1, gx + t, base + 6, gz + 1, B.STONE_BRICK);
+    }
+    b.put(along ? gx : gx - 2, base + 5, along ? gz - 2 : gz, B.BANNER);
+    b.put(along ? gx : gx + 2, base + 5, along ? gz + 2 : gz, B.BANNER);
+  }
+  function stampKeep(b, c, kx, kz, base) {
+    const W = 13;
+    const D = 11;
+    const STOREYS = 4;
+    const FH = 4;
+    const x0 = kx - (W >> 1);
+    const x1 = x0 + W - 1;
+    const z0 = kz - (D >> 1);
+    const z1 = z0 + D - 1;
+    const S = STYLE.stone;
+    const top = base + FH * STOREYS;
+    b.gradeRect(x0 - 2, z0 - 2, x1 + 2, z1 + 2, base);
+    b.slab(x0, z0, x1, z1, base, B.STONE_BRICK);
+    for (let s = 1; s <= STOREYS; s++) {
+      const yHi = base + s * FH;
+      for (let y = yHi - FH + 1; y <= yHi; y++) {
+        for (let z = z0; z <= z1; z++) {
+          for (let x = x0; x <= x1; x++) {
+            const edge = x === x0 || x === x1 || z === z0 || z === z1;
+            if (edge) b.put(x, y, z, B.STONE_BRICK);
+            else if (y === yHi && s < STOREYS) b.put(x, y, z, B.PLANKS);
+            else b.air(x, y, z);
+          }
+        }
+      }
+      const wy = base + (s - 1) * FH + 2;
+      for (const [wx, wz] of [[x0, kz], [x1, kz], [kx, z0], [kx, z1]]) {
+        b.put(wx, wy, wz, B.GLASS);
+        b.put(wx, wy + 1, wz, B.GLASS);
+      }
+    }
+    let seedState = kx * 19349663 ^ kz * 83492791 ^ (c.seed | 0);
+    const rand = mulberry32(seedState);
+    const core = b.stairCore(
+      b,
+      { x0: x0 + 1, z0: z0 + 1, x1: x0 + 2, z1: z0 + FH },
+      base,
+      STOREYS,
+      FH,
+      B.PLANKS
+    );
+    furnishRoom(b, { x0: x0 + 1, z0: z0 + 1, x1: x1 - 1, z1: z1 - 1, base, door: { x: kx, z: z1 }, keep: core.keep }, "bank", rand);
+    for (let s = 1; s < STOREYS; s++) {
+      furnishRoom(b, {
+        x0: x0 + 1,
+        z0: z0 + 1,
+        x1: x1 - 1,
+        z1: z1 - 1,
+        base: base + s * FH,
+        door: null,
+        keep: core.keep
+      }, "office", rand);
+    }
+    for (let x = x0 + 3; x <= x1 - 3; x++) b.put(x, base + 1, kz, B.TABLE);
+    for (let x = x0 + 3; x <= x1 - 3; x += 2) {
+      b.put(x, base + 1, kz - 1, B.CHAIR);
+      b.put(x, base + 1, kz + 1, B.CHAIR);
+    }
+    const doorZ = c.gate === "z1" ? z0 : c.gate === "z0" ? z1 : kz;
+    const doorX = c.gate === "x0" ? x1 : c.gate === "x1" ? x0 : kx;
+    b.air(doorX, base + 1, c.gate === "x0" || c.gate === "x1" ? doorZ : doorZ);
+    b.air(doorX, base + 2, c.gate === "x0" || c.gate === "x1" ? doorZ : doorZ);
+    for (let x = x0 - 1; x <= x1 + 1; x++) {
+      for (let z = z0 - 1; z <= z1 + 1; z++) {
+        const edge = x === x0 - 1 || x === x1 + 1 || z === z0 - 1 || z === z1 + 1;
+        if (!edge) continue;
+        b.put(x, top + 1, z, B.STONE_BRICK);
+        if ((x + z) % 2 === 0) b.put(x, top + 2, z, B.STONE_BRICK);
+      }
+    }
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      b.put(kx + sx * ((W >> 1) + 1), top + 2, kz + sz * ((D >> 1) + 1), B.BANNER);
+    }
+    b.put(kx, top + 1, kz, B.LAMP);
+  }
+  function stampWell2(b, x, z, base) {
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        b.put(x + dx, base, z + dz, B.COBBLE);
+        if (dx !== 0 || dz !== 0) b.put(x + dx, base + 1, z + dz, B.COBBLE);
+      }
+    }
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      b.column(x + dx, base + 2, base + 4, z + dz, B.LOG);
+    }
+    b.slab(x - 1, z - 1, x + 1, z + 1, base + 5, B.THATCH);
+  }
+  function stampBarracks(b, c, x, z, base) {
+    const W = 9;
+    const D = 7;
+    const x0 = x - (W >> 1);
+    const x1 = x0 + W - 1;
+    const z0 = z - (D >> 1);
+    const z1 = z0 + D - 1;
+    b.gradeRect(x0 - 1, z0 - 1, x1 + 1, z1 + 1, base);
+    b.slab(x0, z0, x1, z1, base, B.PLANKS);
+    for (let y = base + 1; y <= base + 4; y++) {
+      for (let zz = z0; zz <= z1; zz++) {
+        for (let xx = x0; xx <= x1; xx++) {
+          const edge = xx === x0 || xx === x1 || zz === z0 || zz === z1;
+          b.put(xx, y, zz, edge ? (xx === x0 || xx === x1) && (zz === z0 || zz === z1) ? B.LOG : B.PLANKS : B.AIR);
+        }
+      }
+    }
+    b.air(x0, base + 1, z);
+    b.air(x0, base + 2, z);
+    b.put(x0, base + 2, z, B.GLASS);
+    const half = D - 1 >> 1;
+    for (let k = 0; k <= half; k++) {
+      b.slab(x0 - 1, z0 + k, x1 + 1, z0 + k, base + 5 + k, B.SLATE);
+      b.slab(x0 - 1, z1 - k, x1 + 1, z1 - k, base + 5 + k, B.SLATE);
+    }
+    const rand = mulberryish(c.seed ^ x * 31 ^ z);
+    furnishRoom(b, { x0: x0 + 1, z0: z0 + 1, x1: x1 - 1, z1: z1 - 1, base, door: { x: x0 + 1, z } }, "shop", rand);
+  }
+  var mulberryish = mulberry32;
+
+  // src/port.js
+  var TAU4 = Math.PI * 2;
+  var PORT_CELL_CHUNKS = 10;
+  var PORT_CHANCE = 0.5;
+  var PORT_DEPTH = 5;
+  var PIER_LEN = 22;
+  var PIER_HALF = 2;
+  var PORT_A = [
+    "Gull",
+    "Salt",
+    "Whale",
+    "Anchor",
+    "Brine",
+    "Cormorant",
+    "Kelp",
+    "Herring",
+    "Mist",
+    "Cod"
+  ];
+  var PORT_B = ["haven", "quay", "landing", "wharf", "cove", "sound"];
+  var cache4 = /* @__PURE__ */ new Map();
+  function portAtCell(seed, gen2, pcx, pcz) {
+    const key = (seed | 0) + ":" + pcx + "," + pcz;
+    const hit = cache4.get(key);
+    if (hit !== void 0) return hit;
+    const p = buildPort(seed | 0, gen2, pcx, pcz);
+    if (cache4.size > 1024) cache4.clear();
+    cache4.set(key, p);
+    return p;
+  }
+  function portsNearChunk(seed, gen2, cx, cz, margin = 3) {
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const cell = PORT_CELL_CHUNKS * CHUNK_X;
+    const pcx = Math.floor(ox / cell);
+    const pcz = Math.floor(oz / cell);
+    const out = [];
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const p = portAtCell(seed, gen2, pcx + dx, pcz + dz);
+        if (!p) continue;
+        if (p.x + p.r + margin < ox || p.x - p.r - margin > ox + CHUNK_X - 1) continue;
+        if (p.z + p.r + margin < oz || p.z - p.r - margin > oz + CHUNK_Z - 1) continue;
+        out.push(p);
+      }
+    }
+    return out;
+  }
+  function nearestPort(seed, gen2, x, z, maxDist = 1536) {
+    const cell = PORT_CELL_CHUNKS * CHUNK_X;
+    const pcx = Math.floor(x / cell);
+    const pcz = Math.floor(z / cell);
+    const span = Math.max(1, Math.ceil(maxDist / cell));
+    let best = null;
+    let bestD = Infinity;
+    for (let ring = 0; ring <= span; ring++) {
+      for (let dz = -ring; dz <= ring; dz++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+          const p = portAtCell(seed, gen2, pcx + dx, pcz + dz);
+          if (!p) continue;
+          const d = Math.hypot(p.x - x, p.z - z);
+          if (d < bestD) {
+            bestD = d;
+            best = p;
+          }
+        }
+      }
+    }
+    return best && bestD <= maxDist ? { port: best, dist: bestD } : null;
+  }
+  var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  function buildPort(seed, gen2, pcx, pcz) {
+    if (hash2(pcx * 17 + 5, pcz * 19 - 3, seed ^ 1869644178) > PORT_CHANCE) return null;
+    const cell = PORT_CELL_CHUNKS * CHUNK_X;
+    const ox = pcx * cell + (cell >> 1);
+    const oz = pcz * cell + (cell >> 1);
+    let best = null;
+    const half = cell >> 1;
+    let coast = 0;
+    for (let z = oz - half; z <= oz + half; z += 8) {
+      for (let x = ox - half; x <= ox + half; x += 8) {
+        const h = gen2.naturalHeight(x, z);
+        if (h >= SEA_LEVEL - 2 && h <= SEA_LEVEL + 8) coast++;
+      }
+    }
+    if (coast < 6) return null;
+    for (let z = oz - half; z <= oz + half && !best; z += 4) {
+      for (let x = ox - half; x <= ox + half && !best; x += 4) {
+        const h = gen2.naturalHeight(x, z);
+        if (h < SEA_LEVEL || h > SEA_LEVEL + 6) continue;
+        const dir = deepSide(gen2, x, z);
+        if (!dir) continue;
+        if (!levelBehind(gen2, x, z, dir)) continue;
+        best = { x, z, h, dir };
+      }
+    }
+    if (!best) return null;
+    const pseed = hash2(best.x, best.z, seed ^ 2460202181) * 2147483646 | 0;
+    return {
+      id: pcx + "," + pcz,
+      x: best.x,
+      z: best.z,
+      h: best.h,
+      dir: best.dir,
+      // [dx, dz] pointing out to sea
+      r: PIER_LEN + 16,
+      seed: pseed,
+      name: portName(pseed),
+      blocked: null
+    };
+  }
+  function portName(pseed) {
+    const a = PORT_A[Math.floor(hash2(pseed, 101, 45489) * PORT_A.length)];
+    const b = PORT_B[Math.floor(hash2(pseed, 103, 49858) * PORT_B.length)];
+    return a + " " + b.charAt(0).toUpperCase() + b.slice(1);
+  }
+  function deepSide(gen2, x, z) {
+    for (const [dx, dz] of DIRS) {
+      for (let k = 3; k <= 10; k++) {
+        const h = gen2.naturalHeight(x + dx * k, z + dz * k);
+        if (SEA_LEVEL - h >= PORT_DEPTH) return [dx, dz];
+        if (h > SEA_LEVEL + 2) break;
+      }
+    }
+    return null;
+  }
+  function levelBehind(gen2, x, z, dir) {
+    let min = 1e9;
+    let max = -1e9;
+    for (let t = 2; t <= 10; t += 2) {
+      for (let s = -4; s <= 4; s += 2) {
+        const px = x - dir[0] * t + dir[1] * s;
+        const pz = z - dir[1] * t + dir[0] * s;
+        const h = gen2.naturalHeight(px, pz);
+        if (h < SEA_LEVEL) return false;
+        if (h < min) min = h;
+        if (h > max) max = h;
+      }
+    }
+    return max - min <= 6;
+  }
+  function stampPort(gen2, data, cx, cz, p) {
+    const b = new Builder(gen2, data, cx, cz);
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const touches = (x0, x1, z0, z1) => x1 >= ox && x0 < ox + CHUNK_X && z1 >= oz && z0 < oz + CHUNK_Z;
+    const [dx, dz] = p.dir;
+    const at = (t, k) => [p.x + dx * t + dz * k, p.z + dz * t - dx * k];
+    if (!touches(p.x - 24, p.x + 24, p.z - 24, p.z + 24)) return;
+    for (let t = -6; t <= 2; t++) {
+      for (let k = -7; k <= 7; k++) {
+        const [x, z] = at(t, k);
+        b.put(x, p.h, z, B.COBBLE);
+      }
+    }
+    const deck = Math.max(SEA_LEVEL + 1, p.h);
+    for (let t = 0; t <= PIER_LEN; t++) {
+      for (let k = -PIER_HALF; k <= PIER_HALF; k++) {
+        const [x, z] = at(t, k);
+        b.put(x, deck, z, B.PLANKS);
+        if (t % 4 === 0) {
+          const floor = Math.max(gen2.naturalHeight(x, z), deck - 10);
+          for (let y = deck - 1; y > floor; y--) b.put(x, y, z, B.LOG);
+        }
+      }
+      if (t > PIER_LEN - 6) {
+        for (const k of [-PIER_HALF - 1, PIER_HALF + 1]) {
+          const [x, z] = at(t, k);
+          b.put(x, deck + 1, z, B.LOG);
+        }
+      }
+    }
+    for (const [t, k, n] of [[4, 1, 2], [9, -1, 1], [14, 1, 2], [PIER_LEN - 2, 0, 1]]) {
+      const [x, z] = at(t, k);
+      for (let i = 0; i < n; i++) b.put(x, deck + 1 + i, z, B.CRATE);
+    }
+    for (const t of [3, 11, 19]) {
+      const [x, z] = at(t, PIER_HALF + 1);
+      b.column(x, deck + 1, deck + 4, z, B.LOG);
+      b.put(x, deck + 5, z, B.LAMP);
+    }
+    const spots = [[-8, -5], [-9, 5], [-16, 0]];
+    for (const [t, k] of spots) {
+      const [x, z] = at(t, k);
+      stampWarehouse(b, x, z, gen2.surfaceHeight(x, z), hash2(x, z, p.seed) < 0.5);
+    }
+    for (const [t, k] of [[7, 4], [13, -4], [18, 4]]) {
+      const [x, z] = at(t, k);
+      stampBoat(b, x, z, p.dir, hash2(t, k, p.seed) < 0.5);
+    }
+    for (const [t, k] of [[-14, -8], [-12, 9], [-20, 3]]) {
+      const [x, z] = at(t, k);
+      const h = gen2.surfaceHeight(x, z);
+      if (h > SEA_LEVEL) plantTree(b, x, z, h, 4);
+    }
+  }
+  function stampWarehouse(b, x, z, base, big) {
+    const w = big ? 9 : 5;
+    const d = big ? 7 : 5;
+    const x0 = x - (w >> 1);
+    const x1 = x0 + w - 1;
+    const z0 = z - (d >> 1);
+    const z1 = z0 + d - 1;
+    b.gradeRect(x0 - 1, z0 - 1, x1 + 1, z1 + 1, base);
+    b.slab(x0, z0, x1, z1, base, B.PLANKS);
+    const h = big ? 5 : 4;
+    for (let y = base + 1; y <= base + h; y++) {
+      for (let zz = z0; zz <= z1; zz++) {
+        for (let xx = x0; xx <= x1; xx++) {
+          const edge = xx === x0 || xx === x1 || zz === z0 || zz === z1;
+          b.put(xx, y, zz, edge ? B.PLANKS : B.AIR);
+        }
+      }
+    }
+    b.air(x1, base + 1, z);
+    b.air(x1, base + 2, z);
+    b.air(x1, base + 3, z);
+    b.air(x1, base + 4, z);
+    for (const zz of [z0 + 1, z1 - 1]) {
+      b.put(x0, base + 2, zz, B.GLASS);
+    }
+    for (let k = 0; k <= d + 1 >> 1; k++) {
+      b.slab(x0 - 1, z0 - 1 + k, x1 + 1, z0 - 1 + k, base + h + 1 + Math.floor(k / 2), B.SLATE);
+    }
+    for (let i = 0; i < (big ? 5 : 2); i++) {
+      b.put(x0 + 1 + i % 2, base + 1, z0 + 1 + Math.floor(i / 2), B.CRATE);
+    }
+    if (big) {
+      b.put(x0 + 1, base + 3, z, B.LAMP);
+      b.put(x1 - 1, base + 3, z1 - 1, B.LAMP);
+    }
+  }
+  function stampBoat(b, x, z, dir, flip) {
+    const along = Math.abs(dir[0]) >= Math.abs(dir[1]);
+    const sx = along ? 1 : 0;
+    const sz = along ? 0 : 1;
+    const s = flip ? -1 : 1;
+    const at = (a, k) => [x + sx * a * s + sz * k, z + sz * a * s + sx * k];
+    for (let a = -2; a <= 2; a++) {
+      for (let k = -1; k <= 1; k++) {
+        const end = Math.abs(a) === 2;
+        const [bx, bz] = at(a, k);
+        b.put(bx, SEA_LEVEL, bz, B.PLANKS);
+        if (end || Math.abs(k) === 1) b.put(bx, SEA_LEVEL + 1, bz, B.PLANKS);
+        if (end) b.put(bx, SEA_LEVEL + 2, bz, B.LOG);
+      }
+    }
+    const [mx, mz] = at(0, 0);
+    b.column(mx, SEA_LEVEL + 1, SEA_LEVEL + 5, mz, B.LOG);
+    const [y1x, y1z] = at(-1, 0);
+    const [y2x, y2z] = at(1, 0);
+    b.put(y1x, SEA_LEVEL + 4, y1z, B.LOG);
+    b.put(y2x, SEA_LEVEL + 4, y2z, B.LOG);
+    for (let a = -1; a <= 1; a++) {
+      for (let hgt = 0; hgt <= 2; hgt++) {
+        const [px, pz] = at(a, 1);
+        b.put(px, SEA_LEVEL + 2 + hgt, pz, B.SAIL);
+      }
+    }
+  }
+
+  // src/wrecks.js
+  var WRECK_MIN_DEPTH = 16;
+  var WRECK_CHANCE = 1e-3;
+  var WRECK_MARGIN = 14;
+  function chunkWrecks(seed, gen2, cx, cz) {
+    const out = [];
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    for (let wz = oz - WRECK_MARGIN; wz < oz + CHUNK_Z + WRECK_MARGIN; wz++) {
+      for (let wx = ox - WRECK_MARGIN; wx < ox + CHUNK_X + WRECK_MARGIN; wx++) {
+        if (hash2(wx, wz, seed ^ 1997885) > WRECK_CHANCE) continue;
+        const h = gen2.surfaceHeight(wx, wz);
+        const depth = SEA_LEVEL - h;
+        if (depth < WRECK_MIN_DEPTH) continue;
+        if (gen2.surfaceHeight(wx - 1, wz) >= SEA_LEVEL - WRECK_MIN_DEPTH) continue;
+        if (gen2.surfaceHeight(wx, wz - 1) >= SEA_LEVEL - WRECK_MIN_DEPTH) continue;
+        out.push({
+          x: wx,
+          z: wz,
+          floor: h,
+          yaw: hash2(wx + 3, wz - 7, seed ^ 3116366) < 0.5 ? "x" : "z",
+          tilt: hash2(wx - 5, wz + 2, seed ^ 3841631),
+          seed: hash2(wx, wz, seed ^ 4959840) * 2147483646 | 0
+        });
+      }
+    }
+    return out;
+  }
+  function stampWreck(gen2, data, cx, cz, w) {
+    const b = new Builder(gen2, data, cx, cz);
+    const y = w.floor + 1;
+    const along = w.yaw === "x";
+    const len = 7 + Math.floor(w.tilt * 4);
+    for (let i = 0; i < len; i++) {
+      const lift = Math.round(i * w.tilt * 0.6);
+      for (let k = -1; k <= 1; k++) {
+        const x = along ? w.x + i : w.x;
+        const z = along ? w.z : w.z + i;
+        b.put(x, y + lift, z, B.PLANKS);
+        if (i % 2 === 0) {
+          b.put(x, y + 1 + lift, z, B.LOG);
+          if (k !== 0 || i % 4 === 0) b.put(x, y + lift - 1, z, B.PLANKS);
+        }
+      }
+      if (i > len - 4) {
+        const x = along ? w.x + i : w.x + 1;
+        const z = along ? w.z + 1 : w.z + i;
+        if (w.tilt < 0.6) b.put(x, y + lift, z, B.PLANKS);
+      }
+    }
+    const mastX = along ? w.x + 2 : w.x - 1;
+    const mastZ = along ? w.z - 1 : w.z + 2;
+    for (let i = 0; i < 5; i++) {
+      b.put(along ? mastX + i : mastX, y, along ? mastZ : mastZ + i, B.LOG);
+    }
+    b.put(along ? mastX + 4 : mastX, y, along ? mastZ : mastZ + 4, B.SAIL);
+    const cargo = [
+      [1, 1],
+      [3, -1],
+      [len - 2, 1]
+    ];
+    for (const [i, k] of cargo) {
+      const x = along ? w.x + i : w.x + k;
+      const z = along ? w.z + k : w.z + i;
+      const lift = Math.round(i * w.tilt * 0.6);
+      b.put(x, y + 1 + lift, z, B.CRATE);
+    }
+    const gx = along ? w.x + 2 : w.x;
+    const gz = along ? w.z : w.z + 2;
+    b.put(gx, y + 1, gz, B.GOLD_ORE);
+    if (w.tilt > 0.5) b.put(gx + (along ? 1 : 0), y + 1, gz + (along ? 0 : 1), B.GOLD_ORE);
+  }
+
   // src/worldgen.js
   var CHUNK_X = 16;
   var CHUNK_Z = 16;
-  var WORLD_HEIGHT = 64;
-  var SEA_LEVEL = 24;
+  var WORLD_HEIGHT = 128;
+  var SEA_LEVEL = 44;
+  var TREE_LINE = 78;
+  var SNOW_LINE = 96;
+  var ROCK_TOP = WORLD_HEIGHT - 8;
+  var CAVE_CEILING = 108;
+  var CAVE_LINE = TREE_LINE - 8;
   function chunkIndex(x, y, z) {
     return (y * CHUNK_Z + z) * CHUNK_X + x;
+  }
+  var MOUTH_CELL_CHUNKS = 5;
+  var candidatesCache = /* @__PURE__ */ new Map();
+  var doorCache = /* @__PURE__ */ new Map();
+  function caveAt(gen2, wx, wy, wz) {
+    const h = gen2.surfaceHeight(wx, wz);
+    if (wy < 2 || wy >= h) return false;
+    return gen2.isCave(wx, wy, wz, h) || gen2.isCavern(wx, wy, wz, h);
+  }
+  function caveDoorColumns(seed, gen2, cx, cz) {
+    const key = (seed | 0) + ":" + cx + "," + cz;
+    const hit = candidatesCache.get(key);
+    if (hit !== void 0) return hit;
+    const out = [];
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    for (let lz = 0; lz < CHUNK_Z; lz++) {
+      for (let lx = 0; lx < CHUNK_X; lx++) {
+        const wx = ox + lx;
+        const wz = oz + lz;
+        const h = gen2.surfaceHeight(wx, wz);
+        if (h < TREE_LINE || h >= ROCK_TOP) continue;
+        if (!caveAt(gen2, wx, h - 1, wz)) continue;
+        const room = gen2.isCavern(wx, h - 1, wz, h);
+        let open = 0;
+        for (let dy = 1; dy <= 3; dy++) {
+          for (const [ax, az] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            if (caveAt(gen2, wx + ax, h - dy, wz + az)) open++;
+          }
+        }
+        if (open < 5) continue;
+        out.push({ x: wx, z: wz, score: (room ? 1e3 : 0) + h + open * 2 + hash2(wx, wz, seed ^ 4002279) * 0.9 });
+      }
+    }
+    if (candidatesCache.size > 4096) candidatesCache.clear();
+    candidatesCache.set(key, out);
+    return out;
+  }
+  function caveDoor(seed, gen2, cx, cz) {
+    const key = (seed | 0) + ":" + cx + "," + cz;
+    const hit = doorCache.get(key);
+    if (hit !== void 0) return hit;
+    const ccx = Math.floor(cx / MOUTH_CELL_CHUNKS);
+    const ccz = Math.floor(cz / MOUTH_CELL_CHUNKS);
+    const cellKey = (seed | 0) + ":" + ccx + "," + ccz;
+    let best = doorCache.get(cellKey);
+    if (best === void 0) {
+      best = null;
+      for (let dz = -MOUTH_CELL_CHUNKS; dz <= MOUTH_CELL_CHUNKS; dz++) {
+        for (let dx = -MOUTH_CELL_CHUNKS; dx <= MOUTH_CELL_CHUNKS; dx++) {
+          for (const c of caveDoorColumns(seed, gen2, ccx * MOUTH_CELL_CHUNKS + dx, ccz * MOUTH_CELL_CHUNKS + dz)) {
+            if (!best || c.score > best.score) best = c;
+          }
+        }
+      }
+      doorCache.set(cellKey, best);
+      if (doorCache.size > 512) doorCache.clear();
+    }
+    const mine = best && best.x >= cx * CHUNK_X && best.x < (cx + 1) * CHUNK_X && best.z >= cz * CHUNK_Z && best.z < (cz + 1) * CHUNK_Z ? best : null;
+    doorCache.set(key, mine);
+    if (doorCache.size > 4096) doorCache.clear();
+    return mine;
   }
   var WorldGen = class {
     constructor(seed) {
@@ -20020,24 +21707,69 @@
       this.heightNoise = new Noise(seed);
       this.detailNoise = new Noise(seed ^ 1597463007);
       this.caveNoise = new Noise(seed ^ 461845907);
+      this.cavernNoise = new Noise(seed ^ 748505713);
       this.biomeNoise = new Noise(seed ^ 2654435769);
     }
-    // World-space surface height (top solid block y)
-    surfaceHeight(wx, wz) {
+    /**
+     * Raw terrain, before any settlement levels its ground. Everything that
+     * *decides* where to build (villages, cities, castles) probes this: the
+     * graded height would otherwise feed back into its own placement.
+     */
+    naturalHeight(wx, wz) {
       const n = this.heightNoise;
-      const continent = n.fbm2(wx * 35e-4, wz * 35e-4, 4);
-      const hills = n.fbm2(wx * 0.012 + 400, wz * 0.012 - 400, 4);
-      const mount = this.detailNoise.fbm2(wx * 6e-3 - 900, wz * 6e-3 + 900, 3);
-      let h = SEA_LEVEL + 2 + continent * 14 + hills * 6;
-      const mMask = smoothstep(0.25, 0.7, mount);
-      h += mMask * 22 * (0.6 + 0.4 * Math.max(0, hills));
-      return clamp2(Math.floor(h), 4, WORLD_HEIGHT - 12);
+      const cont = n.fbm2(wx * 16e-4, wz * 16e-4, 4);
+      const hills = n.fbm2(wx * 0.011 + 400, wz * 0.011 - 400, 4);
+      const mount = this.detailNoise.fbm2(wx * 42e-4 - 900, wz * 42e-4 + 900, 3);
+      let h = SEA_LEVEL + 3 + cont * 58 + hills * 9;
+      h -= smoothstep(0.15, 0.44, -cont) * 36;
+      const m = smoothstep(0.11, 0.38, mount);
+      h += m * m * 56 * (0.55 + 0.45 * clamp2(hills * 3.2, -1, 1));
+      h += this.detailNoise.fbm2(wx * 0.03 - 60, wz * 0.03 + 60, 2) * (2 + m * 5);
+      return clamp2(Math.floor(h), 5, ROCK_TOP);
     }
-    isCave(wx, wy, wz) {
+    /**
+     * World-space surface height (top solid block y) *after* the settlements
+     * that grade their ground have had their say. Roads, pads, NPCs and the
+     * spawn rules all see this one.
+     */
+    surfaceHeight(wx, wz) {
+      const h = this.naturalHeight(wx, wz);
+      const city = cityGrade(this.seed, this, wx, wz);
+      return city === null ? h : city;
+    }
+    /**
+     * Winding tunnels. Only in the ranges: the meadows are solid rock all the way
+     * down, so every cave in the world belongs to a mountain.
+     */
+    isCave(wx, wy, wz, surface) {
+      if (surface < CAVE_LINE) return false;
       const c = this.caveNoise;
       const v = c.perlin3(wx * 0.045, wy * 0.06, wz * 0.045);
+      if (Math.abs(v) >= 0.08) return false;
       const v2 = c.perlin3(wx * 0.09 + 100, wy * 0.11, wz * 0.09 - 100);
-      return Math.abs(v) < 0.08 && Math.abs(v2) < 0.08 && wy > 2 && wy < 48;
+      return Math.abs(v2) < 0.08 && wy > 2 && wy < CAVE_CEILING;
+    }
+    /**
+     * Big rooms, but only in mountain country: a lower frequency field with a
+     * much higher threshold, so it leaves a handful of caverns per range rather
+     * than honeycombing the whole world.
+     */
+    isCavern(wx, wy, wz, surface) {
+      if (surface < CAVE_LINE) return false;
+      const c = this.cavernNoise;
+      const v = c.perlin3(wx * 0.026, wy * 0.038, wz * 0.026);
+      if (v < 0.3) return false;
+      return wy > 4 && wy < surface && wy < CAVE_CEILING;
+    }
+    /** Ore veins: clumpy (evaluated on a 3-block lattice) and depth-gated. */
+    oreAt(wx, wy, wz, surface) {
+      if (wy > surface - 4 || wy < 3) return B.STONE;
+      const gx = wx >> 1, gy = wy >> 1, gz = wz >> 1;
+      const r = hash2(gx * 7 + gy * 13, gz * 11 - gy * 3, this.seed ^ 5367219);
+      const depth = surface - wy;
+      if (depth > 18 && r < 6e-3) return B.GOLD_ORE;
+      if (r < 0.016) return B.COAL_ORE;
+      return B.STONE;
     }
     biomeAt(wx, wz) {
       return this.biomeNoise.fbm2(wx * 4e-3 + 700, wz * 4e-3 - 700, 2);
@@ -20046,31 +21778,46 @@
       const data = new Uint8Array(CHUNK_X * WORLD_HEIGHT * CHUNK_Z);
       const ox = cx * CHUNK_X;
       const oz = cz * CHUNK_Z;
+      const door = caveDoor(this.seed, this, cx, cz);
+      const atDoor = (wx, wz) => door !== null && door.x === wx && door.z === wz;
       for (let lz = 0; lz < CHUNK_Z; lz++) {
         for (let lx = 0; lx < CHUNK_X; lx++) {
           const wx = ox + lx;
           const wz = oz + lz;
           const h = this.surfaceHeight(wx, wz);
           const beach = h <= SEA_LEVEL + 1;
-          const snowy = h >= 42;
-          for (let y = 0; y < WORLD_HEIGHT; y++) {
+          const alpine = h >= TREE_LINE;
+          const snowy = h >= SNOW_LINE;
+          const isDoor = atDoor(wx, wz);
+          for (let y = 0; y <= h; y++) {
             let id = B.AIR;
-            if (y === 0) {
+            if (y <= 1) {
               id = B.BEDROCK;
             } else if (y < h - 3) {
-              id = B.STONE;
+              id = this.oreAt(wx, y, wz, h);
             } else if (y < h) {
-              id = beach || snowy ? beach ? B.SAND : B.STONE : B.DIRT;
-            } else if (y === h) {
+              id = beach || alpine || snowy ? B.STONE : B.DIRT;
+            } else {
               if (h < SEA_LEVEL) id = B.SAND;
               else if (beach) id = B.SAND;
               else if (snowy) id = B.SNOW;
+              else if (alpine) id = B.STONE;
               else id = B.GRASS;
-            } else if (y <= SEA_LEVEL) {
-              id = B.WATER;
             }
-            if (id === B.STONE && this.isCave(wx, y, wz)) id = B.AIR;
+            if (id === B.STONE || id === B.COAL_ORE || id === B.GOLD_ORE) {
+              const open = y === h ? isDoor : true;
+              if (open && (this.isCave(wx, y, wz, h) || this.isCavern(wx, y, wz, h))) id = B.AIR;
+            }
             if (id !== B.AIR) data[chunkIndex(lx, y, lz)] = id;
+          }
+          if (isDoor && (alpine || snowy)) {
+            const below = data[chunkIndex(lx, h - 1, lz)];
+            if (below === B.AIR && data[chunkIndex(lx, h, lz)] !== B.AIR) {
+              data[chunkIndex(lx, h, lz)] = B.AIR;
+            }
+          }
+          for (let y = h + 1; y <= SEA_LEVEL; y++) {
+            data[chunkIndex(lx, y, lz)] = B.WATER;
           }
         }
       }
@@ -20083,24 +21830,34 @@
       const ox = cx * CHUNK_X;
       const oz = cz * CHUNK_Z;
       const M = 4;
-      const villages = villagesNearChunk(this.seed, this, cx, cz);
-      let built = null;
-      if (villages.length > 0) {
-        built = /* @__PURE__ */ new Set();
-        for (const v of villages) {
-          stampVillage(this, data, cx, cz, v);
-          for (const key of villageBlockedColumns(v)) built.add(key);
-        }
+      const built = /* @__PURE__ */ new Set();
+      const cities = citiesNearChunk(this.seed, this, cx, cz);
+      for (const c of cities) {
+        stampCity(this, data, cx, cz, c);
+        for (const key of cityBlockedColumns(c)) built.add(key);
       }
-      const onBuilt = (wx, wz) => built !== null && built.has(wx + "," + wz);
+      const castles = castlesNearChunk(this.seed, this, cx, cz);
+      for (const c of castles) stampCastle(this, data, cx, cz, c);
+      const ports = portsNearChunk(this.seed, this, cx, cz);
+      for (const p of ports) stampPort(this, data, cx, cz, p);
+      for (const w of chunkWrecks(this.seed, this, cx, cz)) {
+        stampWreck(this, data, cx, cz, w);
+      }
+      const villages = villagesNearChunk(this.seed, this, cx, cz);
+      for (const v of villages) {
+        stampVillage(this, data, cx, cz, v);
+        for (const key of villageBlockedColumns(v)) built.add(key);
+      }
+      const onBuilt = (wx, wz) => built.has(wx + "," + wz);
       for (let wz = oz - M; wz < oz + CHUNK_Z + M; wz++) {
         for (let wx = ox - M; wx < ox + CHUNK_X + M; wx++) {
           const r = hash2(wx, wz, this.seed);
           if (r > 0.012) continue;
           if (onBuilt(wx, wz)) continue;
           const h = this.surfaceHeight(wx, wz);
-          if (h <= SEA_LEVEL + 1 || h >= 40) continue;
+          if (h <= SEA_LEVEL + 1 || h >= TREE_LINE) continue;
           if (this.biomeAt(wx, wz) < -0.55) continue;
+          if (this.getBlockLocal(data, wx - ox, h, wz - oz) === B.AIR) continue;
           const trunkH = 4 + Math.floor(hash2(wx, wz, this.seed ^ 11259375) * 3);
           const topY = h + trunkH;
           for (let dy = -2; dy <= 1; dy++) {
@@ -20126,7 +21883,7 @@
           const wz = oz + lz;
           const r = hash2(wx, wz, this.seed ^ 7842323);
           const h = this.surfaceHeight(wx, wz);
-          if (h <= SEA_LEVEL || h >= 40) continue;
+          if (h <= SEA_LEVEL || h >= TREE_LINE) continue;
           if (this.getBlockLocal(data, lx, h, lz) !== B.GRASS) continue;
           if (onBuilt(wx, wz)) continue;
           if (r < 0.06) {
@@ -20192,7 +21949,7 @@
         const wx = Math.round(Math.cos(a / 8 * Math.PI * 2) * r * 4);
         const wz = Math.round(Math.sin(a / 8 * Math.PI * 2) * r * 4);
         const h = gen2.surfaceHeight(wx, wz);
-        if (h > SEA_LEVEL + 1 && h < 40) return { x: wx + 0.5, y: h + 1, z: wz + 0.5 };
+        if (h > SEA_LEVEL + 1 && h < TREE_LINE) return { x: wx + 0.5, y: h + 1, z: wz + 0.5 };
       }
     }
     return { x: 0.5, y: WORLD_HEIGHT - 8, z: 0.5 };
@@ -20270,20 +22027,41 @@
     }
   ];
   var AO_LEVELS = [0.55, 0.72, 0.86, 1];
-  function tileUV(tile) {
-    const tx = tile % ATLAS_TILES;
-    const ty = Math.floor(tile / ATLAS_TILES);
+  var FACE_DIR = new Int8Array(18);
+  var FACE_CORNER = new Float32Array(6 * 12);
+  FACES.forEach((f, i) => {
+    FACE_DIR[i * 3] = f.dir[0];
+    FACE_DIR[i * 3 + 1] = f.dir[1];
+    FACE_DIR[i * 3 + 2] = f.dir[2];
+    for (let c = 0; c < 4; c++) {
+      FACE_CORNER[i * 12 + c * 3] = f.corners[c][0];
+      FACE_CORNER[i * 12 + c * 3 + 1] = f.corners[c][1];
+      FACE_CORNER[i * 12 + c * 3 + 2] = f.corners[c][2];
+    }
+  });
+  var UV_FLAT = new Float32Array(ATLAS_TILES * ATLAS_TILES * 8);
+  var uvReady = false;
+  function buildUVs() {
+    if (uvReady) return;
     const s = 1 / ATLAS_TILES;
-    const u0 = (tx + UV_INSET) * s;
-    const u1 = (tx + 1 - UV_INSET) * s;
-    const vBottom = 1 - (ty + 1 - UV_INSET) * s;
-    const vTop = 1 - (ty + UV_INSET) * s;
-    return [
-      [u0, vBottom],
-      [u1, vBottom],
-      [u1, vTop],
-      [u0, vTop]
-    ];
+    for (let tile = 0; tile < ATLAS_TILES * ATLAS_TILES; tile++) {
+      const tx = tile % ATLAS_TILES;
+      const ty = Math.floor(tile / ATLAS_TILES);
+      const u0 = (tx + UV_INSET) * s;
+      const u1 = (tx + 1 - UV_INSET) * s;
+      const vBottom = 1 - (ty + 1 - UV_INSET) * s;
+      const vTop = 1 - (ty + UV_INSET) * s;
+      const o = tile * 8;
+      UV_FLAT[o] = u0;
+      UV_FLAT[o + 1] = vBottom;
+      UV_FLAT[o + 2] = u1;
+      UV_FLAT[o + 3] = vBottom;
+      UV_FLAT[o + 4] = u1;
+      UV_FLAT[o + 5] = vTop;
+      UV_FLAT[o + 6] = u0;
+      UV_FLAT[o + 7] = vTop;
+    }
+    uvReady = true;
   }
   function faceVisible(selfId, nbId) {
     const nb = BLOCKS[nbId];
@@ -20303,40 +22081,117 @@
   }
   var Bucket = class {
     constructor() {
-      this.positions = [];
-      this.normals = [];
-      this.uvs = [];
-      this.colors = [];
-      this.indices = [];
+      this.cap = 256;
       this.vcount = 0;
+      this.icount = 0;
+      this.positions = new Float32Array(this.cap * 3);
+      this.normals = new Float32Array(this.cap * 3);
+      this.uvs = new Float32Array(this.cap * 2);
+      this.colors = new Float32Array(this.cap * 3);
+      this.indices = new Uint32Array(this.cap * 2);
+      this.nidx = 0;
     }
-    quad(corners, normal, uv, color) {
-      const base = this.vcount;
+    grow(need) {
+      if (need <= this.cap) return;
+      let cap = this.cap;
+      while (cap < need) cap *= 2;
+      const grow = (src, size) => {
+        const out = new src.constructor(cap * size);
+        out.set(src.subarray(0, this.vcount * size));
+        return out;
+      };
+      this.positions = grow(this.positions, 3);
+      this.normals = grow(this.normals, 3);
+      this.colors = grow(this.colors, 3);
+      this.uvs = grow(this.uvs, 2);
+      const idx = new Uint32Array(cap * 1.5);
+      idx.set(this.indices.subarray(0, this.nidx));
+      this.indices = idx;
+      this.cap = cap;
+    }
+    /** @param corners flat [x0,y0,z0, x1,...] @param uvBase offset into UV_FLAT */
+    quad(corners, nx, ny, nz, uvBase, color) {
+      this.grow(this.vcount + 4);
+      const v = this.vcount;
       for (let i = 0; i < 4; i++) {
-        this.positions.push(corners[i][0], corners[i][1], corners[i][2]);
-        this.normals.push(normal[0], normal[1], normal[2]);
-        this.uvs.push(uv[i][0], uv[i][1]);
-        this.colors.push(color, color, color);
+        const p3 = (v + i) * 3;
+        const p2 = (v + i) * 2;
+        const c3 = i * 3;
+        this.positions[p3] = corners[c3];
+        this.positions[p3 + 1] = corners[c3 + 1];
+        this.positions[p3 + 2] = corners[c3 + 2];
+        this.normals[p3] = nx;
+        this.normals[p3 + 1] = ny;
+        this.normals[p3 + 2] = nz;
+        this.colors[p3] = color;
+        this.colors[p3 + 1] = color;
+        this.colors[p3 + 2] = color;
+        this.uvs[p2] = UV_FLAT[uvBase + i * 2];
+        this.uvs[p2 + 1] = UV_FLAT[uvBase + i * 2 + 1];
       }
-      this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      const i6 = this.nidx;
+      this.indices[i6] = v;
+      this.indices[i6 + 1] = v + 1;
+      this.indices[i6 + 2] = v + 2;
+      this.indices[i6 + 3] = v;
+      this.indices[i6 + 4] = v + 2;
+      this.indices[i6 + 5] = v + 3;
+      this.nidx += 6;
       this.vcount += 4;
     }
     isEmpty() {
       return this.vcount === 0;
     }
+    /** Exact-size views, so the GPU only gets what was actually written. */
+    out() {
+      return {
+        positions: this.positions.subarray(0, this.vcount * 3),
+        normals: this.normals.subarray(0, this.vcount * 3),
+        colors: this.colors.subarray(0, this.vcount * 3),
+        uvs: this.uvs.subarray(0, this.vcount * 2),
+        indices: this.indices.subarray(0, this.nidx),
+        vcount: this.vcount,
+        isEmpty: () => this.vcount === 0
+      };
+    }
   };
-  function meshChunk(getBlock2, occ, cx, cz) {
+  function meshChunk(getBlock2, occ, cx, cz, data) {
     const solid = new Bucket();
     const cutout = new Bucket();
     const water = new Bucket();
     const ox = cx * CHUNK_X;
     const oz = cz * CHUNK_Z;
-    for (let y = 0; y < WORLD_HEIGHT; y++) {
+    const at = (wx, wy, wz) => {
+      if (!data) return getBlock2(wx, wy, wz);
+      const lx = wx - ox;
+      const lz = wz - oz;
+      if (lx < 0 || lx >= CHUNK_X || lz < 0 || lz >= CHUNK_Z || wy < 0 || wy >= WORLD_HEIGHT) {
+        return getBlock2(wx, wy, wz);
+      }
+      return data[chunkIndex(lx, wy, lz)];
+    };
+    let topY = WORLD_HEIGHT - 1;
+    if (data) {
+      const layer = CHUNK_X * CHUNK_Z;
+      while (topY > 0) {
+        let any = false;
+        const base = topY * layer;
+        for (let i = 0; i < layer; i++) {
+          if (data[base + i] !== B.AIR) {
+            any = true;
+            break;
+          }
+        }
+        if (any) break;
+        topY--;
+      }
+    }
+    for (let y = 0; y <= topY; y++) {
       for (let lz = 0; lz < CHUNK_Z; lz++) {
         for (let lx = 0; lx < CHUNK_X; lx++) {
           const wx = ox + lx;
           const wz = oz + lz;
-          const id = getBlock2(wx, y, wz);
+          const id = at(wx, y, wz);
           if (id === B.AIR) continue;
           const def2 = BLOCKS[id];
           if (def2.plant) {
@@ -20344,54 +22199,68 @@
             continue;
           }
           if (id === B.WATER) {
-            addWater(water, getBlock2, wx, y, wz, texFor(def2, 0));
+            addWater(water, at, wx, y, wz, texFor(def2, 0));
             continue;
           }
           const bucket = def2.kind === "cutout" ? cutout : solid;
+          const useAO = def2.kind !== "cutout";
           for (let f = 0; f < 6; f++) {
-            const face = FACES[f];
-            const nx = wx + face.dir[0];
-            const ny = y + face.dir[1];
-            const nz = wz + face.dir[2];
-            const nb = getBlock2(nx, ny, nz);
+            const d3 = f * 3;
+            const dx = FACE_DIR[d3];
+            const dy = FACE_DIR[d3 + 1];
+            const dz = FACE_DIR[d3 + 2];
+            const nb = at(wx + dx, y + dy, wz + dz);
             if (!faceVisible(id, nb)) continue;
-            const uv = tileUV(texFor(def2, f));
-            const useAO = def2.kind !== "cutout";
-            const corners = [];
-            const brights = [];
+            const uvBase = texFor(def2, f) * 8;
+            const cBase = f * 12;
+            bucket.grow(bucket.vcount + 4);
+            const base = bucket.vcount;
             for (let ci = 0; ci < 4; ci++) {
-              const c = face.corners[ci];
-              corners.push([wx + c[0], y + c[1], wz + c[2]]);
-              brights.push(useAO ? cornerAO(occ, wx, y, wz, face, ci) : 1);
+              const c3 = cBase + ci * 3;
+              const cx2 = FACE_CORNER[c3];
+              const cy = FACE_CORNER[c3 + 1];
+              const cz2 = FACE_CORNER[c3 + 2];
+              const p3 = (base + ci) * 3;
+              const p2 = (base + ci) * 2;
+              bucket.positions[p3] = wx + cx2;
+              bucket.positions[p3 + 1] = y + cy;
+              bucket.positions[p3 + 2] = wz + cz2;
+              bucket.normals[p3] = dx;
+              bucket.normals[p3 + 1] = dy;
+              bucket.normals[p3 + 2] = dz;
+              bucket.uvs[p2] = UV_FLAT[uvBase + ci * 2];
+              bucket.uvs[p2 + 1] = UV_FLAT[uvBase + ci * 2 + 1];
+              const b = useAO ? cornerAO(at, wx, y, wz, f, ci) : 1;
+              bucket.colors[p3] = b;
+              bucket.colors[p3 + 1] = b;
+              bucket.colors[p3 + 2] = b;
             }
-            if (useAO) {
-              const base = bucket.vcount;
-              for (let i = 0; i < 4; i++) {
-                const c = corners[i];
-                bucket.positions.push(c[0], c[1], c[2]);
-                bucket.normals.push(face.dir[0], face.dir[1], face.dir[2]);
-                bucket.uvs.push(uv[i][0], uv[i][1]);
-                const b = brights[i];
-                bucket.colors.push(b, b, b);
-              }
-              bucket.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-              bucket.vcount += 4;
-            } else {
-              bucket.quad(corners, face.dir, uv, 1);
-            }
+            const i6 = bucket.nidx;
+            bucket.indices[i6] = base;
+            bucket.indices[i6 + 1] = base + 1;
+            bucket.indices[i6 + 2] = base + 2;
+            bucket.indices[i6 + 3] = base;
+            bucket.indices[i6 + 4] = base + 2;
+            bucket.indices[i6 + 5] = base + 3;
+            bucket.nidx += 6;
+            bucket.vcount += 4;
           }
         }
       }
     }
-    return { solid, cutout, water };
+    buildUVs();
+    return { solid: solid.out(), cutout: cutout.out(), water: water.out() };
   }
-  function cornerAO(occ, wx, y, wz, face, ci) {
-    const [dx, dy, dz] = face.dir;
-    const c = face.corners[ci];
+  function cornerAO(at, wx, y, wz, f, ci) {
+    const d3 = f * 3;
+    const dx = FACE_DIR[d3];
+    const dy = FACE_DIR[d3 + 1];
+    const dz = FACE_DIR[d3 + 2];
+    const cBase = f * 12 + ci * 3;
+    const cornerVal = [FACE_CORNER[cBase], FACE_CORNER[cBase + 1], FACE_CORNER[cBase + 2]];
     const nAxis = dx !== 0 ? 0 : dy !== 0 ? 1 : 2;
     const t1 = nAxis === 0 ? 1 : 0;
     const t2 = nAxis === 2 ? 1 : 2;
-    const cornerVal = [c[0], c[1], c[2]];
     const s1 = cornerVal[t1] === 1 ? 1 : -1;
     const s2 = cornerVal[t2] === 1 ? 1 : -1;
     const bx = wx + dx;
@@ -20401,46 +22270,47 @@
     t1v[t1] = s1;
     const t2v = [0, 0, 0];
     t2v[t2] = s2;
-    const a = occ(bx + t1v[0], by + t1v[1], bz + t1v[2]) ? 1 : 0;
-    const b = occ(bx + t2v[0], by + t2v[1], bz + t2v[2]) ? 1 : 0;
-    const cc = occ(bx + t1v[0] + t2v[0], by + t1v[1] + t2v[1], bz + t1v[2] + t2v[2]) ? 1 : 0;
+    const a = BLOCKS[at(bx + t1v[0], by + t1v[1], bz + t1v[2])].opaque ? 1 : 0;
+    const b = BLOCKS[at(bx + t2v[0], by + t2v[1], bz + t2v[2])].opaque ? 1 : 0;
+    const cc = BLOCKS[at(bx + t1v[0] + t2v[0], by + t1v[1] + t2v[1], bz + t2v[2] + t2v[2])].opaque ? 1 : 0;
     const level = a && b ? 0 : 3 - (a + b + cc);
     return AO_LEVELS[level];
   }
-  function addWater(water, getBlock2, wx, y, wz, tile) {
-    const above = getBlock2(wx, y + 1, wz);
+  var WATER_CORNERS = new Float32Array(12);
+  function addWater(water, at, wx, y, wz, tile) {
+    const above = at(wx, y + 1, wz);
     const topH = above === B.WATER ? 1 : 0.875;
-    const uv = tileUV(tile);
+    const uvBase = tile * 8;
     for (let f = 0; f < 6; f++) {
-      const face = FACES[f];
-      const nb = getBlock2(wx + face.dir[0], y + face.dir[1], wz + face.dir[2]);
+      const d3 = f * 3;
+      const nb = at(wx + FACE_DIR[d3], y + FACE_DIR[d3 + 1], wz + FACE_DIR[d3 + 2]);
       if (!faceVisible(B.WATER, nb)) continue;
-      const corners = face.corners.map((c) => {
-        const cy = c[1] === 1 ? topH : 0;
-        return [wx + c[0], y + cy, wz + c[2]];
-      });
-      water.quad(corners, face.dir, uv, 1);
+      const cBase = f * 12;
+      for (let ci = 0; ci < 4; ci++) {
+        const cy = FACE_CORNER[cBase + ci * 3 + 1] === 1 ? topH : 0;
+        WATER_CORNERS[ci * 3] = wx + FACE_CORNER[cBase + ci * 3];
+        WATER_CORNERS[ci * 3 + 1] = y + cy;
+        WATER_CORNERS[ci * 3 + 2] = wz + FACE_CORNER[cBase + ci * 3 + 2];
+      }
+      water.quad(WATER_CORNERS, FACE_DIR[d3], FACE_DIR[d3 + 1], FACE_DIR[d3 + 2], uvBase, 1);
     }
   }
+  var PLANT_CORNERS = new Float32Array(12);
   function addPlant(bucket, wx, y, wz, tile) {
-    const a = 0.15, b = 0.85;
-    const uv = tileUV(tile);
+    const a = 0.15;
+    const b = 0.85;
+    const uvBase = tile * 8;
     const quads = [
-      [
-        [wx + a, y, wz + a],
-        [wx + b, y, wz + b],
-        [wx + b, y + 1, wz + b],
-        [wx + a, y + 1, wz + a]
-      ],
-      [
-        [wx + b, y, wz + a],
-        [wx + a, y, wz + b],
-        [wx + a, y + 1, wz + b],
-        [wx + b, y + 1, wz + a]
-      ]
+      [[a, 0, a], [b, 0, b], [b, 1, b], [a, 1, a]],
+      [[b, 0, a], [a, 0, b], [a, 1, b], [b, 1, a]]
     ];
     for (const q of quads) {
-      bucket.quad(q, [0, 1, 0], uv, 1);
+      for (let i = 0; i < 4; i++) {
+        PLANT_CORNERS[i * 3] = wx + q[i][0];
+        PLANT_CORNERS[i * 3 + 1] = y + q[i][1];
+        PLANT_CORNERS[i * 3 + 2] = wz + q[i][2];
+      }
+      bucket.quad(PLANT_CORNERS, 0, 1, 0, uvBase, 1);
     }
   }
 
@@ -20489,7 +22359,7 @@
         nz = -stepZ;
       }
       if (t > maxDist) break;
-      if (y < 0 || y > 127) break;
+      if (y < 0 || y > WORLD_HEIGHT) break;
     }
     return null;
   }
@@ -20507,6 +22377,8 @@
     SWIM_SPEED: 3,
     SWIM_UP: 4.2,
     SWIM_CLIMB: 9.8,
+    CLIMB_DOWN: 4,
+    // shuffling down a ladder
     MAX_FALL: 50
   };
   var Player = class {
@@ -20537,6 +22409,29 @@
       };
     }
     /**
+     * Is there a ladder to hold on to? The hand reaches out in front of the
+     * chest as well as into the body, so you can grab a ladder from the room
+     * next door without clipping into the rung.
+     *
+     * @param getBlock (wx, wy, wz) => id
+     * @returns `{ def, x, y, z }` for the rung being held, or null
+     */
+    ladderAt(getBlock2) {
+      const hw = PLAYER.HALF_WIDTH;
+      const xs = [Math.floor(this.x), Math.floor(this.x - hw), Math.floor(this.x + hw)];
+      const zs = [Math.floor(this.z), Math.floor(this.z - hw), Math.floor(this.z + hw)];
+      const ys = [Math.floor(this.y + 0.4), Math.floor(this.y + 1.2)];
+      for (const y of ys) {
+        for (const x of xs) {
+          for (const z of zs) {
+            const def2 = BLOCKS[getBlock2(x, y, z)];
+            if (def2 && def2.ladder) return { def: def2, x, y, z };
+          }
+        }
+      }
+      return null;
+    }
+    /**
      * @param input { fwd, strafe, jump, sneak, sprint } in [-1..1]/bool
      * @param getBlock (wx, wy, wz) => id
      * @param dt seconds (clamped by caller)
@@ -20551,6 +22446,32 @@
       const headBlock = getBlock2(Math.floor(this.x), Math.floor(this.eyeY()), Math.floor(this.z));
       this.inWater = feetBlock === B.WATER || headBlock === B.WATER;
       this.underwater = headBlock === B.WATER;
+      const hold = this.flying || this.inWater ? null : this.ladderAt(getBlock2);
+      this.onLadder = !!hold;
+      if (hold) {
+        this.onGround = false;
+        const climb = hold.def.climb;
+        this.vy = input.jump ? climb : input.sneak ? -PLAYER.CLIMB_DOWN : 0;
+        let sx = -Math.sin(this.yaw) * input.fwd + Math.cos(this.yaw) * input.strafe;
+        let sz = -Math.cos(this.yaw) * input.fwd - Math.sin(this.yaw) * input.strafe;
+        const sl = Math.hypot(sx, sz);
+        let pullX = 0;
+        let pullZ = 0;
+        if (sl > 1e-6) {
+          sx = sx / sl * climb * 0.62;
+          sz = sz / sl * climb * 0.62;
+        } else {
+          sx = 0;
+          sz = 0;
+          const pull = Math.min(1, 12 * dt);
+          pullX = (hold.x + 0.5 - this.x) * pull;
+          pullZ = (hold.z + 0.5 - this.z) * pull;
+        }
+        this.vx = sx;
+        this.vz = sz;
+        this.move(sx * dt + pullX, this.vy * dt, sz * dt + pullZ, solidAt);
+        return;
+      }
       let speed;
       if (this.flying) speed = PLAYER.FLY_SPEED * (input.sprint ? 2.2 : 1);
       else if (this.inWater) speed = PLAYER.SWIM_SPEED;
@@ -20674,37 +22595,931 @@
     return bx + 1 > px0 && bx < px1 && by + 1 > py0 && by < py1 && bz + 1 > pz0 && bz < pz1;
   }
 
+  // src/sealife.js
+  var TAU5 = Math.PI * 2;
+  var SEA_SPECIES = {
+    fish: { key: "fish", name: "Fish", aquatic: true, weight: 6, hp: 1, width: 0.5, height: 0.4, speed: 1.85, callRate: 1.8, depth: 0.45, minDepth: 2, school: 3 },
+    squid: { key: "squid", name: "Squid", aquatic: true, weight: 3, hp: 2, width: 0.7, height: 0.9, speed: 1.25, callRate: 1.1, depth: 0.6, minDepth: 3, school: 2, jets: true },
+    octopus: { key: "octopus", name: "Octopus", aquatic: true, weight: 2, hp: 3, width: 0.8, height: 0.6, speed: 0.95, callRate: 0.8, depth: 0.14, minDepth: 3, benthic: true },
+    dolphin: { key: "dolphin", name: "Dolphin", aquatic: true, weight: 1, hp: 5, width: 0.9, height: 0.8, speed: 2.7, callRate: 0.7, depth: 0.82, minDepth: 3, pod: 2, breaches: true }
+  };
+  var SEA_LIST = Object.values(SEA_SPECIES);
+  var SEA_PALETTES = {
+    fish: [
+      { body: 14711356, fin: 15909198, belly: 16181199, eye: 2367260 },
+      // coral
+      { body: 5214160, fin: 10147056, belly: 14674677, eye: 1777704 },
+      // reef blue
+      { body: 9420618, fin: 14149738, belly: 15659986, eye: 2238234 },
+      // olive
+      { body: 14275527, fin: 11577240, belly: 15986662, eye: 2828067 },
+      // silver
+      { body: 12868746, fin: 15769791, belly: 16245482, eye: 2759714 }
+      // rosy
+    ],
+    squid: { body: 14256762, fin: 15381924, mantle: 12742751, eye: 15921126, accent: 9259580 },
+    octopus: [
+      { body: 11883594, fin: 14256762, mantle: 10241080, eye: 16050902, accent: 7155495 },
+      // rust
+      { body: 8019870, fin: 11112391, mantle: 6572678, eye: 16050902, accent: 4337756 },
+      // violet
+      { body: 5212790, fin: 8369567, mantle: 4026206, eye: 16050902, accent: 2772032 }
+      // kelp
+    ],
+    dolphin: { body: 8359068, fin: 6713727, belly: 14870508, eye: 1974824, accent: 5858159 }
+  };
+  function pickSeaSpecies(depth, r) {
+    let total = 0;
+    let fallback = null;
+    for (const sp of SEA_LIST) {
+      if (sp.minDepth > depth) continue;
+      total += sp.weight;
+      fallback = sp;
+    }
+    if (total <= 0) return null;
+    let t = clamp2(r, 0, 0.999999) * total;
+    for (const sp of SEA_LIST) {
+      if (sp.minDepth > depth) continue;
+      t -= sp.weight;
+      if (t < 0) return sp;
+    }
+    return fallback;
+  }
+  var SEA_SLOTS_PER_CHUNK = 6;
+  var SEA_SLOT_CHANCE = 0.6;
+  var SCHOOL_SPREAD = 1.8;
+  function chunkSeaSpawns(seed, gen2, cx, cz) {
+    const out = [];
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    for (let slot = 0; slot < SEA_SLOTS_PER_CHUNK; slot++) {
+      const r1 = hash2(cx * 5 + slot, cz * 5 - slot * 11, seed ^ 748560247);
+      if (r1 > SEA_SLOT_CHANCE) continue;
+      const r2 = hash2(cx * 5 - slot * 3, cz * 5 + slot * 7, seed ^ 1101513433);
+      const r3 = hash2(cx + slot * 29, cz - slot * 19, seed ^ 2604621425);
+      const wx = ox + Math.floor(r2 * CHUNK_X);
+      const wz = oz + Math.floor(r3 * CHUNK_Z);
+      const h = gen2.surfaceHeight(wx, wz);
+      const depth = SEA_LEVEL - h;
+      const species = pickSeaSpecies(depth, hash2(wx + 3, wz - 7, seed ^ 1540464883));
+      if (!species) continue;
+      const members = species.school || species.pod || 1;
+      const yaw0 = hash2(wx - 13, wz + 2, seed ^ 908885) * TAU5;
+      const home = members > 1 ? { x: wx + 0.5, y: 0, z: wz + 0.5, r: 4 + members } : null;
+      const baseY = seaDepthY(species, h + 1, SEA_LEVEL + 1, hash2(wx + 11, wz + 17, seed ^ 1814797587));
+      if (home) home.y = baseY;
+      for (let m = 0; m < members; m++) {
+        const a = yaw0 + m / members * TAU5;
+        const spread = m === 0 ? 0 : 0.7 + hash2(wx + m * 31, wz - m * 7, seed ^ 1160135) * SCHOOL_SPREAD;
+        const r4 = hash2(wx + m, wz + m * 5, seed ^ 7842323);
+        const sea = (h2) => h2 < SEA_LEVEL && SEA_LEVEL - h2 >= species.minDepth;
+        let mx = wx + 0.5 + Math.cos(a) * spread;
+        let mz = wz + 0.5 + Math.sin(a) * spread;
+        let mh = gen2.surfaceHeight(Math.floor(mx), Math.floor(mz));
+        for (let t = 0; t < 4 && !sea(mh); t++) {
+          const k = 1 - (t + 1) * 0.25;
+          mx = wx + 0.5 + Math.cos(a) * spread * k;
+          mz = wz + 0.5 + Math.sin(a) * spread * k;
+          mh = gen2.surfaceHeight(Math.floor(mx), Math.floor(mz));
+        }
+        const low = mh + 1;
+        const top = SEA_LEVEL + 1;
+        out.push({
+          slot,
+          member: m,
+          x: mx,
+          y: clamp2(baseY + (mh === h ? (r4 - 0.5) * 0.6 : 0), low, top - species.height),
+          z: mz,
+          yaw: yaw0 + (r4 - 0.5) * 1.2,
+          species,
+          variant: variantFor(species.key, r4),
+          home
+        });
+      }
+    }
+    return out;
+  }
+  function seaDepthY(species, low, top, r) {
+    const span = Math.max(0, top - low - species.height);
+    const t = clamp2(species.depth + (r - 0.5) * 0.25, 0, 1);
+    return clamp2(low + t * span, low, low + span);
+  }
+  function variantFor(key, r) {
+    const pal = SEA_PALETTES[key];
+    return Array.isArray(pal) ? Math.floor(clamp2(r, 0, 0.999999) * pal.length) : 0;
+  }
+  function swimmerFits(x, y, z, species, getBlock2) {
+    return !bodyBlocked(x, y, z, species, (bx, by, bz) => !swimmable(getBlock2(bx, by, bz)));
+  }
+  function bodyBlocked(x, y, z, species, blocked) {
+    const hw = species.width / 2;
+    const x0 = Math.floor(x - hw);
+    const x1 = Math.floor(x + hw);
+    const z0 = Math.floor(z - hw);
+    const z1 = Math.floor(z + hw);
+    const y0 = Math.floor(y + 1e-3);
+    const y1 = Math.floor(y + species.height - 1e-3);
+    for (let yy = y0; yy <= y1; yy++) {
+      for (let zz = z0; zz <= z1; zz++) {
+        for (let xx = x0; xx <= x1; xx++) {
+          if (blocked(xx, yy, zz)) return true;
+        }
+      }
+    }
+    return false;
+  }
+  function swimmable(id) {
+    return id === B.WATER || !!BLOCKS[id] && BLOCKS[id].plant;
+  }
+  function nearestSea(gen2, px, pz, minDepth = 3, maxDist = 640) {
+    for (let r = 4; r <= maxDist; r += 4) {
+      const steps = Math.max(12, Math.round(r));
+      for (let i = 0; i < steps; i++) {
+        const a = i / steps * TAU5;
+        const x = Math.round(px + Math.cos(a) * r);
+        const z = Math.round(pz + Math.sin(a) * r);
+        const h = gen2.surfaceHeight(x, z);
+        const depth = SEA_LEVEL - h;
+        if (depth >= minDepth) return { x, z, floorY: h, depth };
+      }
+    }
+    return null;
+  }
+  var DRY_LIMIT = 6;
+  var BREACH_LIFT = 6.4;
+  var BREACH_GRAVITY = 10;
+  var MAX_SCAN = 10;
+  var UNSTICK = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 2, 0], [0, 0, 0]];
+  var Swimmer = class {
+    /**
+     * @param opts { home, variant } — `home` is a { x, y, z, r } leash that
+     *        keeps a shoal or a pod together, `variant` picks a colour morph.
+     * @param getBlock (wx, wy, wz) => blockId
+     */
+    constructor(id, species, x, y, z, yaw, opts = {}) {
+      this.id = id;
+      this.species = species;
+      this.x = x;
+      this.y = y;
+      this.z = z;
+      this.yaw = yaw;
+      this.pitch = 0;
+      this.variant = opts.variant | 0;
+      this.home = opts.home || null;
+      this.vx = 0;
+      this.vy = 0;
+      this.vz = 0;
+      this.hp = species.hp;
+      this.state = "cruise";
+      this.stateT = 1 + Math.random() * 3;
+      this.moveYaw = yaw;
+      this.movePitch = 0;
+      this.phase = Math.random() * TAU5;
+      this.moving = false;
+      this.hurtT = 0;
+      this.callT = 10 + Math.random() * 22;
+      this.gone = false;
+      this.dryT = 0;
+      this.breaching = false;
+      this.breachT = 0;
+      this.breachY = y;
+      this.onGround = false;
+      this.wantVX = 0;
+      this.wantVY = 0;
+      this.wantVZ = 0;
+      this.floorY = Math.floor(y);
+      this.ceilY = Math.floor(y);
+      this.bandT = 0;
+    }
+    /**
+     * @param dt seconds (0 freezes the swimmer but keeps it valid)
+     * @param getBlock (wx, wy, wz) => blockId
+     */
+    update(dt, getBlock2) {
+      if (dt <= 0) return;
+      const sp = this.species;
+      this.hurtT = Math.max(0, this.hurtT - dt);
+      this.callT -= dt;
+      this.stateT -= dt;
+      this.bandT -= dt;
+      if (this.bandT <= 0) {
+        this.refreshBand(getBlock2);
+        this.bandT = 0.4;
+      }
+      const midY = Math.floor(this.y + sp.height * 0.5);
+      const dry = getBlock2(Math.floor(this.x), midY, Math.floor(this.z)) !== B.WATER;
+      if (dry && !this.breaching) {
+        this.dryT += dt;
+        if (this.dryT > DRY_LIMIT) {
+          this.gone = true;
+          return;
+        }
+        this.flop(dt, getBlock2);
+        return;
+      }
+      this.dryT = Math.max(0, this.dryT - dt * 2);
+      const leaping = this.state === "breach";
+      if (!leaping) {
+        this.steerHome();
+        this.think(dt);
+      }
+      let d = this.moveYaw - this.yaw;
+      while (d > Math.PI) d -= TAU5;
+      while (d < -Math.PI) d += TAU5;
+      this.yaw += clamp2(d, -5 * dt, 5 * dt);
+      const aim = clamp2(Math.atan2(this.aimFeetY() - this.y, 3), -0.75, 0.75);
+      this.movePitch += (aim - this.movePitch) * Math.min(1, 1.6 * dt);
+      this.pitch += (this.movePitch - this.pitch) * Math.min(1, 4 * dt);
+      if (leaping) {
+        this.vy -= BREACH_GRAVITY * dt;
+        const damp = 1 - Math.min(1, 4 * dt);
+        this.vx *= damp;
+        this.vz *= damp;
+        this.move(dt, getBlock2, "leap");
+        this.breachT -= dt;
+        if (this.breachT <= -3 || this.vy < 0 && this.y <= this.breachY) {
+          this.breaching = false;
+          this.state = "cruise";
+          this.stateT = 1 + Math.random() * 2;
+        }
+        this.moving = true;
+        this.phase += dt * 7;
+        return;
+      }
+      const cruising = this.state === "cruise" || this.state === "panic";
+      if (cruising && this.onGround) this.probe(getBlock2);
+      let speed = 0;
+      if (this.state === "cruise") speed = sp.speed;
+      else if (this.state === "panic") speed = sp.jets ? 3.4 : sp.speed * 1.9;
+      else if (this.state === "hover") speed = sp.speed * 0.3;
+      const cp = Math.cos(this.pitch);
+      this.wantVX = -Math.sin(this.yaw) * cp * speed;
+      this.wantVZ = -Math.cos(this.yaw) * cp * speed;
+      this.wantVY = Math.sin(this.pitch) * speed * 0.9;
+      const control = 3.4;
+      this.vx += (this.wantVX - this.vx) * Math.min(1, control * dt);
+      this.vy += (this.wantVY - this.vy) * Math.min(1, control * dt);
+      this.vz += (this.wantVZ - this.vz) * Math.min(1, control * dt);
+      this.move(dt, getBlock2, false);
+      const hs = Math.hypot(this.vx, this.vz) + Math.abs(this.vy);
+      this.moving = hs > 0.15;
+      this.phase += dt * (this.moving ? 2.2 + hs * 2.4 : 1.1);
+    }
+    // Stranded on the deck: flip about until the manager gives up on us.
+    flop(dt, getBlock2) {
+      this.moving = false;
+      this.wantVX = this.wantVY = this.wantVZ = 0;
+      this.phase += dt * 14;
+      this.vy -= 20 * dt;
+      if (this.onGround && Math.random() < dt * 4) this.vy = 2.4;
+      this.move(dt, getBlock2, "land");
+    }
+    // ---- state machine
+    think(dt) {
+      const sp = this.species;
+      if (this.state === "panic") {
+        if (this.stateT <= 0) {
+          this.state = "cruise";
+          this.stateT = 1 + Math.random() * 2;
+        }
+        return;
+      }
+      if (this.stateT > 0) return;
+      if (sp.breaches && this.canBreach()) return this.startBreach();
+      const r = Math.random();
+      this.moveYaw = this.pickWanderYaw();
+      this.movePitch = (Math.random() - 0.5) * 0.5;
+      if (sp.benthic) {
+        this.state = r < 0.34 ? "cruise" : r < 0.6 ? "hover" : "rest";
+        this.stateT = this.state === "rest" ? 2.5 + Math.random() * 5 : this.state === "hover" ? 1.5 + Math.random() * 2.5 : 2 + Math.random() * 3;
+      } else {
+        this.state = r < 0.62 ? "cruise" : "hover";
+        this.stateT = this.state === "hover" ? 1.5 + Math.random() * 2.5 : 2 + Math.random() * 3;
+      }
+    }
+    // A dolphin only leaps from just under the surface, where there is water to
+    // leap back into.
+    canBreach() {
+      const sp = this.species;
+      if (this.breaching || this.dryT > 0) return false;
+      if (this.ceilY - this.floorY + 1 < sp.minDepth) return false;
+      if (this.y + sp.height < this.ceilY - 0.6) return false;
+      return Math.random() < 0.3;
+    }
+    startBreach() {
+      this.state = "breach";
+      this.breaching = true;
+      this.breachT = 1.6;
+      this.breachY = this.y;
+      this.vy = BREACH_LIFT;
+      this.stateT = 2;
+    }
+    // Water column around us: the lowest and the highest water cell. Cheap and
+    // only used to aim for a depth, so a stale answer is harmless.
+    refreshBand(getBlock2) {
+      const x = Math.floor(this.x);
+      const z = Math.floor(this.z);
+      let low = Math.floor(this.y);
+      let high = low;
+      let guard = 0;
+      while (low > 1 && getBlock2(x, low - 1, z) === B.WATER && guard++ < MAX_SCAN) low--;
+      guard = 0;
+      while (high < SEA_LEVEL && getBlock2(x, high + 1, z) === B.WATER && guard++ < MAX_SCAN) high++;
+      this.floorY = low;
+      this.ceilY = high;
+    }
+    // Feet position that sits the body at the species' preferred depth.
+    aimFeetY() {
+      const sp = this.species;
+      const low = this.floorY;
+      const span = Math.max(0, this.ceilY + 1 - low - sp.height);
+      const bob = Math.sin(this.phase * 0.4) * 0.08;
+      return clamp2(low + clamp2(sp.depth, 0, 1) * span + bob, low, low + span);
+    }
+    // Heading for the next leg: a random point around us, but a shoal member
+    // keeps aiming inside the school (a dolphin never swims off its pod).
+    pickWanderYaw() {
+      const h = this.home;
+      if (!h || Math.random() < 0.3) return Math.random() * TAU5;
+      const a = Math.random() * TAU5;
+      const rr = Math.sqrt(Math.random()) * h.r * 0.7;
+      const dx = h.x + Math.cos(a) * rr - this.x;
+      const dz = h.z + Math.sin(a) * rr - this.z;
+      if (Math.hypot(dx, dz) < 0.5) return Math.random() * TAU5;
+      return this.yawTo(dx, dz);
+    }
+    // Hard leash: past the radius, stop dithering and swim back to the school.
+    steerHome() {
+      const h = this.home;
+      if (!h) return;
+      const dx = h.x - this.x;
+      const dy = h.y - this.y;
+      const dz = h.z - this.z;
+      if (Math.hypot(dx, dy, dz) <= h.r) return;
+      this.state = "cruise";
+      this.stateT = Math.max(this.stateT, 1);
+      this.moveYaw = this.yawTo(dx, dz);
+    }
+    // Yaw that points at a delta, matching the -sin/-cos convention of the move.
+    yawTo(dx, dz) {
+      const len = Math.hypot(dx, dz) || 1;
+      return Math.atan2(-dx / len, -dz / len);
+    }
+    // Look one step ahead; turn away from walls, the sea floor and the surface.
+    probe(getBlock2) {
+      const sp = this.species;
+      const reach = sp.width / 2 + 0.3;
+      const hx = Math.floor(this.x - Math.sin(this.yaw) * reach);
+      const hz = Math.floor(this.z - Math.cos(this.yaw) * reach);
+      const hy = Math.floor(this.y + sp.height * 0.5 + Math.sin(this.pitch) * 0.35);
+      if (!this.blocked(hx, hy, hz, getBlock2, false)) return;
+      this.newDir();
+      if (hy <= this.floorY) this.movePitch = 0.7;
+      else if (hy >= this.ceilY) this.movePitch = -0.7;
+      else this.movePitch = (Math.random() - 0.5) * 0.6;
+    }
+    newDir() {
+      this.moveYaw = this.pickWanderYaw();
+      this.stateT = Math.min(this.stateT, 0.8 + Math.random() * 1.6);
+      if (this.species.benthic && Math.random() < 0.5) {
+        this.state = "rest";
+        this.stateT = 1 + Math.random() * 3;
+      }
+    }
+    /**
+     * Take a hit from a player at (threatX, threatZ, threatY).
+     * @returns {'hit'|'died'}
+     */
+    hit(threatX, threatZ, threatY) {
+      this.hp -= 1;
+      this.hurtT = 0.35;
+      if (this.hp <= 0) return "died";
+      this.state = "panic";
+      this.stateT = 3 + Math.random() * 2;
+      const dx = this.x - threatX;
+      const dy = this.y - (threatY === void 0 ? this.y : threatY);
+      const dz = this.z - threatZ;
+      const flat = Math.hypot(dx, dz) || 1;
+      this.moveYaw = this.yawTo(dx, dz);
+      this.movePitch = clamp2(Math.atan2(dy, flat), -0.7, 0.7);
+      return "hit";
+    }
+    inWater(getBlock2) {
+      return getBlock2(
+        Math.floor(this.x),
+        Math.floor(this.y + this.species.height * 0.5),
+        Math.floor(this.z)
+      ) === B.WATER;
+    }
+    /**
+     * Would a cell stop us? Anything that is not water does, air included — a
+     * fish cannot leave the sea — unless it is mid-breach or on dry land.
+     */
+    blocked(x, y, z, getBlock2, air = "water") {
+      const id = getBlock2(Math.floor(x), Math.floor(y), Math.floor(z));
+      if (swimmable(id)) return false;
+      if (air === "land") return !!BLOCKS[id] && BLOCKS[id].solid;
+      if (air === "leap" && Math.floor(y) > this.ceilY) return !!BLOCKS[id] && BLOCKS[id].solid;
+      return true;
+    }
+    hitsAt(x, y, z, getBlock2, air = "water") {
+      return bodyBlocked(
+        x,
+        y,
+        z,
+        this.species,
+        (bx, by, bz) => this.blocked(bx, by, bz, getBlock2, air)
+      );
+    }
+    hits(getBlock2, air = "water") {
+      return this.hitsAt(this.x, this.y, this.z, getBlock2, air);
+    }
+    // Embedded (the player walled us in): step towards clear water, one block at
+    // a time, rather than freezing inside the block forever.
+    unstick(getBlock2) {
+      for (const [dx, dy, dz] of UNSTICK) {
+        const nx = this.x + dx;
+        const ny = this.y + dy;
+        const nz = this.z + dz;
+        if (!this.hitsAt(nx, ny, nz, getBlock2)) {
+          this.x = nx;
+          this.y = ny;
+          this.z = nz;
+          this.vy = 0;
+          return true;
+        }
+      }
+      return false;
+    }
+    /**
+     * Axis-separated swept movement, same scheme as the player and the animals.
+     * @param air which air a body may occupy: 'water' (never), 'leap' (only
+     *        above the surface) or 'land' (a stranded swimmer flopping about).
+     */
+    move(dt, getBlock2, air = "water") {
+      const sp = this.species;
+      const hw = sp.width / 2;
+      const h = sp.height;
+      const EPS = 1e-3;
+      let guard = 0;
+      while (this.hits(getBlock2, air) && guard++ < 4) {
+        if (!this.unstick(getBlock2)) break;
+      }
+      this.x += this.vx * dt;
+      if (this.hits(getBlock2, air)) {
+        if (this.vx > 0) this.x = Math.floor(this.x + hw) - hw - EPS;
+        else if (this.vx < 0) this.x = Math.floor(this.x - hw) + 1 + hw + EPS;
+        this.vx = 0;
+      }
+      this.z += this.vz * dt;
+      if (this.hits(getBlock2, air)) {
+        if (this.vz > 0) this.z = Math.floor(this.z + hw) - hw - EPS;
+        else if (this.vz < 0) this.z = Math.floor(this.z - hw) + 1 + hw + EPS;
+        this.vz = 0;
+      }
+      this.y += this.vy * dt;
+      this.onGround = false;
+      if (this.hits(getBlock2, air)) {
+        if (this.vy < 0) {
+          this.y = Math.floor(this.y) + 1 + EPS;
+          this.onGround = true;
+        } else if (this.vy > 0) {
+          this.y = Math.floor(this.y + h) - h - EPS;
+        }
+        this.vy = 0;
+      }
+      if (this.y < -30) {
+        this.y = SEA_LEVEL - 2;
+        this.vy = 0;
+      }
+    }
+  };
+
+  // src/birds.js
+  var TAU6 = Math.PI * 2;
+  var BIRD_SPECIES = {
+    sparrow: { key: "sparrow", name: "Sparrow", aquatic: false, flying: true, weight: 5, hp: 1, width: 0.5, height: 0.4, speed: 7.5, callRate: 1.6, alt: 16, altSpread: 8, radius: 9, flock: 5, flap: 15 },
+    gull: { key: "gull", name: "Seagull", aquatic: false, flying: true, weight: 3, hp: 1, width: 0.7, height: 0.5, speed: 9, callRate: 1.1, alt: 20, altSpread: 10, radius: 13, flock: 4, flap: 9, coastal: true },
+    raven: { key: "raven", name: "Raven", aquatic: false, flying: true, weight: 2, hp: 2, width: 0.8, height: 0.5, speed: 10.5, callRate: 0.8, alt: 26, altSpread: 12, radius: 11, flock: 3, flap: 11 }
+  };
+  var DRAGON = {
+    key: "dragon",
+    name: "Dragon",
+    aquatic: false,
+    flying: true,
+    dragon: true,
+    weight: 0,
+    hp: 24,
+    width: 6.4,
+    height: 3.6,
+    speed: 15,
+    callRate: 0.35,
+    alt: 96,
+    altSpread: 16,
+    radius: 52,
+    flock: 1,
+    flap: 3.2,
+    wander: 10,
+    // blocks it weaves off its circle
+    wanderRate: 0.4,
+    // how fast that weave evolves
+    jink: [1.1, 4],
+    // seconds between jinks: a hard change of plan
+    breath: 4.6
+    // how far in front of the snout the fire comes out
+  };
+  var SPECIES_AIR = { ...BIRD_SPECIES, [DRAGON.key]: DRAGON };
+  var BIRD_LIST = Object.values(BIRD_SPECIES);
+  var BIRD_TOTAL = BIRD_LIST.reduce((s, d) => s + d.weight, 0);
+  var BIRD_PALETTES = {
+    sparrow: [
+      { body: 9071178, wing: 7164470, head: 6047280, beak: 14725194, eye: 1709842, accent: 14207924 },
+      { body: 10123858, wing: 8150072, head: 6967864, beak: 15252306, eye: 1709842, accent: 15129798 }
+    ],
+    gull: [
+      { body: 15921902, wing: 14212320, head: 16448246, beak: 15246652, eye: 1709842, accent: 3815994 }
+    ],
+    raven: [
+      { body: 2368556, wing: 1447452, head: 1842212, beak: 3026488, eye: 855312, accent: 3816006 }
+    ],
+    // wing membranes stay lighter than the body: at a distance the whole animal
+    // reads as one silhouette otherwise
+    dragon: [
+      { body: 8206383, wing: 6498591, belly: 13869162, horn: 15129798, eye: 16761402, accent: 10241594 },
+      { body: 3824192, wing: 2835760, belly: 11977318, horn: 14472892, eye: 10217578, accent: 4680524 },
+      { body: 3489898, wing: 2568270, belly: 10335456, horn: 14344168, eye: 7002367, accent: 4478858 }
+    ]
+  };
+  function pickBird(r) {
+    let t = clamp2(r, 0, 0.999999) * BIRD_TOTAL;
+    for (const d of BIRD_LIST) {
+      t -= d.weight;
+      if (t < 0) return d;
+    }
+    return BIRD_LIST[0];
+  }
+  var FLOCK_SLOTS = 2;
+  var FLOCK_CHANCE = 0.4;
+  var FLOCK_SPREAD = 2.6;
+  function chunkBirdFlocks(seed, gen2, cx, cz) {
+    const out = [];
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    for (let slot = 0; slot < FLOCK_SLOTS; slot++) {
+      const r1 = hash2(cx * 5 + slot * 3, cz * 5 - slot * 11, seed ^ 1520546499);
+      if (r1 > FLOCK_CHANCE) continue;
+      const r2 = hash2(cx - slot * 7, cz + slot * 13, seed ^ 1806877652);
+      const r3 = hash2(cx + slot * 17, cz - slot * 19, seed ^ 2093208805);
+      const fx = ox + Math.floor(r2 * CHUNK_X);
+      const fz = oz + Math.floor(r3 * CHUNK_Z);
+      const ground = gen2.surfaceHeight(fx, fz);
+      const overWater = ground < SEA_LEVEL;
+      const species = overWater ? BIRD_SPECIES.gull : pickBird(hash2(fx + 3, fz - 5, seed ^ 2379539958));
+      const home = {
+        x: fx + 0.5,
+        z: fz + 0.5,
+        y: Math.max(ground, SEA_LEVEL) + 6 + species.alt + (hash2(fx, fz, seed ^ 2665870855) - 0.5) * species.altSpread,
+        r: species.radius * (0.7 + hash2(fx + 1, fz + 1, seed ^ 2936407832) * 0.8)
+      };
+      const n = Math.max(1, Math.round(species.flock * (0.6 + hash2(fx - 2, fz + 4, seed ^ 3222738985) * 0.8)));
+      for (let member = 0; member < n; member++) {
+        const a = hash2(member, slot, seed ^ 3509070138) * TAU6;
+        const rr = hash2(member + 9, slot - 3, seed ^ 3795401291) * FLOCK_SPREAD * n;
+        out.push({
+          slot,
+          member,
+          species,
+          x: home.x + Math.cos(a) * rr,
+          y: home.y + (hash2(member, member + 4, seed ^ 4081732444) - 0.5) * 3,
+          z: home.z + Math.sin(a) * rr,
+          yaw: a + Math.PI / 2,
+          home,
+          variant: Math.floor(hash2(member, slot + 5, seed ^ 73096301) * 4),
+          phase: hash2(member + 2, slot, seed ^ 359427454) * TAU6
+        });
+      }
+    }
+    return out;
+  }
+  var DRAGON_CELL_CHUNKS = 26;
+  var DRAGON_CHANCE = 0.3;
+  var dragonCache = /* @__PURE__ */ new Map();
+  function dragonAtCell(seed, gen2, dcx, dcz) {
+    const key = (seed | 0) + ":" + dcx + "," + dcz;
+    const hit = dragonCache.get(key);
+    if (hit !== void 0) return hit;
+    const d = buildDragon(seed | 0, gen2, dcx, dcz);
+    if (dragonCache.size > 256) dragonCache.clear();
+    dragonCache.set(key, d);
+    return d;
+  }
+  function dragonAt(seed, gen2, x, z) {
+    const cell = DRAGON_CELL_CHUNKS * CHUNK_X;
+    return dragonAtCell(seed, gen2, Math.floor(x / cell), Math.floor(z / cell));
+  }
+  function nearestDragon(seed, gen2, x, z, maxDist = 4096) {
+    const cell = DRAGON_CELL_CHUNKS * CHUNK_X;
+    const dcx = Math.floor(x / cell);
+    const dcz = Math.floor(z / cell);
+    const span = Math.max(1, Math.ceil(maxDist / cell));
+    let best = null;
+    let bestD = Infinity;
+    for (let ring = 0; ring <= span; ring++) {
+      for (let dz = -ring; dz <= ring; dz++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+          const d = dragonAtCell(seed, gen2, dcx + dx, dcz + dz);
+          if (!d) continue;
+          const dist = Math.hypot(d.x - x, d.z - z);
+          if (dist < bestD) {
+            bestD = dist;
+            best = d;
+          }
+        }
+      }
+    }
+    return best && bestD <= maxDist ? { dragon: best, dist: bestD } : null;
+  }
+  function buildDragon(seed, gen2, dcx, dcz) {
+    if (hash2(dcx * 23 + 7, dcz * 29 - 5, seed ^ 710708767) > DRAGON_CHANCE) return null;
+    const cell = DRAGON_CELL_CHUNKS * CHUNK_X;
+    const jx = Math.round((hash2(dcx + 3, dcz - 9, seed ^ 997039904) * 2 - 1) * 40);
+    const jz = Math.round((hash2(dcx - 5, dcz + 11, seed ^ 1283366961) * 2 - 1) * 40);
+    const x = dcx * cell + (cell >> 1) + jx;
+    const z = dcz * cell + (cell >> 1) + jz;
+    let peak = -1e9;
+    for (let dz = -60; dz <= 60; dz += 10) {
+      for (let dx = -60; dx <= 60; dx += 10) {
+        const h = gen2.naturalHeight(x + dx, z + dz);
+        if (h > peak) peak = h;
+      }
+    }
+    const dseed = hash2(x, z, seed ^ 1569698114) * 2147483646 | 0;
+    return {
+      id: dcx + "," + dcz,
+      x,
+      z,
+      y: Math.min(118, peak + 34 + hash2(x, z, seed ^ 1854980691) * 12),
+      r: DRAGON.radius * (0.8 + hash2(x + 1, z - 1, seed ^ 2141311844) * 0.5),
+      seed: dseed,
+      variant: Math.floor(hash2(x, z, seed ^ 2159207541) * 3),
+      name: dragonName(dseed)
+    };
+  }
+  var DRAGON_A = ["Cinder", "Ember", "Frost", "Gloom", "Thunder", "Ash", "Night", "Storm"];
+  var DRAGON_B = ["wing", "maw", "spire", "coil", "shade", "breath", "talon"];
+  function dragonName(dseed) {
+    const a = DRAGON_A[Math.floor(hash2(dseed, 111, 49601) * DRAGON_A.length)];
+    const b = DRAGON_B[Math.floor(hash2(dseed, 113, 53970) * DRAGON_B.length)];
+    return a + " " + b.charAt(0).toUpperCase() + b.slice(1);
+  }
+  var Flyer = class {
+    constructor(id, species, x, y, z, opts = {}) {
+      this.id = id;
+      this.species = species;
+      this.x = x;
+      this.y = y;
+      this.z = z;
+      this.yaw = opts.yaw || 0;
+      this.pitch = 0;
+      this.bank = 0;
+      this.home = opts.home || { x, y, z, r: species.radius };
+      this.variant = opts.variant || 0;
+      this.hp = species.hp;
+      this.phase = opts.phase || 0;
+      this.angle = Math.atan2(z - this.home.z, x - this.home.x);
+      this.dirn = hash2(x | 0, z | 0, 20965) < 0.5 ? 1 : -1;
+      this.state = "circle";
+      this.stateT = 2 + Math.random() * 6;
+      this.alt = this.home.y;
+      this.radius = this.home.r;
+      this.orbitR = this.home.r;
+      this.x = this.home.x + Math.cos(this.angle) * this.home.r;
+      this.z = this.home.z + Math.sin(this.angle) * this.home.r;
+      this.speed = species.speed * (0.85 + Math.random() * 0.3);
+      this.hurtT = 0;
+      this.callT = 3 + Math.random() * 12;
+      this.flap = 0;
+      this.moving = true;
+      this.gone = false;
+      this.roarT = 0;
+      this.driftT = Math.random() * 100;
+      this.driftK = 0;
+      this.throttle = 1;
+      this.throttleNow = 1;
+      this.jinkT = 0.6 + Math.random() * 2;
+      this.jaw = (Math.random() - 0.5) * 2.4;
+      this.lift = (Math.random() - 0.5) * 2.4;
+    }
+    /**
+     * The weave a dragon adds to its orbit: two incommensurate sines per axis,
+     * so the path never repeats and never looks like a circle with a wobble on.
+     * Amplitude is bounded so the drift can never outrun the flight model.
+     */
+    drift(dt) {
+      const sp = this.species;
+      this.driftT += dt * sp.wanderRate;
+      const t = this.driftT;
+      const a = sp.wander * this.driftK;
+      const ox = (Math.sin(t * 1.7 + this.jaw) + 0.55 * Math.sin(t * 3.9 + 1.1)) * a * 0.62;
+      const oz = (Math.cos(t * 2.3 + this.lift) + 0.55 * Math.cos(t * 4.7 + 0.4)) * a * 0.62;
+      const oy = Math.sin(t * 3.1 + this.jaw * 0.5) * a * 0.5;
+      return { x: ox, y: oy, z: oz };
+    }
+    /**
+     * @param dt seconds (0 freezes the flyer but keeps it valid)
+     * @param getBlock (wx, wy, wz) => blockId
+     */
+    update(dt, getBlock2) {
+      if (dt <= 0) return;
+      const sp = this.species;
+      this.hurtT = Math.max(0, this.hurtT - dt);
+      this.callT -= dt;
+      this.stateT -= dt;
+      if (sp.dragon) this.roarT = Math.max(0, this.roarT - dt);
+      if (this.state === "startle") {
+        if (this.stateT <= 0) {
+          this.state = "circle";
+          this.stateT = 3 + Math.random() * 6;
+        }
+      } else if (this.state === "dive") {
+        if (this.stateT <= 0) {
+          this.state = "circle";
+          this.stateT = 2 + Math.random() * 5;
+        }
+      } else if (this.stateT <= 0) {
+        const r = Math.random();
+        if (r < 0.25) {
+          this.state = "dive";
+          this.stateT = 1.5 + Math.random() * 2;
+        } else if (r < 0.4) {
+          this.dirn = -this.dirn;
+          this.stateT = 2 + Math.random() * 4;
+        } else {
+          this.state = "circle";
+          this.stateT = 3 + Math.random() * 7;
+        }
+      }
+      if (sp.dragon) {
+        this.driftK = Math.min(1, this.driftK + dt * 0.34);
+        this.jinkT -= dt;
+        if (this.jinkT <= 0) {
+          const [lo, hi] = sp.jink;
+          this.jinkT = lo + Math.random() * (hi - lo);
+          this.throttle = 0.6 + Math.random() * 0.7;
+          if (Math.random() < 0.35) this.dirn = -this.dirn;
+          this.jaw += (Math.random() - 0.5) * 1.8;
+          this.lift += (Math.random() - 0.5) * 1.8;
+          if (this.state === "circle" && Math.random() < 0.45) {
+            this.state = "dive";
+            this.stateT = 1 + Math.random() * 2.5;
+          }
+        }
+      }
+      const diving = this.state === "dive";
+      const startled = this.state === "startle";
+      if (sp.dragon) this.throttleNow += (this.throttle - this.throttleNow) * Math.min(1, 2.5 * dt);
+      const throttle = sp.dragon ? this.throttleNow : 1;
+      const speed = this.speed * (diving ? sp.dragon ? 1.6 : 2.1 : startled ? 2.6 : 1) * throttle;
+      const wantR = this.radius * (diving ? 0.55 : startled ? 1.5 : 1);
+      this.orbitR += (wantR - this.orbitR) * Math.min(1, (diving || startled ? 1.5 : 1) * dt);
+      const radius = Math.max(2, this.orbitR);
+      this.angle += speed / radius * dt * this.dirn;
+      let tx = this.home.x + Math.cos(this.angle) * radius;
+      let tz = this.home.z + Math.sin(this.angle) * radius;
+      const bob = Math.sin(this.phase + this.flap * 0.12) * (sp.dragon ? 1.6 : 0.7);
+      let targetY = startled ? this.alt + 18 : diving ? this.alt - (sp.dragon ? 30 : 12) : this.alt;
+      if (sp.dragon) {
+        const d = this.drift(dt);
+        tx += d.x;
+        tz += d.z;
+        targetY += d.y;
+      }
+      const px = this.x;
+      const pz = this.z;
+      this.x = tx;
+      this.z = tz;
+      this.y += (targetY + bob - this.y) * Math.min(1, (startled ? 2.4 : 1.4) * dt);
+      const floor = this.groundBelow(getBlock2) + (sp.dragon ? 6 : 3);
+      if (this.y < floor) this.y = floor;
+      if (this.y > 126) this.y = 126;
+      const dx = this.x - px;
+      const dz = this.z - pz;
+      if (dx !== 0 || dz !== 0) {
+        const want = Math.atan2(-dx, -dz);
+        let d = want - this.yaw;
+        while (d > Math.PI) d -= TAU6;
+        while (d < -Math.PI) d += TAU6;
+        const turn = sp.dragon ? 14 : 8;
+        const roll = sp.dragon ? 1.15 : 0.7;
+        this.bank += (clamp2(d * 6, -roll, roll) - this.bank) * Math.min(1, (sp.dragon ? 6 : 4) * dt);
+        this.yaw += clamp2(d, -turn * dt, turn * dt);
+      }
+      this.pitch += (clamp2((targetY - this.y) * 0.25, -0.6, 0.6) - this.pitch) * Math.min(1, 3 * dt);
+      this.flap += dt * sp.flap * (diving || startled ? 1.5 : 1);
+    }
+    /** First solid block under the flyer (bounded: flyers stay in the sky). */
+    groundBelow(getBlock2) {
+      if (!getBlock2) return this.home.y - 20;
+      const x = Math.floor(this.x);
+      const z = Math.floor(this.z);
+      let y = Math.floor(this.y);
+      for (let k = 0; k < 24 && y > 0; k++, y--) {
+        const id = getBlock2(x, y, z);
+        if (id !== B.AIR && id !== B.WATER) return y + 1;
+      }
+      return 1;
+    }
+    /**
+     * Take a hit from a player at (threatX, threatZ).
+     * @returns {'hit'|'died'}
+     */
+    hit(threatX, threatZ) {
+      this.hp -= 1;
+      this.hurtT = 0.3;
+      if (this.hp <= 0) {
+        this.gone = true;
+        return "died";
+      }
+      this.state = "startle";
+      this.stateT = 3 + Math.random() * 2;
+      const dx = this.x - threatX;
+      const dz = this.z - threatZ;
+      const len = Math.hypot(dx, dz) || 1;
+      this.home = {
+        x: this.x + dx / len * 30,
+        y: this.y + 8,
+        z: this.z + dz / len * 30,
+        r: this.species.radius
+      };
+      if (this.species.dragon) {
+        this.roarT = 1.2;
+        this.throttle = 1.6;
+      }
+      return "hit";
+    }
+    // A ray vs the flyer's box is the manager's job (raycastCreature); flyers
+    // only need to answer "are you still around".
+    get alive() {
+      return !this.gone;
+    }
+  };
+  function flyerFits(x, y, z, species, getBlock2) {
+    if (!getBlock2) return true;
+    for (let k = 0; k < 3; k++) {
+      const id = getBlock2(Math.floor(x), Math.floor(y) + k, Math.floor(z));
+      if (id !== B.AIR && id !== B.WATER) return false;
+    }
+    return true;
+  }
+
   // src/creatures.js
-  var TAU2 = Math.PI * 2;
-  var SPECIES = {
+  var TAU7 = Math.PI * 2;
+  var LAND_SPECIES = {
     sheep: { key: "sheep", name: "Sheep", weight: 4, hp: 3, width: 0.75, height: 1.3, speed: 1.5, callRate: 0.85 },
     cow: { key: "cow", name: "Cow", weight: 3, hp: 4, width: 0.9, height: 1.45, speed: 1.35, callRate: 0.6 },
     pig: { key: "pig", name: "Pig", weight: 3, hp: 3, width: 0.7, height: 1, speed: 1.7, callRate: 1.15 },
     chicken: { key: "chicken", name: "Chicken", weight: 2, hp: 2, width: 0.45, height: 0.85, speed: 1.9, callRate: 1.5, softFall: true },
-    villager: { key: "villager", name: "Villager", weight: 0, hp: 6, width: 0.6, height: 1.8, speed: 1.05, callRate: 0.8, humanoid: true }
+    villager: { key: "villager", name: "Villager", weight: 0, hp: 6, width: 0.6, height: 1.8, speed: 1.05, callRate: 0.8, humanoid: true },
+    citizen: { key: "citizen", name: "Citizen", weight: 0, hp: 6, width: 0.6, height: 1.8, speed: 1.2, callRate: 0.7, humanoid: true }
   };
-  var SPECIES_LIST = Object.values(SPECIES);
-  var PALETTES = {
+  var SPECIES = { ...LAND_SPECIES, ...SEA_SPECIES, ...SPECIES_AIR };
+  var LAND_SPECIES_LIST = Object.values(LAND_SPECIES);
+  var LAND_PALETTES = {
     sheep: { body: 15329249, head: 14209218, leg: 12169892, accent: 3025446 },
     cow: { body: 15263199, patch: 2761759, head: 2761759, muzzle: 13352878, leg: 2761759, udder: 15055027, eye: 15262416, horn: 14275264 },
     pig: { body: 15245982, head: 15245982, snout: 14257545, leg: 14523030, accent: 3025446 },
     chicken: { body: 15790057, wing: 14473938, head: 15790057, beak: 15246652, comb: 14175036, leg: 14197052, accent: 3025446 },
-    villager: { body: 8018492, robe: 6900015, skin: 14131830, hair: 4863011, leg: 3945808, accent: 3025446, eye: 15921126 }
+    villager: { body: 8018492, robe: 6900015, skin: 14131830, hair: 4863011, leg: 3945808, accent: 3025446, eye: 15921126 },
+    // City folk: a handful of outfits, picked per citizen from its spawn index.
+    citizen: [
+      { body: 3489884, robe: 2765640, skin: 14725514, hair: 3024416, leg: 2304058, accent: 1909296, eye: 15921126 },
+      { body: 9191242, robe: 15789282, skin: 13208931, hair: 5913122, leg: 4864560, accent: 3025446, eye: 15921126 },
+      { body: 3107666, robe: 15262936, skin: 9263675, hair: 1906450, leg: 3358778, accent: 2240554, eye: 15921126 },
+      { body: 14209732, robe: 12077135, skin: 15780260, hair: 13214282, leg: 6971991, accent: 9058864, eye: 15921126 },
+      { body: 4868690, robe: 2894900, skin: 7161392, hair: 1512208, leg: 2500140, accent: 1710624, eye: 15921126 },
+      { body: 12875310, robe: 15920608, skin: 14264702, hair: 7031338, leg: 4997688, accent: 9067040, eye: 15921126 }
+    ]
   };
+  var PALETTES = { ...LAND_PALETTES, ...SEA_PALETTES, ...BIRD_PALETTES };
+  function paletteFor(key, variant = 0) {
+    const pal = PALETTES[key];
+    return Array.isArray(pal) ? pal[variant % pal.length] : pal;
+  }
   function hexToRgb(hex) {
     return [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
   }
-  function speciesParticleColor(speciesKey) {
-    return hexToRgb(PALETTES[speciesKey].body);
+  function speciesParticleColor(speciesKey, variant = 0) {
+    return hexToRgb(paletteFor(speciesKey, variant).body);
   }
   function pickSpecies(r) {
-    const total = SPECIES_LIST.reduce((s, d) => s + d.weight, 0);
+    const total = LAND_SPECIES_LIST.reduce((s, d) => s + d.weight, 0);
     let t = clamp2(r, 0, 0.999999) * total;
-    for (const d of SPECIES_LIST) {
+    for (const d of LAND_SPECIES_LIST) {
       t -= d.weight;
       if (t < 0) return d;
     }
-    return SPECIES_LIST[SPECIES_LIST.length - 1];
+    return LAND_SPECIES_LIST[LAND_SPECIES_LIST.length - 1];
   }
   var SLOTS_PER_CHUNK = 6;
   var SLOT_CHANCE = 0.62;
@@ -20712,6 +23527,11 @@
     const out = [];
     const ox = cx * CHUNK_X;
     const oz = cz * CHUNK_Z;
+    const cities = citiesNearChunk(seed, gen2, cx, cz, 1);
+    const onStreet = cities.length ? (x, z) => cities.some((c) => {
+      const b = cityBlockedColumns(c);
+      return Math.abs(x - c.x) <= c.r && Math.abs(z - c.z) <= c.r && b.has(x + "," + z);
+    }) : null;
     for (let slot = 0; slot < SLOTS_PER_CHUNK; slot++) {
       const r1 = hash2(cx * 4 + slot, cz * 4 - slot * 13, seed ^ 1374496523);
       if (r1 > SLOT_CHANCE) continue;
@@ -20720,16 +23540,17 @@
       const wx = ox + Math.floor(r2 * CHUNK_X);
       const wz = oz + Math.floor(r3 * CHUNK_Z);
       const h = gen2.surfaceHeight(wx, wz);
-      if (h <= SEA_LEVEL + 1 || h >= 40) continue;
+      if (h <= SEA_LEVEL + 1 || h >= TREE_LINE) continue;
       if (gen2.biomeAt(wx, wz) < -0.55) continue;
       if (hash2(wx, wz, seed) <= 0.012) continue;
+      if (onStreet && onStreet(wx, wz)) continue;
       out.push({
         slot,
         x: wx + 0.5,
         y: h + 1,
         z: wz + 0.5,
         species: pickSpecies(hash2(wx + 7, wz - 3, seed ^ 3203338804)),
-        yaw: hash2(wx - 11, wz + 5, seed ^ 908885) * TAU2
+        yaw: hash2(wx - 11, wz + 5, seed ^ 908885) * TAU7
       });
     }
     return out;
@@ -20739,7 +23560,7 @@
      * @param home optional { x, z, r } leash: the creature heads back towards
      *        it when it strays further than r blocks (villagers stay home).
      */
-    constructor(id, species, x, y, z, yaw, home = null) {
+    constructor(id, species, x, y, z, yaw, home = null, variant = 0) {
       this.id = id;
       this.species = species;
       this.x = x;
@@ -20747,6 +23568,7 @@
       this.z = z;
       this.yaw = yaw;
       this.home = home;
+      this.variant = variant;
       this.vx = 0;
       this.vy = 0;
       this.vz = 0;
@@ -20755,7 +23577,7 @@
       this.state = "idle";
       this.stateT = 1 + Math.random() * 3;
       this.moveYaw = yaw;
-      this.phase = Math.random() * TAU2;
+      this.phase = Math.random() * TAU7;
       this.moving = false;
       this.hurtT = 0;
       this.callT = 6 + Math.random() * 18;
@@ -20805,8 +23627,8 @@
         speed = sp.speed * (this.state === "panic" ? 1.9 : 1);
         if (this.onGround) this.probe(solidAt, getBlock2);
         let d = this.moveYaw - this.yaw;
-        while (d > Math.PI) d -= TAU2;
-        while (d < -Math.PI) d += TAU2;
+        while (d > Math.PI) d -= TAU7;
+        while (d < -Math.PI) d += TAU7;
         this.yaw += clamp2(d, -6 * dt, 6 * dt);
       }
       const dirX = -Math.sin(this.yaw);
@@ -20838,13 +23660,13 @@
     // Heading for the next wander: a random point around us, but a creature with
     // a home keeps aiming inside its leash (villagers never leave the village).
     pickWanderYaw() {
-      if (!this.home || Math.random() < 0.35) return Math.random() * TAU2;
-      const a = Math.random() * TAU2;
+      if (!this.home || Math.random() < 0.35) return Math.random() * TAU7;
+      const a = Math.random() * TAU7;
       const rr = Math.sqrt(Math.random()) * this.home.r * 0.75;
       const dx = this.home.x + Math.cos(a) * rr - this.x;
       const dz = this.home.z + Math.sin(a) * rr - this.z;
       const len = Math.hypot(dx, dz);
-      if (len < 1) return Math.random() * TAU2;
+      if (len < 1) return Math.random() * TAU7;
       return this.yawTo(dx, dz);
     }
     // Hard leash: past the radius, stop dithering and walk back home.
@@ -20974,15 +23796,37 @@
   var MAX_VILLAGERS = 16;
   var VILLAGER_DESPAWN_DISTANCE = 96;
   var VILLAGER_HERD_DISTANCE = VILLAGER_DESPAWN_DISTANCE + 24;
+  var SEA_SPAWN_RADIUS_CHUNKS = 2;
+  var MAX_SEA_CREATURES = 24;
+  var SEA_DESPAWN_DISTANCE = 56;
+  var CITY_SPAWN_CELLS = 2;
+  var MAX_CITIZENS = 40;
+  var CITIZEN_DESPAWN_DISTANCE = 120;
+  var CITIZEN_HERD_DISTANCE = CITIZEN_DESPAWN_DISTANCE + 32;
+  var BIRD_SPAWN_RADIUS_CHUNKS = 4;
+  var MAX_BIRDS = 18;
+  var BIRD_DESPAWN_DISTANCE = 104;
+  var DRAGON_SPAWN_CELLS = 1;
+  var MAX_DRAGONS = 2;
+  var DRAGON_DESPAWN_DISTANCE = 460;
+  var DRAGON_SPAWN_RANGE = DRAGON_DESPAWN_DISTANCE - 96;
   var CreatureManager = class {
     constructor(seed, gen2) {
       this.seed = seed | 0;
       this.gen = gen2;
       this.creatures = /* @__PURE__ */ new Map();
       this.calls = [];
+      this.stranded = [];
       this.seen = /* @__PURE__ */ new Set();
+      this.seenSea = /* @__PURE__ */ new Set();
+      this.seenBirds = /* @__PURE__ */ new Set();
+      this.citiesSeen = /* @__PURE__ */ new Set();
+      this.citizenCount = 0;
+      this.birdCount = 0;
+      this.dragonCount = 0;
       this.villagesSeen = /* @__PURE__ */ new Set();
       this.villagerCount = 0;
+      this.seaCount = 0;
     }
     /**
      * @param px,playerXZ player position
@@ -20995,8 +23839,16 @@
       const pcz = Math.floor(pz / CHUNK_Z);
       let animals = 0;
       let villagers = 0;
+      let sea = 0;
+      let birds = 0;
+      let dragons = 0;
+      let citizens = 0;
       for (const c of this.creatures.values()) {
-        if (c.species.humanoid) villagers++;
+        if (c.species.key === "citizen") citizens++;
+        else if (c.species.dragon) dragons++;
+        else if (c.species.flying) birds++;
+        else if (c.species.humanoid) villagers++;
+        else if (c.species.aquatic) sea++;
         else animals++;
       }
       if (animals < MAX_CREATURES) {
@@ -21025,32 +23877,60 @@
         if (Math.max(Math.abs(+p[0] - pcx), Math.abs(+p[1] - pcz)) > limit) this.seen.delete(key);
       }
       this.spawnVillagers(px, pz, getBlock2, chunkHasData, villagers);
+      this.spawnSeaLife(px, pz, getBlock2, chunkHasData, sea);
+      this.spawnCitizens(px, pz, getBlock2, chunkHasData, citizens);
+      this.spawnBirds(px, pz, getBlock2, chunkHasData, birds);
+      this.spawnDragons(px, pz, chunkHasData);
       this.calls.length = 0;
+      this.stranded.length = 0;
       let alive = 0;
+      let seaAlive = 0;
+      let birdAlive = 0;
+      let dragonAlive = 0;
+      let citizenAlive = 0;
       for (const [id, c] of this.creatures) {
         const dist = Math.hypot(c.x - px, c.z - pz);
-        if (dist > (c.species.humanoid ? VILLAGER_DESPAWN_DISTANCE : DESPAWN_DISTANCE)) {
+        if (dist > despawnDistance(c)) {
           this.creatures.delete(id);
           continue;
         }
-        if (c.species.humanoid) alive++;
+        if (c.species.key === "citizen") citizenAlive++;
+        else if (c.species.humanoid) alive++;
         c.update(dt, getBlock2);
+        if (c.gone) {
+          if (c.species.flying) {
+            this.creatures.delete(id);
+          } else {
+            this.creatures.delete(id);
+            this.stranded.push(c);
+          }
+          continue;
+        }
+        if (c.species.aquatic) seaAlive++;
+        else if (c.species.dragon) dragonAlive++;
+        else if (c.species.flying) birdAlive++;
         if (c.callT <= 0) {
           c.callT = 8 + Math.random() * 16;
-          if (dist < CALL_DISTANCE) this.calls.push(c);
+          const reach = c.species.dragon ? CALL_DISTANCE * 8 : CALL_DISTANCE;
+          if (dist < reach) this.calls.push(c);
         }
       }
       this.villagerCount = alive;
+      this.seaCount = seaAlive;
+      this.birdCount = birdAlive;
+      this.dragonCount = dragonAlive;
+      this.citizenCount = citizenAlive;
     }
     // Villagers come from villages, not from the wild spawn slots: scan the
     // village cells around the player and empty the ones we have not met yet.
     spawnVillagers(px, pz, getBlock2, chunkHasData, known) {
       let villagers = known || 0;
+      const cell = VILLAGE_CELL_CHUNKS * CHUNK_X;
+      this.pruneSettlements(this.villagesSeen, px, pz, cell, VILLAGER_HERD_DISTANCE);
       if (villagers >= MAX_VILLAGERS) {
         this.villagerCount = villagers;
         return;
       }
-      const cell = VILLAGE_CELL_CHUNKS * CHUNK_X;
       const vpcx = Math.floor(px / cell);
       const vpcz = Math.floor(pz / cell);
       for (let dz = -VILLAGE_SPAWN_CELLS; dz <= VILLAGE_SPAWN_CELLS; dz++) {
@@ -21058,10 +23938,8 @@
           const v = villageAtCell(this.seed, this.gen, vpcx + dx, vpcz + dz);
           if (!v || this.villagesSeen.has(v.id)) continue;
           if (Math.hypot(v.x - px, v.z - pz) > VILLAGER_HERD_DISTANCE) continue;
-          const vcx = Math.floor(v.x / CHUNK_X);
-          const vcz = Math.floor(v.z / CHUNK_Z);
-          if (chunkHasData && !chunkHasData(vcx, vcz)) continue;
-          this.villagesSeen.add(v.id);
+          if (!this.areaReady(v.x, v.z, v.r + 4, chunkHasData)) continue;
+          const before = villagers;
           const spots = villagerSpawns(this.gen, v);
           for (let i = 0; i < spots.length; i++) {
             if (villagers >= MAX_VILLAGERS) break;
@@ -21069,20 +23947,203 @@
             if (!this.validVillagerSpawn(s, getBlock2)) continue;
             const id = "v:" + v.id + ":" + i;
             if (this.creatures.has(id)) continue;
-            this.creatures.set(id, new Creature(id, SPECIES.villager, s.x, s.y, s.z, s.yaw, s.home));
+            this.creatures.set(id, new Creature(id, SPECIES.villager, s.x, s.y, s.z, s.yaw, s.home, i % 6));
             villagers++;
           }
+          if (villagers > before || villagers < MAX_VILLAGERS) this.villagesSeen.add(v.id);
         }
       }
       this.villagerCount = villagers;
-      const vlimit = VILLAGE_SPAWN_CELLS + 1;
-      for (const id of Array.from(this.villagesSeen)) {
+    }
+    /**
+     * Forget every settlement we have driven far enough away that its herd has
+     * despawned, so the crowd comes back when we return. Measured against the
+     * herd distance, not the cell grid: a village three cells off is still 250
+     * blocks away, well past where its villagers live.
+     */
+    pruneSettlements(seen, px, pz, cell, maxDist) {
+      for (const id of Array.from(seen)) {
         const p = id.split(",");
-        if (Math.max(Math.abs(+p[0] - vpcx), Math.abs(+p[1] - vpcz)) > vlimit) this.villagesSeen.delete(id);
+        const sx = (+p[0] + 0.5) * cell;
+        const sz = (+p[1] + 0.5) * cell;
+        if (Math.hypot(sx - px, sz - pz) > maxDist) seen.delete(id);
       }
+    }
+    // Fish never come from the grass slots: scan the chunks around the player
+    // for water and empty the ones we have not met yet. Ids are stable
+    // ('f:chunk:slot:member'), so the same shoal comes back after a trip away.
+    spawnSeaLife(px, pz, getBlock2, chunkHasData, known) {
+      let sea = known || 0;
+      if (sea >= MAX_SEA_CREATURES) {
+        this.seaCount = sea;
+        return;
+      }
+      const pcx = Math.floor(px / CHUNK_X);
+      const pcz = Math.floor(pz / CHUNK_Z);
+      for (let dz = -SEA_SPAWN_RADIUS_CHUNKS; dz <= SEA_SPAWN_RADIUS_CHUNKS; dz++) {
+        for (let dx = -SEA_SPAWN_RADIUS_CHUNKS; dx <= SEA_SPAWN_RADIUS_CHUNKS; dx++) {
+          const cx = pcx + dx;
+          const cz = pcz + dz;
+          const key = cx + "," + cz;
+          if (this.seenSea.has(key)) continue;
+          if (chunkHasData && !chunkHasData(cx, cz)) continue;
+          this.seenSea.add(key);
+          for (const s of chunkSeaSpawns(this.seed, this.gen, cx, cz)) {
+            if (sea >= MAX_SEA_CREATURES) break;
+            if (!this.validSeaSpawn(s, getBlock2)) continue;
+            const id = "f:" + key + ":" + s.slot + ":" + s.member;
+            if (this.creatures.has(id)) continue;
+            const mob = new Swimmer(id, s.species, s.x, s.y, s.z, s.yaw, { home: s.home, variant: s.variant });
+            this.creatures.set(id, mob);
+            sea++;
+          }
+        }
+      }
+      this.seaCount = sea;
+      const limit = SEA_SPAWN_RADIUS_CHUNKS + 1;
+      for (const key of Array.from(this.seenSea)) {
+        const p = key.split(",");
+        if (Math.max(Math.abs(+p[0] - pcx), Math.abs(+p[1] - pcz)) > limit) this.seenSea.delete(key);
+      }
+    }
+    // City folk come from cities, like villagers come from villages.
+    spawnCitizens(px, pz, getBlock2, chunkHasData, known) {
+      let citizens = known || 0;
+      const cell = CITY_CELL_CHUNKS * CHUNK_X;
+      this.pruneSettlements(this.citiesSeen, px, pz, cell, CITIZEN_HERD_DISTANCE);
+      if (citizens >= MAX_CITIZENS) {
+        this.citizenCount = citizens;
+        return;
+      }
+      const ccx = Math.floor(px / cell);
+      const ccz = Math.floor(pz / cell);
+      for (let dz = -CITY_SPAWN_CELLS; dz <= CITY_SPAWN_CELLS; dz++) {
+        for (let dx = -CITY_SPAWN_CELLS; dx <= CITY_SPAWN_CELLS; dx++) {
+          const c = cityAtCell(this.seed, this.gen, ccx + dx, ccz + dz);
+          if (!c || this.citiesSeen.has(c.id)) continue;
+          if (Math.hypot(c.x - px, c.z - pz) > CITIZEN_HERD_DISTANCE) continue;
+          if (!this.areaReady(c.x, c.z, c.r + 4, chunkHasData)) continue;
+          const before = citizens;
+          const spots = citizenSpawns(this.gen, c);
+          for (let i = 0; i < spots.length; i++) {
+            if (citizens >= MAX_CITIZENS) break;
+            const s = spots[i];
+            if (!this.validVillagerSpawn(s, getBlock2)) continue;
+            const id = "c:" + c.id + ":" + i;
+            if (this.creatures.has(id)) continue;
+            this.creatures.set(id, new Creature(id, SPECIES.citizen, s.x, s.y, s.z, s.yaw, s.home, i % 6));
+            citizens++;
+          }
+          if (citizens > before || citizens < MAX_CITIZENS) this.citiesSeen.add(c.id);
+        }
+      }
+      this.citizenCount = citizens;
+    }
+    // Birds come from flocks scattered over every chunk: they need sky, not
+    // grass, so the land rules do not apply to them at all.
+    spawnBirds(px, pz, getBlock2, chunkHasData, known) {
+      let birds = known || 0;
+      if (birds >= MAX_BIRDS) {
+        this.birdCount = birds;
+        return;
+      }
+      const pcx = Math.floor(px / CHUNK_X);
+      const pcz = Math.floor(pz / CHUNK_Z);
+      for (let dz = -BIRD_SPAWN_RADIUS_CHUNKS; dz <= BIRD_SPAWN_RADIUS_CHUNKS; dz++) {
+        for (let dx = -BIRD_SPAWN_RADIUS_CHUNKS; dx <= BIRD_SPAWN_RADIUS_CHUNKS; dx++) {
+          const cx = pcx + dx;
+          const cz = pcz + dz;
+          const key = cx + "," + cz;
+          if (this.seenBirds.has(key)) continue;
+          if (chunkHasData && !chunkHasData(cx, cz)) continue;
+          this.seenBirds.add(key);
+          for (const s of chunkBirdFlocks(this.seed, this.gen, cx, cz)) {
+            if (birds >= MAX_BIRDS) break;
+            if (!flyerFits(s.x, s.y, s.z, s.species, getBlock2)) continue;
+            const id = "b:" + key + ":" + s.slot + ":" + s.member;
+            if (this.creatures.has(id)) continue;
+            this.creatures.set(id, new Flyer(id, s.species, s.x, s.y, s.z, {
+              home: s.home,
+              variant: s.variant,
+              phase: s.phase,
+              yaw: s.yaw
+            }));
+            birds++;
+          }
+        }
+      }
+      this.birdCount = birds;
+      const limit = BIRD_SPAWN_RADIUS_CHUNKS + 1;
+      for (const key of Array.from(this.seenBirds)) {
+        const p = key.split(",");
+        if (Math.max(Math.abs(+p[0] - pcx), Math.abs(+p[1] - pcz)) > limit) this.seenBirds.delete(key);
+      }
+    }
+    // One dragon per territory, and only when the player is close enough to
+    // share the sky with it.
+    spawnDragons(px, pz, chunkHasData) {
+      if (chunkHasData && !chunkHasData(Math.floor(px / CHUNK_X), Math.floor(pz / CHUNK_Z))) return;
+      const cell = DRAGON_CELL_CHUNKS * CHUNK_X;
+      const want = [];
+      for (let dz = -DRAGON_SPAWN_CELLS; dz <= DRAGON_SPAWN_CELLS; dz++) {
+        for (let dx = -DRAGON_SPAWN_CELLS; dx <= DRAGON_SPAWN_CELLS; dx++) {
+          const d = dragonAt(this.seed, this.gen, px + dx * cell, pz + dz * cell);
+          if (!d) continue;
+          const dist = Math.hypot(d.x - px, d.z - pz);
+          if (dist > DRAGON_SPAWN_RANGE) continue;
+          if (this.creatures.has("d:" + d.id)) continue;
+          want.push({ d, id: "d:" + d.id, dist });
+        }
+      }
+      if (!want.length) return;
+      want.sort((a, b) => a.dist - b.dist);
+      const aloft = [];
+      for (const c of this.creatures.values()) {
+        if (!c.species.dragon) continue;
+        aloft.push({ c, dist: Math.hypot(c.x - px, c.z - pz) });
+      }
+      aloft.sort((a, b) => b.dist - a.dist);
+      let slot = MAX_DRAGONS - aloft.length;
+      let placed = 0;
+      for (const w of want) {
+        if (slot <= 0) {
+          const far = aloft[0];
+          if (!far || far.dist < w.dist + 48) break;
+          this.creatures.delete(far.c.id);
+          aloft.shift();
+          slot++;
+        }
+        this.creatures.set(w.id, new Flyer(w.id, SPECIES.dragon, w.d.x, w.d.y, w.d.z, {
+          home: { x: w.d.x, y: w.d.y, z: w.d.z, r: w.d.r },
+          variant: w.d.variant,
+          yaw: 0
+        }));
+        placed++;
+        slot--;
+      }
+      this.dragonCount = aloft.length + placed;
     }
     // Villagers spawn on roads and grass alike, so the grass-only rule used for
     // animals does not apply: any solid ground with two blocks of head room.
+    /**
+     * True when every chunk overlapping a disc of `r` blocks around (x, z) has
+     * been generated. Settlements are stamped once, from their centre chunk out,
+     * so their NPCs can only be placed once all of it exists.
+     * @param chunkHasData (cx, cz) => boolean
+     */
+    areaReady(x, z, r, chunkHasData) {
+      if (!chunkHasData) return true;
+      const x0 = Math.floor((x - r) / CHUNK_X);
+      const x1 = Math.floor((x + r) / CHUNK_X);
+      const z0 = Math.floor((z - r) / CHUNK_Z);
+      const z1 = Math.floor((z + r) / CHUNK_Z);
+      for (let cz = z0; cz <= z1; cz++) {
+        for (let cx = x0; cx <= x1; cx++) {
+          if (!chunkHasData(cx, cz)) return false;
+        }
+      }
+      return true;
+    }
     validVillagerSpawn(s, getBlock2) {
       if (!getBlock2) return true;
       const x = Math.floor(s.x);
@@ -21099,10 +24160,26 @@
       const above = getBlock2(Math.floor(s.x), h + 1, Math.floor(s.z));
       return !BLOCKS[above].solid;
     }
+    // Sea life: the candidates come from the seed, but only the world knows
+    // whether the column really is water (edits, beaches, cave mouths). The
+    // whole body has to fit inside water, so nothing spawns in the sea floor,
+    // on a beach or in the open air.
+    validSeaSpawn(s, getBlock2) {
+      if (!getBlock2) return true;
+      return swimmerFits(s.x, s.y, s.z, s.species, getBlock2);
+    }
     remove(id) {
       this.creatures.delete(id);
     }
   };
+  function despawnDistance(c) {
+    if (c.species.key === "citizen") return CITIZEN_DESPAWN_DISTANCE;
+    if (c.species.dragon) return DRAGON_DESPAWN_DISTANCE;
+    if (c.species.flying) return BIRD_DESPAWN_DISTANCE;
+    if (c.species.humanoid) return VILLAGER_DESPAWN_DISTANCE;
+    if (c.species.aquatic) return SEA_DESPAWN_DISTANCE;
+    return DESPAWN_DISTANCE;
+  }
   function rayAABB(o, d, x0, y0, z0, x1, y1, z1) {
     let tmin = 0;
     let tmax = Infinity;
@@ -21154,14 +24231,15 @@
     let best = null;
     for (const c of creatures.values()) {
       const hw = c.species.width / 2;
+      const y0 = c.species.flying ? c.y - c.species.height / 2 : c.y;
       const t = rayAABB(
         origin,
         dir,
         c.x - hw,
-        c.y,
+        y0,
         c.z - hw,
         c.x + hw,
-        c.y + c.species.height,
+        y0 + c.species.height,
         c.z + hw
       );
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { t, creature: c };
@@ -21170,7 +24248,7 @@
   }
 
   // src/mobmodels.js
-  var TAU3 = Math.PI * 2;
+  var TAU8 = Math.PI * 2;
   function boxGeom(w, h, d, color, x = 0, y = 0, z = 0) {
     const g = new BoxGeometry(w, h, d);
     if (x !== 0 || y !== 0 || z !== 0) g.translate(x, y, z);
@@ -21227,6 +24305,238 @@
     return flashMaterial;
   }
   var geomCache = /* @__PURE__ */ new Map();
+  function buildSwimmerGeoms(key, variant) {
+    const cacheKey = key + "#" + variant;
+    const hit = geomCache.get(cacheKey);
+    if (hit) return hit;
+    const pal = paletteFor(key, variant);
+    let g;
+    if (key === "fish") {
+      g = {
+        bodyGeom: mergeGeoms([
+          boxGeom(0.3, 0.26, 0.42, pal.body, 0, 0, 0),
+          // body
+          boxGeom(0.31, 0.11, 0.38, pal.belly, 0, -0.1, -0.01),
+          // belly
+          boxGeom(0.05, 0.14, 0.16, pal.fin, 0, 0.17, 0.03),
+          // dorsal fin
+          boxGeom(0.14, 0.04, 0.11, pal.fin, -0.19, -0.02, 0.02),
+          // pectoral fins
+          boxGeom(0.14, 0.04, 0.11, pal.fin, 0.19, -0.02, 0.02),
+          boxGeom(0.05, 0.05, 0.03, pal.eye, -0.13, 0.05, -0.2),
+          // eyes
+          boxGeom(0.05, 0.05, 0.03, pal.eye, 0.13, 0.05, -0.2)
+        ]),
+        tailGeom: mergeGeoms([
+          boxGeom(0.1, 0.11, 0.1, pal.body, 0, 0, -0.02),
+          // tail stock
+          boxGeom(0.04, 0.24, 0.16, pal.fin, 0, 0, 0.12)
+          // fluke
+        ]),
+        tailPos: [0, 0, 0.21]
+      };
+    } else if (key === "squid") {
+      const arms = [];
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU8;
+        arms.push([
+          boxGeom(0.075, 0.28, 0.075, pal.body, Math.cos(a) * 0.11, -0.3, Math.sin(a) * 0.11),
+          boxGeom(0.055, 0.14, 0.055, pal.fin, Math.cos(a) * 0.13, -0.48, Math.sin(a) * 0.13)
+        ]);
+      }
+      g = {
+        bodyGeom: mergeGeoms([
+          boxGeom(0.34, 0.3, 0.34, pal.mantle, 0, 0.14, 0),
+          // mantle
+          boxGeom(0.24, 0.2, 0.24, pal.mantle, 0, 0.34, 0),
+          boxGeom(0.14, 0.16, 0.14, pal.mantle, 0, 0.5, 0),
+          boxGeom(0.3, 0.22, 0.3, pal.body, 0, -0.08, 0),
+          // head
+          boxGeom(0.2, 0.05, 0.18, pal.fin, -0.2, 0.26, 0),
+          // side fins
+          boxGeom(0.2, 0.05, 0.18, pal.fin, 0.2, 0.26, 0),
+          boxGeom(0.09, 0.09, 0.05, pal.eye, -0.15, -0.06, -0.13),
+          // eyes
+          boxGeom(0.09, 0.09, 0.05, pal.eye, 0.15, -0.06, -0.13),
+          boxGeom(0.05, 0.05, 0.03, pal.accent, -0.15, -0.06, -0.155),
+          boxGeom(0.05, 0.05, 0.03, pal.accent, 0.15, -0.06, -0.155)
+        ]),
+        // two alternating groups of arms: undulating them out of phase reads
+        // as a whole squid paddling rather than four sticks swinging
+        tentacleGeoms: [
+          mergeGeoms(arms.filter((_, i) => i % 2 === 0).flat()),
+          mergeGeoms(arms.filter((_, i) => i % 2 === 1).flat())
+        ],
+        tentaclePos: [0, 0, 0]
+        // arms hang from the body centre, so they swing
+      };
+    } else if (key === "octopus") {
+      const arms = [];
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU8 + 0.2;
+        const cx = Math.cos(a);
+        const cz = Math.sin(a);
+        arms.push([
+          boxGeom(0.1, 0.1, 0.26, pal.body, cx * 0.3, -0.16, cz * 0.3),
+          boxGeom(0.07, 0.07, 0.18, pal.fin, cx * 0.46, -0.22, cz * 0.46)
+        ]);
+      }
+      g = {
+        bodyGeom: mergeGeoms([
+          boxGeom(0.46, 0.3, 0.42, pal.mantle, 0, 0.16, 0),
+          // mantle
+          boxGeom(0.32, 0.12, 0.3, pal.mantle, 0, 0.35, 0),
+          boxGeom(0.5, 0.16, 0.46, pal.body, 0, -0.04, 0),
+          // skirt
+          boxGeom(0.11, 0.11, 0.05, pal.eye, -0.17, 0.14, -0.2),
+          // eyes
+          boxGeom(0.11, 0.11, 0.05, pal.eye, 0.17, 0.14, -0.2),
+          boxGeom(0.06, 0.06, 0.03, pal.accent, -0.17, 0.14, -0.225),
+          boxGeom(0.06, 0.06, 0.03, pal.accent, 0.17, 0.14, -0.225)
+        ]),
+        tentacleGeoms: [
+          mergeGeoms(arms.slice(0, 4).flat()),
+          mergeGeoms(arms.slice(4).flat())
+        ],
+        tentaclePos: [0, 0, 0]
+      };
+    } else {
+      g = {
+        bodyGeom: mergeGeoms([
+          boxGeom(0.4, 0.42, 0.8, pal.body, 0, 0, 0),
+          // body
+          boxGeom(0.34, 0.16, 0.7, pal.belly, 0, -0.17, -0.02),
+          // belly
+          boxGeom(0.3, 0.28, 0.24, pal.body, 0, 0.02, -0.48),
+          // melon
+          boxGeom(0.14, 0.12, 0.26, pal.body, 0, -0.07, -0.7),
+          // rostrum
+          boxGeom(0.06, 0.26, 0.26, pal.fin, 0, 0.31, 0.06),
+          // dorsal fin
+          boxGeom(0.24, 0.06, 0.16, pal.fin, -0.28, -0.13, -0.12),
+          // pectoral fins
+          boxGeom(0.24, 0.06, 0.16, pal.fin, 0.28, -0.13, -0.12),
+          boxGeom(0.05, 0.05, 0.03, pal.eye, -0.19, 0.03, -0.45),
+          // eyes
+          boxGeom(0.05, 0.05, 0.03, pal.eye, 0.19, 0.03, -0.45)
+        ]),
+        tailGeom: mergeGeoms([
+          boxGeom(0.14, 0.16, 0.22, pal.body, 0, 0, -0.02),
+          // tail stock
+          boxGeom(0.5, 0.05, 0.18, pal.fin, 0, 0, 0.14)
+          // fluke
+        ]),
+        tailPos: [0, 0, 0.4]
+      };
+    }
+    geomCache.set(cacheKey, g);
+    return g;
+  }
+  function buildFlyerGeoms(key, variant) {
+    const cacheKey = "fly:" + key + "#" + variant;
+    const hit = geomCache.get(cacheKey);
+    if (hit) return hit;
+    const pal = paletteFor(key, variant);
+    let g;
+    if (key === "dragon") {
+      g = {
+        bodyGeom: mergeGeoms([
+          boxGeom(1.05, 0.95, 2.2, pal.body, 0, 0, 0),
+          // body
+          boxGeom(0.9, 0.32, 1.9, pal.belly, 0, -0.46, -0.05),
+          // belly
+          boxGeom(0.6, 0.6, 0.95, pal.body, 0, 0.26, -1.45),
+          // neck
+          boxGeom(0.62, 0.2, 0.3, pal.accent, 0, 0.55, -0.95),
+          // neck ridge
+          // a dorsal ridge down the spine: three spikes, tallest in the middle
+          boxGeom(0.12, 0.26, 0.16, pal.horn, 0, 0.62, -0.45),
+          boxGeom(0.12, 0.2, 0.16, pal.horn, 0, 0.58, 0.05),
+          boxGeom(0.12, 0.14, 0.16, pal.horn, 0, 0.54, 0.5),
+          boxGeom(0.32, 0.34, 0.32, pal.body, -0.46, -0.6, 0.55),
+          // hind legs
+          boxGeom(0.32, 0.34, 0.32, pal.body, 0.46, -0.6, 0.55)
+        ]),
+        headGeom: mergeGeoms([
+          boxGeom(0.7, 0.6, 1, pal.body, 0, 0, -0.4),
+          // skull
+          boxGeom(0.42, 0.26, 0.45, pal.body, 0, -0.08, -1.05),
+          // snout
+          boxGeom(0.16, 0.46, 0.16, pal.horn, -0.26, 0.44, 0.02),
+          // horns
+          boxGeom(0.16, 0.46, 0.16, pal.horn, 0.26, 0.44, 0.02),
+          boxGeom(0.1, 0.1, 0.06, pal.eye, -0.3, 0.14, -0.62),
+          // eyes
+          boxGeom(0.1, 0.1, 0.06, pal.eye, 0.3, 0.14, -0.62)
+        ]),
+        jawGeom: mergeGeoms([
+          boxGeom(0.54, 0.18, 0.9, pal.accent, 0, 0, -0.45),
+          // lower jaw
+          boxGeom(0.1, 0.1, 0.12, pal.horn, -0.16, 0.12, -0.8),
+          // teeth
+          boxGeom(0.1, 0.1, 0.12, pal.horn, 0.16, 0.12, -0.8)
+        ]),
+        headPos: [0, 0.34, -1.8],
+        jawPos: [0, -0.16, 0.1],
+        // wings: an arm out to the shoulder, then a big membrane hanging off it
+        wingGeoms: [-1, 1].map((side) => mergeGeoms([
+          boxGeom(0.9, 0.16, 0.5, pal.body, side * 0.55, 0.02, 0),
+          // arm
+          boxGeom(1.8, 0.06, 1.6, pal.wing, side * 1.6, -0.06, 0.3),
+          // membrane
+          boxGeom(0.12, 0.12, 1.7, pal.horn, side * 2.4, 0.04, 0.3),
+          // leading edge
+          boxGeom(0.1, 0.1, 0.3, pal.horn, side * 2.4, 0.04, -0.6)
+        ])),
+        wingPos: [0, 0.42, -0.25],
+        tailGeoms: [
+          mergeGeoms([boxGeom(0.5, 0.45, 0.7, pal.body, 0, 0, 0.35)]),
+          mergeGeoms([
+            boxGeom(0.32, 0.3, 0.7, pal.body, 0, 0, 0.35),
+            boxGeom(0.55, 0.06, 0.45, pal.accent, 0, 0.18, 0.62)
+          ]),
+          mergeGeoms([
+            boxGeom(0.2, 0.2, 0.6, pal.body, 0, 0, 0.3),
+            boxGeom(0.4, 0.4, 0.06, pal.wing, 0, 0, 0.62)
+          ])
+        ],
+        tailPos: [0, 0.05, 1.15],
+        // A dragon is the biggest thing in the sky: the rig is scaled up here
+        // (the outer group keeps the per-animal variety scale in main.js), and
+        // DRAGON.width/height in birds.js match the wingspan this draws.
+        scale: 2
+      };
+    } else {
+      const gull = key === "gull";
+      g = {
+        bodyGeom: mergeGeoms([
+          boxGeom(0.22, 0.2, 0.4, pal.body, 0, 0, 0),
+          // body
+          boxGeom(0.18, 0.16, 0.18, gull ? pal.head : pal.body, 0, 0.12, -0.24),
+          // head
+          boxGeom(0.06, 0.05, 0.12, pal.beak, 0, 0.09, -0.38),
+          // beak
+          boxGeom(0.05, 0.05, 0.03, pal.eye, -0.08, 0.15, -0.32),
+          // eyes
+          boxGeom(0.05, 0.05, 0.03, pal.eye, 0.08, 0.15, -0.32),
+          boxGeom(0.16, 0.04, 0.2, pal.wing, 0, 0.02, 0.26),
+          // tail
+          boxGeom(0.06, 0.06, 0.1, pal.accent, -0.06, -0.12, 0.02),
+          // feet
+          boxGeom(0.06, 0.06, 0.1, pal.accent, 0.06, -0.12, 0.02)
+        ]),
+        // one wing per side, hinged at the shoulder
+        wingGeoms: [-1, 1].map((side) => mergeGeoms([
+          boxGeom(0.34, 0.04, 0.24, pal.wing, side * 0.19, 0, 0),
+          boxGeom(0.22, 0.03, 0.18, pal.accent, side * 0.4, -0.01, 0.04)
+        ])),
+        wingPos: [0, 0.08, -0.02],
+        scale: 1
+      };
+    }
+    geomCache.set(cacheKey, g);
+    return g;
+  }
   function buildQuadruped(key, cfg) {
     const pal = PALETTES[key];
     const legGeom = boxGeom(cfg.legW, cfg.legH, cfg.legW, pal.leg, 0, -cfg.legH / 2, 0);
@@ -21358,9 +24668,10 @@
     geomCache.set(key, g);
     return g;
   }
-  function buildBipedGeoms(key) {
-    if (geomCache.has(key)) return geomCache.get(key);
-    const pal = PALETTES[key];
+  function buildBipedGeoms(key, variant = 0) {
+    const cacheKey = key + "#" + variant;
+    if (geomCache.has(cacheKey)) return geomCache.get(cacheKey);
+    const pal = paletteFor(key, variant);
     const legGeom = boxGeom(0.17, 0.72, 0.17, pal.leg, 0, -0.36, 0);
     const armGeom = boxGeom(0.15, 0.62, 0.16, pal.body, 0, -0.31, 0);
     const body = mergeGeoms([
@@ -21403,12 +24714,15 @@
       headGeom: head,
       headPos: [0, 1.44, 0]
     };
-    geomCache.set(key, g);
+    geomCache.set(cacheKey, g);
     return g;
   }
-  function buildCreatureRig(speciesKey) {
+  function buildCreatureRig(speciesKey, variant = 0) {
     const sp = SPECIES[speciesKey];
-    return sp && sp.humanoid ? buildBipedRig(speciesKey) : buildQuadrupedRig(speciesKey);
+    if (!sp) return null;
+    if (sp.flying) return buildFlyerRig(speciesKey, variant);
+    if (sp.aquatic) return buildSwimmerRig(speciesKey, variant);
+    return sp.humanoid ? buildBipedRig(speciesKey, variant) : buildQuadrupedRig(speciesKey);
   }
   function buildQuadrupedRig(key) {
     const g = buildSpeciesGeoms(key);
@@ -21435,12 +24749,125 @@
       meshes: [body, head, ...legs],
       swing: 0,
       time: Math.random() * 10,
-      seedOffset: Math.random() * TAU3,
+      seedOffset: Math.random() * TAU8,
       flashing: false
     };
   }
-  function buildBipedRig(key) {
-    const g = buildBipedGeoms(key);
+  function buildSwimmerRig(key, variant) {
+    const g = buildSwimmerGeoms(key, variant);
+    const mat = getCreatureMaterial();
+    const group = new Group();
+    const pivot = new Group();
+    group.add(pivot);
+    const body = new Mesh(g.bodyGeom, mat);
+    pivot.add(body);
+    const meshes = [body];
+    let tail = null;
+    if (g.tailGeom) {
+      tail = new Group();
+      if (g.tailPos) tail.position.fromArray(g.tailPos);
+      const fin = new Mesh(g.tailGeom, mat);
+      tail.add(fin);
+      pivot.add(tail);
+      meshes.push(fin);
+    }
+    const tents = [];
+    for (let i = 0; i < (g.tentacleGeoms || []).length; i++) {
+      const grp = new Group();
+      if (g.tentaclePos) grp.position.fromArray(g.tentaclePos);
+      const m = new Mesh(g.tentacleGeoms[i], mat);
+      grp.add(m);
+      pivot.add(grp);
+      tents.push(grp);
+      meshes.push(m);
+    }
+    return {
+      group,
+      pivot,
+      tail,
+      tents,
+      meshes,
+      aquatic: true,
+      swing: 0,
+      time: Math.random() * 10,
+      seedOffset: Math.random() * TAU8,
+      lastYaw: 0,
+      flashing: false
+    };
+  }
+  function buildFlyerRig(key, variant) {
+    const g = buildFlyerGeoms(key, variant);
+    const mat = getCreatureMaterial();
+    const group = new Group();
+    const pivot = new Group();
+    group.add(pivot);
+    const body = new Mesh(g.bodyGeom, mat);
+    pivot.add(body);
+    const meshes = [body];
+    const wings = [];
+    for (const wg of g.wingGeoms) {
+      const grp = new Group();
+      grp.position.fromArray(g.wingPos);
+      const m = new Mesh(wg, mat);
+      grp.add(m);
+      pivot.add(grp);
+      wings.push(grp);
+      meshes.push(m);
+    }
+    let head = null;
+    let jaw = null;
+    if (g.headGeom) {
+      head = new Group();
+      head.position.fromArray(g.headPos);
+      const hm = new Mesh(g.headGeom, mat);
+      head.add(hm);
+      pivot.add(head);
+      meshes.push(hm);
+      if (g.jawGeom) {
+        jaw = new Group();
+        jaw.position.fromArray(g.jawPos);
+        const jm = new Mesh(g.jawGeom, mat);
+        jaw.add(jm);
+        head.add(jaw);
+        meshes.push(jm);
+      }
+    }
+    const tails = [];
+    if (g.tailGeoms) {
+      let parent = pivot;
+      let z = g.tailPos ? g.tailPos[2] : 0;
+      g.tailGeoms.forEach((tg, i) => {
+        const grp = new Group();
+        grp.position.set(g.tailPos ? g.tailPos[0] : 0, g.tailPos ? g.tailPos[1] : 0, z);
+        const m = new Mesh(tg, mat);
+        grp.add(m);
+        parent.add(grp);
+        tails.push(grp);
+        meshes.push(m);
+        parent = grp;
+        z = i === 0 ? 0.7 : 0.7;
+      });
+    }
+    return {
+      group,
+      pivot,
+      wings,
+      head,
+      jaw,
+      tails,
+      meshes,
+      flying: true,
+      // the species size (dragons are drawn at 2x), so main.js can layer its
+      // per-animal variety scale on top instead of replacing it
+      baseScale: g.scale || 1,
+      swing: 0,
+      time: Math.random() * 10,
+      seedOffset: Math.random() * TAU8,
+      flashing: false
+    };
+  }
+  function buildBipedRig(key, variant = 0) {
+    const g = buildBipedGeoms(key, variant);
     const mat = getCreatureMaterial();
     const group = new Group();
     const legs = [];
@@ -21474,11 +24901,13 @@
       biped: true,
       swing: 0,
       time: Math.random() * 10,
-      seedOffset: Math.random() * TAU3,
+      seedOffset: Math.random() * TAU8,
       flashing: false
     };
   }
   function animateCreatureRig(rig, c, dt) {
+    if (rig.flying) return animateFlyerRig(rig, c, dt);
+    if (rig.aquatic) return animateSwimmerRig(rig, c, dt);
     if (rig.biped) return animateBipedRig(rig, c, dt);
     rig.time += dt;
     rig.group.position.set(c.x, c.y, c.z);
@@ -21542,6 +24971,80 @@
     hg.rotation.x += (targetX - hg.rotation.x) * Math.min(1, dt * 6);
     hg.rotation.y += (targetY - hg.rotation.y) * Math.min(1, dt * 3);
     const wantFlash = c.hurtT > 0;
+    if (wantFlash !== rig.flashing) {
+      rig.flashing = wantFlash;
+      const m = wantFlash ? getFlashMaterial() : getCreatureMaterial();
+      for (const mesh of rig.meshes) mesh.material = m;
+    }
+  }
+  function animateSwimmerRig(rig, c, dt) {
+    const sp = c.species;
+    rig.time += dt;
+    rig.group.position.set(c.x, c.y + sp.height * 0.5, c.z);
+    rig.group.rotation.y = c.yaw;
+    let dYaw = c.yaw - rig.lastYaw;
+    while (dYaw > Math.PI) dYaw -= TAU8;
+    while (dYaw < -Math.PI) dYaw += TAU8;
+    rig.lastYaw = c.yaw;
+    const pivot = rig.pivot;
+    pivot.rotation.x += (c.pitch - pivot.rotation.x) * Math.min(1, dt * 8);
+    const bank = clamp2(-dYaw / Math.max(dt, 1e-3) * 0.12, -0.6, 0.6);
+    pivot.rotation.z += (bank - pivot.rotation.z) * Math.min(1, dt * 5);
+    if (c.dryT > 0) {
+      pivot.rotation.z = Math.sin(c.phase * 1.6) * 0.5;
+      pivot.rotation.x = Math.sin(c.phase * 2.3) * 0.3;
+    }
+    if (rig.tail) {
+      const amp = c.moving ? 0.55 : 0.16;
+      rig.swing += (amp - rig.swing) * Math.min(1, dt * 6);
+      rig.tail.rotation.y = Math.sin(c.phase * 2.2 + rig.seedOffset) * rig.swing;
+    }
+    if (rig.tents.length) {
+      const flare = c.state === "panic" ? 0.55 : 0.12;
+      for (let i = 0; i < rig.tents.length; i++) {
+        const t = rig.tents[i];
+        const sway = Math.sin(rig.time * (c.moving ? 2.4 : 1.1) + i * 1.7 + rig.seedOffset) * flare;
+        t.rotation.x += (sway - t.rotation.x) * Math.min(1, dt * 4);
+        t.rotation.z += (Math.cos(rig.time * 1.3 + i) * flare * 0.5 - t.rotation.z) * Math.min(1, dt * 4);
+      }
+    }
+    const wantFlash = c.hurtT > 0;
+    if (wantFlash !== rig.flashing) {
+      rig.flashing = wantFlash;
+      const m = wantFlash ? getFlashMaterial() : getCreatureMaterial();
+      for (const mesh of rig.meshes) mesh.material = m;
+    }
+  }
+  function animateFlyerRig(rig, f, dt) {
+    const sp = f.species;
+    rig.time += dt;
+    rig.group.position.set(f.x, f.y + sp.height * 0.5, f.z);
+    rig.group.rotation.y = f.yaw;
+    rig.group.rotation.z = f.bank || 0;
+    rig.pivot.rotation.x += ((f.pitch || 0) - rig.pivot.rotation.x) * Math.min(1, dt * 6);
+    const busy = f.state === "dive" || f.state === "startle";
+    const amp = busy ? 1.05 : 0.62;
+    const base = sp.dragon ? -0.08 : -0.1;
+    const beat = Math.sin(f.flap) * amp + base;
+    for (let i = 0; i < rig.wings.length; i++) {
+      const side = i === 0 ? 1 : -1;
+      rig.wings[i].rotation.z += (beat * side - rig.wings[i].rotation.z) * Math.min(1, dt * 22);
+      rig.wings[i].rotation.y += ((busy ? 0.18 : 0) * side - rig.wings[i].rotation.y) * Math.min(1, dt * 6);
+    }
+    for (let i = 0; i < rig.tails.length; i++) {
+      const sway = Math.sin(f.flap * 0.5 + i * 0.9 + rig.seedOffset) * (sp.dragon ? 0.16 : 0.08);
+      rig.tails[i].rotation.y += (sway - rig.tails[i].rotation.y) * Math.min(1, dt * 6);
+      if (sp.dragon) rig.tails[i].rotation.x += (Math.sin(f.flap * 0.3 + i) * 0.06 - rig.tails[i].rotation.x) * Math.min(1, dt * 4);
+    }
+    if (rig.head) {
+      const want = f.roarT > 0 ? -0.5 : Math.sin(rig.time * 0.9 + rig.seedOffset) * 0.12;
+      rig.head.rotation.x += (want - rig.head.rotation.x) * Math.min(1, dt * 5);
+    }
+    if (rig.jaw) {
+      const open = f.roarT > 0 ? 0.55 : 0.05;
+      rig.jaw.rotation.x += (open - rig.jaw.rotation.x) * Math.min(1, dt * 8);
+    }
+    const wantFlash = f.hurtT > 0;
     if (wantFlash !== rig.flashing) {
       rig.flashing = wantFlash;
       const m = wantFlash ? getFlashMaterial() : getCreatureMaterial();
@@ -21895,6 +25398,273 @@
     }
     p.speckle(0, 12, [150, 124, 64], 0.1);
   }
+  function paintConcrete(p) {
+    p.fillNoise([178, 178, 174], 7);
+    p.speckle(0, 6, [162, 162, 158], 0.14);
+    p.speckle(0, 6, [192, 192, 188], 0.1);
+    for (let i = 0; i < 12; i++) {
+      p.set(Math.floor(p.rand() * TILE), Math.floor(p.rand() * TILE), 158, 158, 155);
+    }
+    for (let x = 0; x < TILE; x++) p.set(x, 7, 165, 165, 161);
+  }
+  function paintAsphalt(p) {
+    p.fillNoise([72, 72, 76], 9);
+    p.speckle(0, 10, [58, 58, 62], 0.22);
+    p.speckle(0, 8, [98, 98, 100], 0.1);
+  }
+  function paintStoneBrick(p) {
+    const mortar = [128, 128, 126];
+    for (let y = 0; y < TILE; y++) {
+      const row = Math.floor(y / 4);
+      const offset = row % 2 === 0 ? 0 : 5;
+      for (let x = 0; x < TILE; x++) {
+        const isMortar = y % 4 === 3 || (x + offset) % 10 === 9;
+        const base = isMortar ? mortar : [154, 152, 148];
+        const [r, g, b] = p.jitter(base, 9);
+        p.set(x, y, r, g, b);
+      }
+    }
+  }
+  function paintMarble(p) {
+    p.fillNoise([232, 232, 228], 4);
+    for (let v = 0; v < 2; v++) {
+      const phase = p.rand() * TILE;
+      for (let x = 0; x < TILE; x++) {
+        const y = Math.round(3 + v * 8 + Math.sin((x + phase) * 0.5) * 2.4 + x * 0.22);
+        for (let d = 0; d < 2; d++) {
+          const [r, g, b] = p.jitter([178, 180, 186], 8);
+          p.set(x, y + d, r, g, b);
+        }
+      }
+    }
+  }
+  function paintSlate(p) {
+    for (let y = 0; y < TILE; y++) {
+      const course = Math.floor(y / 4);
+      const base = course % 2 === 0 ? [74, 82, 96] : [84, 92, 106];
+      for (let x = 0; x < TILE; x++) {
+        const seam = (x + course * 3) % 8 === 0;
+        const [r, g, b] = p.jitter(seam ? [52, 58, 70] : base, 7);
+        p.set(x, y, r, g, b);
+      }
+      if (y % 4 === 3) for (let x = 0; x < TILE; x++) p.set(x, y, 46, 52, 62);
+    }
+  }
+  function paintScreen(p) {
+    p.fillNoise([26, 26, 32], 4);
+    for (let y = 2; y < TILE - 2; y++) {
+      for (let x = 2; x < TILE - 2; x++) {
+        const glow = 150 + Math.sin((y - 2) / (TILE - 5) * Math.PI) * 90;
+        const [r, g, b] = p.jitter([glow * 0.7, glow * 0.85, glow], 10);
+        p.set(x, y, r, g, b);
+      }
+    }
+    for (let x = 3; x < TILE - 3; x += 3) {
+      for (let y = 3; y < TILE - 3; y++) p.set(x, y, 200, 220, 235);
+    }
+  }
+  var GLYPHS = {
+    C: [".###.", "#...#", "#....", "#...#", ".###."],
+    S: [".####", "#....", ".###.", "....#", "####."],
+    H: ["#...#", "#...#", "####.", "#...#", "#...#"],
+    F: ["####.", "#....", "###..", "#....", "#...."],
+    PLUS: [".###.", ".###.", "#####", ".###.", ".###."],
+    DOLLAR: ["..#..", ".####", ".#...", "####.", "..#.."]
+  };
+  function paintSign(p, bg, glyph, fg) {
+    p.fillNoise(bg, 8);
+    for (let i = 0; i < TILE; i++) {
+      p.set(i, 0, 44, 42, 40);
+      p.set(i, TILE - 1, 44, 42, 40);
+      p.set(0, i, 44, 42, 40);
+      p.set(TILE - 1, i, 44, 42, 40);
+    }
+    const rows = GLYPHS[glyph];
+    for (let gy = 0; gy < 5; gy++) {
+      for (let gx = 0; gx < 5; gx++) {
+        if (rows[gy][gx] !== "#") continue;
+        for (let dy = 0; dy < 2; dy++) {
+          for (let dx = 0; dx < 2; dx++) {
+            const [r, g, b] = p.jitter(fg, 8);
+            p.set(3 + gx * 2 + dx, 3 + gy * 2 + dy, r, g, b);
+          }
+        }
+      }
+    }
+  }
+  function paintTableTop(p) {
+    paintPlanks(p);
+    for (let i = 0; i < TILE; i++) {
+      p.set(i, 0, 122, 96, 62);
+      p.set(i, TILE - 1, 122, 96, 62);
+      p.set(0, i, 122, 96, 62);
+      p.set(TILE - 1, i, 122, 96, 62);
+    }
+  }
+  function paintTableSide(p) {
+    paintPlanks(p);
+    for (let x = 0; x < TILE; x++) {
+      for (let y = 10; y < TILE; y++) p.set(x, y, 96, 74, 46);
+    }
+    for (let y = 12; y < TILE; y++) {
+      for (const x of [1, 2, 13, 14]) p.set(x, y, 58, 44, 28);
+    }
+  }
+  function paintChairTop(p) {
+    paintPlanks(p);
+    for (let x = 0; x < TILE; x++) {
+      for (let y = 0; y < 3; y++) p.set(x, y, 118, 90, 56);
+    }
+  }
+  function paintChairSide(p) {
+    paintPlanks(p);
+    for (let x = 0; x < TILE; x++) {
+      for (let y = 9; y < 11; y++) p.set(x, y, 122, 96, 62);
+    }
+    for (let y = 11; y < TILE; y++) {
+      for (const x of [2, 3, 12, 13]) p.set(x, y, 70, 54, 34);
+    }
+    for (let y = 1; y < 10; y++) {
+      for (const x of [2, 3]) p.set(x, y, 96, 74, 46);
+    }
+  }
+  function paintBedTop(p) {
+    p.fillNoise([72, 96, 168], 8);
+    for (let x = 1; x < TILE - 1; x++) {
+      for (let y = 1; y < 6; y++) {
+        const [r, g, b] = p.jitter([236, 236, 230], 6);
+        p.set(x, y, r, g, b);
+      }
+    }
+    for (let x = 0; x < TILE; x++) p.set(x, 6, 54, 74, 138);
+  }
+  function paintBedSide(p) {
+    p.fillNoise([214, 214, 208], 6);
+    for (let x = 0; x < TILE; x++) {
+      for (let y = 0; y < 5; y++) {
+        const [r, g, b] = p.jitter([72, 96, 168], 8);
+        p.set(x, y, r, g, b);
+      }
+    }
+    for (let x = 0; x < TILE; x++) p.set(x, TILE - 1, 96, 74, 46);
+  }
+  function paintShelf(p) {
+    paintPlanks(p);
+    const cols = [[168, 62, 54], [62, 92, 158], [188, 156, 62], [78, 128, 76], [140, 82, 148]];
+    for (const shelfY of [1, 6, 11]) {
+      let x = 1;
+      while (x < TILE - 1) {
+        const w = 1 + Math.floor(p.rand() * 2);
+        const c = cols[Math.floor(p.rand() * cols.length)];
+        for (let dx = 0; dx < w && x + dx < TILE - 1; dx++) {
+          for (let dy = 0; dy < 4; dy++) {
+            const [r, g, b] = p.jitter(c, 12);
+            p.set(x + dx, shelfY + dy, r, g, b);
+          }
+        }
+        x += w + (p.rand() < 0.2 ? 1 : 0);
+      }
+      for (let i = 0; i < TILE; i++) p.set(i, shelfY + 4, 118, 92, 58);
+    }
+  }
+  function paintLamp(p) {
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) {
+        if (y > 12) {
+          p.set(x, y, 58, 54, 50);
+          continue;
+        }
+        const t = Math.max(0, 1 - Math.hypot(x - 7.5, y - 7) / 8);
+        const [r, g, b] = p.jitter([200 + 55 * t, 170 + 70 * t, 90 + 110 * t], 8);
+        p.set(x, y, r, g, b);
+      }
+    }
+  }
+  function paintCounterTop(p) {
+    p.fillNoise([128, 100, 66], 8);
+    for (let i = 0; i < TILE; i++) {
+      p.set(i, 0, 96, 74, 48);
+      p.set(i, TILE - 1, 96, 74, 48);
+      p.set(0, i, 96, 74, 48);
+      p.set(TILE - 1, i, 96, 74, 48);
+    }
+  }
+  function paintCounterSide(p) {
+    p.fillNoise([150, 122, 84], 8);
+    for (let x = 0; x < TILE; x++) p.set(x, 0, 96, 74, 48);
+    for (const [x0, x1] of [[2, 6], [9, 13]]) {
+      for (let y = 4; y < 13; y++) {
+        for (let x = x0; x <= x1; x++) p.set(x, y, 132, 104, 70);
+      }
+    }
+    for (let x = 0; x < TILE; x++) p.set(x, 14, 88, 68, 44);
+  }
+  function paintCrate(p) {
+    paintPlanks(p);
+    for (let i = 0; i < TILE; i++) {
+      p.set(i, 0, 108, 84, 52);
+      p.set(i, TILE - 1, 108, 84, 52);
+      p.set(0, i, 108, 84, 52);
+      p.set(TILE - 1, i, 108, 84, 52);
+    }
+    for (let i = 1; i < TILE - 1; i++) {
+      p.set(i, i, 128, 100, 62);
+      p.set(i, TILE - 1 - i, 128, 100, 62);
+    }
+  }
+  function paintSail(p) {
+    p.fillNoise([228, 224, 210], 5);
+    for (let y = 0; y < TILE; y += 4) {
+      for (let x = 0; x < TILE; x++) p.set(x, y, 196, 192, 178);
+    }
+    for (let x = 0; x < TILE; x += 5) {
+      for (let y = 0; y < TILE; y++) p.set(x, y, 206, 202, 188);
+    }
+  }
+  function paintBanner(p) {
+    p.fillNoise([156, 42, 48], 9);
+    for (let x = 0; x < TILE; x++) {
+      const y = 6 + Math.round(Math.abs(x - 7.5) * 0.5);
+      p.set(x, y, 214, 176, 76);
+      p.set(x, y + 1, 214, 176, 76);
+    }
+    for (let i = 0; i < TILE; i++) p.set(i, 0, 108, 84, 52);
+  }
+  function paintOre(p, color, spread) {
+    paintStone(p);
+    for (let k = 0; k < 5; k++) {
+      const cx = 2 + Math.floor(p.rand() * 12);
+      const cy = 2 + Math.floor(p.rand() * 12);
+      const r = 1 + Math.floor(p.rand() * spread);
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.abs(dx) + Math.abs(dy) > r) continue;
+          const [cr, cg, cb] = p.jitter(color, 16);
+          p.set(cx + dx, cy + dy, cr, cg, cb);
+        }
+      }
+    }
+  }
+  function paintLadder(p) {
+    const wood = [126, 92, 52];
+    const dark = [92, 66, 38];
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) p.set(x, y, 0, 0, 0, 0);
+    }
+    for (const x of [3, 4, 11, 12]) {
+      for (let y = 0; y < TILE; y++) {
+        const [r, g, b] = p.jitter(x === 3 || x === 12 ? dark : wood, 9);
+        p.set(x, y, r, g, b);
+      }
+    }
+    for (const y of [2, 7, 12]) {
+      for (let x = 3; x <= 12; x++) {
+        const [r, g, b] = p.jitter(wood, 9);
+        p.set(x, y, r, g, b);
+        p.set(x, y + 1, r * 0.82, g * 0.82, b * 0.82);
+      }
+    }
+  }
   var PAINTERS = {
     [T.GRASS_TOP]: paintGrassTop,
     [T.GRASS_SIDE]: paintGrassSide,
@@ -21917,7 +25687,35 @@
     [T.TALL_GRASS]: paintTallGrass,
     [T.THATCH]: paintThatch,
     [T.HAY_SIDE]: paintHaySide,
-    [T.HAY_TOP]: paintHayTop
+    [T.HAY_TOP]: paintHayTop,
+    [T.CONCRETE]: paintConcrete,
+    [T.ASPHALT]: paintAsphalt,
+    [T.STONE_BRICK]: paintStoneBrick,
+    [T.MARBLE]: paintMarble,
+    [T.SLATE]: paintSlate,
+    [T.SCREEN]: paintScreen,
+    [T.SIGN_CINEMA]: (p) => paintSign(p, [172, 44, 52], "C", [246, 240, 232]),
+    [T.SIGN_BANK]: (p) => paintSign(p, [38, 88, 62], "DOLLAR", [236, 202, 96]),
+    [T.SIGN_SHOP]: (p) => paintSign(p, [46, 88, 168], "S", [246, 240, 232]),
+    [T.SIGN_FOOD]: (p) => paintSign(p, [206, 122, 44], "F", [250, 244, 236]),
+    [T.SIGN_HOSPITAL]: (p) => paintSign(p, [238, 238, 234], "PLUS", [198, 46, 52]),
+    [T.SIGN_HOTEL]: (p) => paintSign(p, [96, 62, 148], "H", [246, 240, 232]),
+    [T.TABLE_TOP]: paintTableTop,
+    [T.TABLE_SIDE]: paintTableSide,
+    [T.CHAIR_TOP]: paintChairTop,
+    [T.CHAIR_SIDE]: paintChairSide,
+    [T.BED_TOP]: paintBedTop,
+    [T.BED_SIDE]: paintBedSide,
+    [T.SHELF]: paintShelf,
+    [T.LAMP]: paintLamp,
+    [T.COUNTER_TOP]: paintCounterTop,
+    [T.COUNTER_SIDE]: paintCounterSide,
+    [T.CRATE]: paintCrate,
+    [T.SAIL]: paintSail,
+    [T.BANNER]: paintBanner,
+    [T.COAL_ORE]: (p) => paintOre(p, [34, 32, 34], 2),
+    [T.GOLD_ORE]: (p) => paintOre(p, [226, 176, 62], 1),
+    [T.LADDER]: paintLadder
   };
   function buildTextures(seed = 20240613) {
     const tiles = [];
@@ -22059,6 +25857,84 @@
     } catch (e) {
     }
   }
+  function sweep(f0, f1, dur, vol, type = "sine") {
+    if (!ctx || !enabled) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0 * (0.9 + Math.random() * 0.2), t);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1e-4, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+      gain.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch (e) {
+    }
+  }
+  function chirp(f0, f1, dur, vol, count = 2, type = "sine") {
+    if (!ctx || !enabled) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      const t0 = ctx.currentTime;
+      for (let i = 0; i < count; i++) {
+        const t = t0 + i * (dur * 1.6);
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0 * (0.94 + Math.random() * 0.12), t);
+        osc.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.5);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 0.8, t + dur);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(1e-4, t);
+        gain.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25);
+        gain.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+    } catch (e) {
+    }
+  }
+  function roar(vol = 0.16) {
+    if (!ctx || !enabled || !noiseBuffer) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      const t = ctx.currentTime;
+      const dur = 1.5;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.loop = true;
+      src.playbackRate.value = 0.6;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(900, t);
+      filter.frequency.exponentialRampToValueAtTime(160, t + dur);
+      filter.Q.value = 3;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1e-4, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.25);
+      gain.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + dur + 0.05);
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(120, t);
+      osc.frequency.exponentialRampToValueAtTime(52, t + dur * 0.8);
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(1e-4, t);
+      g2.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.3);
+      g2.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+      osc.connect(g2).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    } catch (e) {
+    }
+  }
   var sfx = {
     breakBlock: (material) => play("break", material, 0.3),
     placeBlock: (material) => play("place", material, 0.28),
@@ -22068,11 +25944,16 @@
     poof: () => play("break", "soft", 0.18, 0.4),
     call: (rate = 1) => play("call", "soft", 0.09, rate),
     // villager mumbling: shorter and wooden rather than a distant lowing
-    villager: () => play("call", "wood", 0.08, 1.7)
+    villager: () => play("call", "wood", 0.08, 1.7),
+    // sea life: fish blub, dolphins whistle
+    seaCall: (species) => species.key === "dolphin" ? sweep(880, 2100, 0.2, 0.05, "triangle") : sweep(300 * (species.callRate || 1), 760 * (species.callRate || 1), 0.16, 0.05),
+    // birds: a sparrow chatters, a gull squawks once, a raven croaks
+    bird: (key) => key === "gull" ? chirp(1400, 2400, 0.13, 0.05, 1, "sawtooth") : key === "raven" ? chirp(520, 900, 0.2, 0.05, 2, "triangle") : chirp(2600, 4200, 0.07, 0.035, 3),
+    dragon: () => roar(0.14)
   };
 
   // src/save.js
-  var KEY = "mineqwhen-save-v1";
+  var KEY = "mineqwhen-save-v2";
   var EDIT_KEY_RE = /^-?\d+,-?\d+,-?\d+$/;
   function parseEdits(raw) {
     const out = [];
@@ -22140,8 +26021,9 @@
   var creatureMgr = null;
   var creatureRigs = /* @__PURE__ */ new Map();
   var lastCallTime = 0;
-  var lastVillageSeen = null;
+  var lastPlaceSeen = null;
   var villageCheckKey = "";
+  var lastDragonSeen = null;
   var worldSeed = 0;
   var playerSpawn = { x: 0.5, y: 40, z: 0.5 };
   var chunks = /* @__PURE__ */ new Map();
@@ -22236,7 +26118,7 @@
     g.setAttribute("normal", new Float32BufferAttribute(bucket.normals, 3));
     g.setAttribute("uv", new Float32BufferAttribute(bucket.uvs, 2));
     g.setAttribute("color", new Float32BufferAttribute(bucket.colors, 3));
-    g.setIndex(bucket.indices);
+    g.setIndex(new BufferAttribute(bucket.indices, 1));
     g.computeBoundingSphere();
     return g;
   }
@@ -22246,7 +26128,7 @@
       m.geometry.dispose();
     }
     chunk.meshes = [];
-    const buckets = meshChunk(getBlock, occludes, chunk.cx, chunk.cz);
+    const buckets = meshChunk(getBlock, occludes, chunk.cx, chunk.cz, chunk.data);
     const add = (bucket, material, order) => {
       const geo = bucketToGeometry(bucket);
       if (!geo) return;
@@ -22488,7 +26370,13 @@
         particleData.splice(i, 1);
         continue;
       }
-      p.vy -= 18 * dt;
+      if (p.bub) {
+        p.vy += 2.4 * dt;
+        if (p.vy > 1.5) p.vy = 1.5;
+        p.x += Math.sin(p.life * 8) * 0.015;
+      } else {
+        p.vy -= 18 * dt;
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.z += p.vz * dt;
@@ -22524,6 +26412,67 @@
       });
     }
   }
+  function spawnBubble(x, y, z) {
+    if (particleData.length >= MAX_PARTICLES) return;
+    particleData.push({
+      x: x + (Math.random() - 0.5) * 0.25,
+      y,
+      z: z + (Math.random() - 0.5) * 0.25,
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: 0.5 + Math.random() * 0.5,
+      vz: (Math.random() - 0.5) * 0.2,
+      life: 1.2 + Math.random() * 1.4,
+      r: 0.72,
+      g: 0.87,
+      b: 0.95,
+      bub: true
+    });
+  }
+  var bubbleT = 0;
+  function emitBubbles(dt) {
+    bubbleT -= dt;
+    if (bubbleT > 0) return;
+    bubbleT = 0.2;
+    const rate = 0.22;
+    for (const c of creatureMgr.creatures.values()) {
+      if (!c.species.aquatic || Math.random() > rate) continue;
+      const dx = c.x - player.x;
+      const dy = c.y - player.y;
+      const dz = c.z - player.z;
+      if (dx * dx + dy * dy + dz * dz > 256) continue;
+      spawnBubble(c.x, c.y + c.species.height * 0.7, c.z);
+    }
+  }
+  function nearestPlace(seed, gen2, x, z) {
+    const near = 120;
+    const city = nearestCity(seed, gen2, x, z, near);
+    if (city && city.dist < city.city.r + 24) {
+      return { id: "c" + city.city.id, name: city.city.name, label: "City of" };
+    }
+    const castle = nearestCastle(seed, gen2, x, z, near);
+    if (castle && castle.dist < castle.castle.r + 12) {
+      return { id: "k" + castle.castle.id, name: castle.castle.name, label: "Castle of" };
+    }
+    const port = nearestPort(seed, gen2, x, z, near);
+    if (port && port.dist < port.port.r + 12) {
+      return { id: "p" + port.port.id, name: port.port.name, label: "Port of" };
+    }
+    const village = nearestVillage(seed, gen2, x, z, near);
+    if (village && village.dist < village.village.r + 12) {
+      return { id: "v" + village.village.id, name: village.village.name, label: "Village of" };
+    }
+    return null;
+  }
+  function emitDragonBreath(dt) {
+    for (const mob of creatureMgr.creatures.values()) {
+      if (!mob.species.dragon || mob.roarT <= 0) continue;
+      if (Math.random() > dt * 14) continue;
+      const dx = Math.sin(mob.yaw);
+      const dz = -Math.cos(mob.yaw);
+      const reach = mob.species.breath || 2.2;
+      spawnPoofParticles(mob.x + dx * reach, mob.y + 0.4, mob.z + dz * reach, [1, 0.52, 0.14], 2);
+    }
+  }
   var chunkReady = (cx, cz) => {
     const ch = chunks.get(chunkKey(cx, cz));
     return !!(ch && ch.data);
@@ -22533,8 +26482,9 @@
     for (const [id, mob] of live) {
       let rig = creatureRigs.get(id);
       if (!rig) {
-        rig = buildCreatureRig(mob.species.key);
-        rig.group.scale.setScalar(0.94 + Math.random() * 0.12);
+        rig = buildCreatureRig(mob.species.key, mob.variant);
+        const base = rig.baseScale || 1;
+        rig.group.scale.setScalar(base * (0.94 + Math.random() * 0.12));
         scene.add(rig.group);
         creatureRigs.set(id, rig);
       }
@@ -22670,7 +26620,8 @@
   }
   function killCreature(mob) {
     sfx.poof();
-    spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key));
+    spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 16);
+    if (mob.species.aquatic) sfx.splash();
     creatureMgr.remove(mob.id);
   }
   function doPlace() {
@@ -22853,6 +26804,10 @@
       get creatures() {
         return creatureMgr ? creatureMgr.creatures : /* @__PURE__ */ new Map();
       },
+      // the manager itself: the spawn bookkeeping lives there
+      get manager() {
+        return creatureMgr;
+      },
       save: () => saveGame(),
       get fps() {
         return fpsEma;
@@ -22869,10 +26824,46 @@
       get seed() {
         return worldSeed;
       },
+      // the world's vertical bounds: the tests sample columns, so they need to
+      // know where the sky ends and where the sea starts
+      get worldHeight() {
+        return WORLD_HEIGHT;
+      },
+      get seaLevel() {
+        return SEA_LEVEL;
+      },
+      get treeLine() {
+        return TREE_LINE;
+      },
       getBlock,
       setBlock,
+      B,
+      // the block registry: the browser tests name blocks, not ids
       // villages are pure seed logic: handy to jump to one from the console
-      nearestVillage: (dist = 1024) => nearestVillage(worldSeed, gen, player.x, player.z, dist)
+      nearestVillage: (dist = 1024) => nearestVillage(worldSeed, gen, player.x, player.z, dist),
+      // ... and so is the nearest patch of water deep enough for sea life
+      nearestSea: (dist = 512, minDepth = 3) => nearestSea(gen, player.x, player.z, minDepth, dist),
+      nearestCity: (dist = 2048) => nearestCity(worldSeed, gen, player.x, player.z, dist),
+      nearestCastle: (dist = 4096) => nearestCastle(worldSeed, gen, player.x, player.z, dist),
+      nearestPort: (dist = 2048) => nearestPort(worldSeed, gen, player.x, player.z, dist),
+      nearestDragon: (dist = 8192) => nearestDragon(worldSeed, gen, player.x, player.z, dist),
+      // how many creatures actually have a rig in the scene, by kind: the
+      // browser test uses this instead of walking the scene graph
+      rigCount: () => {
+        const out = { total: creatureRigs.size, citizen: 0, villager: 0, flying: 0, dragon: 0, sea: 0, animal: 0 };
+        for (const id of creatureRigs.keys()) {
+          const mob = creatureMgr.creatures.get(id);
+          if (!mob) continue;
+          const sp = mob.species;
+          if (sp.key === "citizen") out.citizen++;
+          else if (sp.dragon) out.dragon++;
+          else if (sp.flying) out.flying++;
+          else if (sp.humanoid) out.villager++;
+          else if (sp.aquatic) out.sea++;
+          else out.animal++;
+        }
+        return out;
+      }
     };
     $("btn-play").disabled = false;
     $("btn-play").textContent = "Play";
@@ -23024,27 +27015,48 @@
       syncCreatureRigs(simDt);
       const nowMs = performance.now();
       for (const mob of creatureMgr.calls) {
-        if (nowMs - lastCallTime > 1400) {
-          if (mob.species.humanoid) sfx.villager();
-          else sfx.call(mob.species.callRate);
-          lastCallTime = nowMs;
-          break;
-        }
+        if (nowMs - lastCallTime <= 1400) break;
+        if (mob.species.aquatic && !player.inWater) continue;
+        if (mob.species.dragon) sfx.dragon();
+        else if (mob.species.flying) sfx.bird(mob.species.key);
+        else if (mob.species.humanoid) sfx.villager();
+        else if (mob.species.aquatic) sfx.seaCall(mob.species);
+        else sfx.call(mob.species.callRate);
+        lastCallTime = nowMs;
+        break;
+      }
+      for (const mob of creatureMgr.stranded) {
+        spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 10);
+      }
+      if (simDt > 0) {
+        emitBubbles(simDt);
+        emitDragonBreath(simDt);
       }
     }
     if (started && !paused) {
       const vkey = pcx + "," + pcz;
       if (vkey !== villageCheckKey) {
         villageCheckKey = vkey;
-        const near = nearestVillage(worldSeed, gen, player.x, player.z, 56);
-        if (near) {
-          if (near.village.id !== lastVillageSeen) {
-            lastVillageSeen = near.village.id;
-            toast("Village of " + near.village.name, 2600);
+        const place = nearestPlace(worldSeed, gen, player.x, player.z);
+        if (place) {
+          if (place.id !== lastPlaceSeen) {
+            lastPlaceSeen = place.id;
+            toast(place.label + " " + place.name, 2600);
           }
         } else {
-          lastVillageSeen = null;
+          lastPlaceSeen = null;
         }
+      }
+      const dragon = [...creatureMgr.creatures.values()].find((c) => c.species.dragon);
+      if (dragon) {
+        const dist = Math.hypot(dragon.x - player.x, dragon.z - player.z);
+        if (dist < 240 && lastDragonSeen !== dragon.id) {
+          lastDragonSeen = dragon.id;
+          toast("A dragon circles over the peaks", 3200);
+          sfx.dragon();
+        }
+      } else {
+        lastDragonSeen = null;
       }
     }
     if (!started) {
@@ -23091,7 +27103,13 @@
     }
     updateParticles(dt);
     if (showDebug) {
-      $("debug").innerHTML = `FPS ${fpsEma.toFixed(0)}<br>XYZ ${player.x.toFixed(1)} / ${player.y.toFixed(1)} / ${player.z.toFixed(1)}<br>chunk ${pcx}, ${pcz} \xB7 loaded ${chunks.size}<br>mobs ${creatureMgr ? creatureMgr.creatures.size : 0}` + (creatureMgr && creatureMgr.villagerCount ? ` (${creatureMgr.villagerCount} villagers)` : "") + `<br>tris ${renderer.info.render.triangles.toLocaleString()}<br>${player.flying ? "flying" : player.inWater ? "swimming" : player.onGround ? "ground" : "air"}<br>seed ${worldSeed}`;
+      const pop = [];
+      if (creatureMgr && creatureMgr.villagerCount) pop.push(`${creatureMgr.villagerCount} villagers`);
+      if (creatureMgr && creatureMgr.citizenCount) pop.push(`${creatureMgr.citizenCount} citizens`);
+      if (creatureMgr && creatureMgr.seaCount) pop.push(`${creatureMgr.seaCount} sea`);
+      if (creatureMgr && creatureMgr.birdCount) pop.push(`${creatureMgr.birdCount} birds`);
+      if (creatureMgr && creatureMgr.dragonCount) pop.push(`${creatureMgr.dragonCount} dragon`);
+      $("debug").innerHTML = `FPS ${fpsEma.toFixed(0)}<br>XYZ ${player.x.toFixed(1)} / ${player.y.toFixed(1)} / ${player.z.toFixed(1)}<br>chunk ${pcx}, ${pcz} \xB7 loaded ${chunks.size}<br>mobs ${creatureMgr ? creatureMgr.creatures.size : 0}` + (pop.length ? ` (${pop.join(", ")})` : "") + `<br>tris ${renderer.info.render.triangles.toLocaleString()}<br>${player.flying ? "flying" : player.inWater ? "swimming" : player.onGround ? "ground" : "air"}<br>seed ${worldSeed}`;
     }
     renderer.render(scene, camera);
   }

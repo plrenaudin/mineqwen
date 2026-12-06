@@ -1,6 +1,9 @@
 // World persistence via localStorage: block edits + player state.
 
-const KEY = 'mineqwhen-save-v1';
+// v2: the world got twice as tall (and the sea twice as deep), so every saved
+// position and edit from v1 would now be buried in a mountain or floating over
+// the sea. Old saves are simply not read.
+const KEY = 'mineqwhen-save-v2';
 
 const EDIT_KEY_RE = /^-?\d+,-?\d+,-?\d+$/;
 

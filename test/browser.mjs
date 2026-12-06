@@ -178,7 +178,7 @@ try {
     const p = mq.player;
     const x = Math.floor(p.x) + 1, z = Math.floor(p.z);
     let top = 1;
-    for (let y = 60; y > 0; y--) {
+    for (let y = mq.worldHeight - 1; y > 0; y--) {
       const id = mq.getBlock(x, y, z);
       if (id !== 0 && id !== 10) { top = y; break; }
     }
@@ -232,23 +232,43 @@ try {
   // regression: breaking a block under water floods the hole. It used to stay
   // a dry pocket, and the water ceiling above it rendered as a floating sheet
   // of water — "a second layer of water under water".
-  const ocean = { x: -910, z: 440 }; // seed 424242: sea floor y=19, water 20..24
+  // seed 424242: a deep-water column a couple of hundred blocks from spawn,
+  // so the suite can fly there and back without streaming the whole map
+  const ocean = { x: 9, z: 183 };
   await page.evaluate((o) => {
-    const p = window.__mq.player;
+    const mq = window.__mq;
+    const p = mq.player;
     p.flying = true;
-    p.x = o.x + 0.5; p.z = o.z + 0.5; p.y = 22.5;
+    p.x = o.x + 0.5; p.z = o.z + 0.5; p.y = mq.seaLevel + 4;
     p.vx = p.vy = p.vz = 0;
     p.yaw = 0; p.pitch = -1.4; // look straight down at the sea floor
   }, ocean);
   await sleep(4000); // stream chunks in around the new position
   // (getBlock reports unloaded chunks as stone, so verify the column shape
   // only after the stream around the new position has arrived)
-  const oceanOk = await page.evaluate((o) => {
+  const column = await page.evaluate((o) => {
     const mq = window.__mq;
-    return mq.getBlock(o.x, 20, o.z) === 10 && mq.getBlock(o.x, 24, o.z) === 10 &&
-      mq.getBlock(o.x, 19, o.z) !== 0 && mq.getBlock(o.x, 19, o.z) !== 10;
+    let floorY = -1;
+    for (let y = mq.seaLevel - 1; y > 1; y--) {
+      const id = mq.getBlock(o.x, y, o.z);
+      if (id !== 0 && id !== 10) { floorY = y; break; }
+    }
+    return { floorY, depth: mq.seaLevel - floorY };
   }, ocean);
-  check('known ocean column exists', oceanOk, JSON.stringify(ocean));
+  const oceanOk = column.floorY > 5 && column.depth >= 10;
+  check('known ocean column exists', oceanOk, JSON.stringify({ ...ocean, ...column }));
+  if (oceanOk) {
+    console.log(`    (ocean at ${ocean.x},${ocean.z}: floor y=${column.floorY}, ${column.depth} deep)`);
+    // drop into the water column, a few blocks above the floor
+    await page.evaluate((c) => {
+      const p = window.__mq.player;
+      p.flying = false;
+      p.x = c.x + 0.5; p.z = c.z + 0.5; p.y = c.floorY + 3.5;
+      p.vy = 0;
+      p.yaw = 0; p.pitch = -1.4;
+    }, { ...ocean, ...column });
+    await sleep(600);
+  }
   if (oceanOk) {
     const seaHit = await page.evaluate(() => {
       const mq = window.__mq;
@@ -300,7 +320,7 @@ try {
   await sleep(400);
   const paused = await page.evaluate(() => ({
     pauseVisible: getComputedStyle(document.getElementById('overlay-pause')).display !== 'none',
-    saved: !!localStorage.getItem('mineqwhen-save-v1'),
+    saved: Object.keys(localStorage).some((k) => k.startsWith('mineqwhen-save')),
   }));
   check('Escape pauses and shows menu', paused.pauseVisible);
   check('world autosaved to localStorage', paused.saved);
@@ -324,7 +344,7 @@ try {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
           const x = px + dx, z = pz + dz;
           let h = -1;
-          for (let y = 60; y > 0; y--) {
+          for (let y = mq.worldHeight - 1; y > 0; y--) {
             if (mq.getBlock(x, y, z) !== 0) { h = y; break; }
           }
           if (h < 0 || ![1, 2, 3, 4].includes(mq.getBlock(x, h, z))) continue;
@@ -346,7 +366,10 @@ try {
   const shot = await page.screenshot({ path: '/tmp/mq-game.png' });
   const png = PNG.sync.read(shot);
   const terrainColors = countColorsRegion(png, 4, 0.4);
-  check('terrain renders rich detail', terrainColors > 500, `colors=${terrainColors}`);
+  // The world is twice as tall as it used to be, so a level view is more often
+  // one long grassy slope: 400 distinct colours still means "textured terrain,
+  // not a blank quad".
+  check('terrain renders rich detail', terrainColors > 400, `colors=${terrainColors}`);
 
   // sky: sweep yaw until a top-edge sample lands on open sky, then check blue
   let skyOk = false;
@@ -435,7 +458,7 @@ try {
       await page.evaluate((v) => {
         const p = window.__mq.player;
         p.flying = true;
-        p.x = v.x + 0.5; p.z = v.z + 0.5; p.y = 48;
+        p.x = v.x + 0.5; p.z = v.z + 0.5; p.y = window.__mq.seaLevel + 24;
         p.vx = p.vy = p.vz = 0;
       }, village);
       await sleep(3500);
@@ -443,7 +466,7 @@ try {
         const mq = window.__mq;
         const p = mq.player;
         let h = -1;
-        for (let y = 60; y > 0; y--) {
+        for (let y = mq.worldHeight - 1; y > 0; y--) {
           if (mq.getBlock(v.x, y, v.z) !== 0) { h = y; break; }
         }
         p.flying = false;
@@ -454,12 +477,14 @@ try {
       await sleep(3000); // let the herd spawn and the chunks around it mesh
 
       const readHerd = () => page.evaluate(() => {
+        const mq = window.__mq;
         const out = [];
-        for (const c of window.__mq.creatures.values()) {
+        for (const c of mq.creatures.values()) {
           if (c.species.key !== 'villager') continue;
           out.push({
-            id: c.id, x: c.x, y: c.y, z: c.z,
+            id: c.id, x: +c.x.toFixed(2), y: +c.y.toFixed(2), z: +c.z.toFixed(2),
             onGround: c.onGround,
+            below: mq.B && mq.getBlock(Math.floor(c.x), Math.floor(c.y - 1.1), Math.floor(c.z)),
             leash: Math.hypot(c.x - c.home.x, c.z - c.home.z),
           });
         }
@@ -470,7 +495,15 @@ try {
       check('villagers spawn in the village', herd.length >= 1, `villagers=${herd.length}`);
       check('villagers stay leashed to their village',
         herd.every((c) => c.leash <= village.r + 8), JSON.stringify(herd.map((c) => c.leash.toFixed(1))));
-      check('villagers stand on the ground', herd.every((c) => c.onGround));
+      // One frame of a villager mid-fall is not a bug — the herd spawns the
+      // moment the chunks arrive, so let them land before judging.
+      let landed = herd;
+      for (let i = 0; i < 8 && !landed.every((c) => c.onGround); i++) {
+        await sleep(400);
+        landed = await readHerd();
+      }
+      check('villagers stand on the ground', landed.every((c) => c.onGround),
+        JSON.stringify(landed.filter((c) => !c.onGround)));
       check('villager positions are finite',
         herd.every((c) => Number.isFinite(c.x + c.y + c.z)));
 
@@ -522,6 +555,385 @@ try {
 
   // regression: world edits must survive a full quit & reopen. Place a block,
   // save, reload the page from scratch and check the block is still there.
+  // sea life: dive into the nearest water deep enough to hold a shoal, and
+  // check the fish are there, in the water, moving, and actually drawn.
+  console.log('sealife:');
+  {
+    const sea = await page.evaluate(() => window.__mq.nearestSea(1200, 4));
+    check('seed 424242 holds water deep enough for sea life', sea !== null, JSON.stringify(sea));
+    if (sea) {
+      console.log(`    (sea at ${sea.x},${sea.z}: floor y=${sea.floorY}, ${sea.depth} deep)`);
+      // hover above it first: the column scan and the spawner need loaded chunks
+      await page.evaluate((s) => {
+        const p = window.__mq.player;
+        p.flying = true;
+        p.x = s.x + 0.5; p.z = s.z + 0.5; p.y = window.__mq.seaLevel + 24;
+        p.vx = p.vy = p.vz = 0;
+      }, sea);
+      await sleep(4000);
+      await page.evaluate((s) => {
+        const p = window.__mq.player;
+        p.flying = false;
+        p.y = s.floorY + 2.2;   // mid-water
+        p.vy = 0;
+        p.yaw = 0.7; p.pitch = -0.1;
+      }, sea);
+      await sleep(5000); // let the shoals spawn and settle
+
+      check('the player is actually underwater',
+        await page.evaluate(() => window.__mq.player.underwater));
+
+      const readSea = () => page.evaluate(() => [...window.__mq.creatures.values()]
+        .filter((c) => c.species.aquatic)
+        .map((c) => ({
+          id: c.id,
+          key: c.species.key,
+          x: c.x, y: c.y, z: c.z,
+          h: c.species.height,
+          mid: window.__mq.getBlock(Math.floor(c.x), Math.floor(c.y + c.species.height * 0.5), Math.floor(c.z)),
+          near: Math.hypot(c.x - window.__mq.player.x, c.z - window.__mq.player.z) < 64,
+        })));
+
+      const shoal = await readSea();
+      check('sea life spawns in the water', shoal.length >= 1, `sea=${shoal.length}`);
+      console.log(`    (${shoal.length} sea creatures: ${
+        [...shoal.reduce((m, c) => m.set(c.key, (m.get(c.key) || 0) + 1), new Map())].map(([k, n]) => `${k}x${n}`).join(', ')})`);
+      check('sea life is a known species',
+        shoal.every((c) => ['fish', 'squid', 'octopus', 'dolphin'].includes(c.key)),
+        JSON.stringify([...new Set(shoal.map((c) => c.key))]));
+      check('sea life stays submerged', shoal.every((c) => c.mid === 10), JSON.stringify(shoal.map((c) => c.mid)));
+      check('sea life has finite positions', shoal.every((c) => Number.isFinite(c.x + c.y + c.z)));
+      check('sea life spawns near the player, not across the map',
+        shoal.some((c) => c.near), JSON.stringify(shoal.map((c) => c.near)));
+
+      // every one of them must have a rig standing at its position in the scene
+      const rigged = await page.evaluate(() => {
+        const pts = [];
+        window.__mq.scene.traverse((o) => { if (o.isGroup) pts.push(o.position); });
+        return [...window.__mq.creatures.values()]
+          .filter((c) => c.species.aquatic)
+          .every((c) => pts.some((p) => Math.abs(p.x - c.x) < 0.01 && Math.abs(p.z - c.z) < 0.01));
+      });
+      check('every sea creature has a model in the scene', rigged);
+
+      // and they swim, rather than sinking to the bottom and staying there
+      await sleep(3000);
+      const later = await readSea();
+      let swam = 0;
+      for (const a of shoal) {
+        const b = later.find((c) => c.id === a.id);
+        if (b) swam = Math.max(swam, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
+      }
+      check('sea life moves around', swam > 0.2, `furthest step ${swam.toFixed(2)}`);
+
+      await page.screenshot({ path: '/tmp/mq-sealife.png' });
+    }
+  }
+
+  console.log('cities:');
+  {
+    const city = await page.evaluate(() => {
+      const found = window.__mq.nearestCity(3000);
+      if (!found) return null;
+      const c = found.city;
+      return {
+        id: c.id, name: c.name, x: c.x, z: c.z, r: c.r, base: c.base,
+        plots: c.plots.length,
+        landmarks: c.landmarks.map((l) => l.kind).sort(),
+      };
+    });
+    check('seed 424242 has a city within 3000 blocks', city !== null, JSON.stringify(city));
+    if (city) {
+      console.log(`    (city "${city.name}" at ${city.x},${city.z}: ${city.plots} plots, ${city.landmarks.join('/')})`);
+      // hover above the city so the chunks stream in, then stand on the plaza
+      await page.evaluate((c) => {
+        const p = window.__mq.player;
+        p.flying = true;
+        p.x = c.x + 0.5; p.z = c.z + 0.5; p.y = c.base + 40;
+        p.vx = p.vy = p.vz = 0;
+        p.pitch = -0.5;
+      }, city);
+      await sleep(7000);
+      const street = await page.evaluate((c) => {
+        const mq = window.__mq;
+        const p = mq.player;
+        let h = -1;
+        for (let y = mq.worldHeight - 1; y > 0; y--) {
+          if (mq.getBlock(c.x, y, c.z) !== 0) { h = y; break; }
+        }
+        p.flying = false;
+        p.y = h + 1;
+        p.vy = 0;
+        p.yaw = 0; p.pitch = 0;
+        return { h };
+      }, city);
+      await sleep(6000); // let the crowd spawn and the streets mesh
+
+      check('the city has a plaza to stand on', street.h > 0, JSON.stringify(street));
+      check('the city is above water', street.h > 44, `h=${street.h}`);
+
+      const crowd = await page.evaluate(() => [...window.__mq.creatures.values()]
+        .filter((c) => c.species.key === 'citizen')
+        .map((c) => ({ id: c.id, x: c.x, y: c.y, z: c.z, onGround: c.onGround, variant: c.variant })));
+      check('the city has a crowd', crowd.length >= 5, `citizens=${crowd.length}`);
+      console.log(`    (${crowd.length} citizens, variants ${[...new Set(crowd.map((c) => c.variant))].join(',')})`);
+      check('citizens stand on the streets', crowd.length === 0 || crowd.every((c) => c.onGround));
+      check('citizens come in different outfits',
+        crowd.length < 2 || new Set(crowd.map((c) => c.variant)).size > 1,
+        [...new Set(crowd.map((c) => c.variant))].join(','));
+      check('citizens have finite positions',
+        crowd.every((c) => Number.isFinite(c.x + c.y + c.z)));
+      check('every citizen has a model in the scene', await page.evaluate(() => {
+        const rigs = window.__mq.rigCount();
+        return rigs.citizen >= Math.min(3, rigs.total);
+      }));
+
+      // the city is built: roads, landmark signage and something to look at
+      const built = await page.evaluate((c) => {
+        const mq = window.__mq;
+        const tally = {};
+        for (let dx = -c.r; dx <= c.r; dx += 1) {
+          for (let dz = -c.r; dz <= c.r; dz += 1) {
+            const x = c.x + dx;
+            const z = c.z + dz;
+            for (let y = c.base - 2; y <= c.base + 12; y++) {
+              const id = mq.getBlock(x, y, z);
+              if (id === 0) continue;
+              tally[id] = (tally[id] || 0) + 1;
+            }
+          }
+        }
+        return tally;
+      }, city);
+      const ids = await page.evaluate(() => window.__mq.B);
+      const asphalt = built[ids.ASPHALT] || 0;
+      const marble = built[ids.MARBLE] || 0;
+      const signs = [ids.SIGN_CINEMA, ids.SIGN_BANK, ids.SIGN_SHOP, ids.SIGN_FOOD,
+        ids.SIGN_HOSPITAL, ids.SIGN_HOTEL].reduce((n, id) => n + (built[id] || 0), 0);
+      check('the city has roads', asphalt > 200, JSON.stringify({ asphalt }));
+      check('the city has marble buildings', marble > 100, JSON.stringify({ marble }));
+      check('the city has signage', signs > 0, JSON.stringify({ signs }));
+      check('the city has multi-storey buildings',
+        Object.values(built).reduce((a, b) => a + b, 0) > 20000,
+        String(Object.values(built).reduce((a, b) => a + b, 0)));
+
+      // walking into a city announces it, like a village does
+      const announced = await page.evaluate(() => document.getElementById('toast').textContent);
+      check('walking into the city announces it', /^City of /.test(announced), announced);
+
+      await page.screenshot({ path: '/tmp/mq-city.png' });
+    }
+  }
+
+  console.log('castles and ports:');
+  {
+    const castle = await page.evaluate(() => {
+      const found = window.__mq.nearestCastle(4000);
+      return found ? { ...found.castle, dist: found.dist } : null;
+    });
+    check('seed 424242 has a castle within 4000 blocks', castle !== null, JSON.stringify(castle));
+    if (castle) {
+      console.log(`    (castle "${castle.name}" at ${castle.x},${castle.z}, ${Math.round(castle.dist)} away)`);
+      await page.evaluate((c) => {
+        const p = window.__mq.player;
+        p.flying = true;
+        p.x = c.x + 0.5; p.z = c.z + 0.5; p.y = c.base + 46;
+        p.vx = p.vy = p.vz = 0;
+        p.pitch = -0.6;
+      }, castle);
+      await sleep(7000);
+      const keep = await page.evaluate((c) => {
+        const mq = window.__mq;
+        let masonry = 0;
+        let slate = 0;
+        let banner = 0;
+        for (let dx = -c.r; dx <= c.r; dx += 1) {
+          for (let dz = -c.r; dz <= c.r; dz += 1) {
+            for (let y = c.base - 1; y <= c.base + 26; y++) {
+              const id = mq.getBlock(c.x + dx, y, c.z + dz);
+              if (id === mq.B.STONE_BRICK) masonry++;
+              else if (id === mq.B.SLATE) slate++;
+              else if (id === mq.B.BANNER) banner++;
+            }
+          }
+        }
+        return { masonry, slate, banner };
+      }, castle);
+      check('the castle is built of dressed stone', keep.masonry > 500, JSON.stringify(keep));
+      check('the castle has slate spires', keep.slate > 20, JSON.stringify(keep));
+      check('the castle flies banners', keep.banner > 0, JSON.stringify(keep));
+      await page.screenshot({ path: '/tmp/mq-castle.png' });
+    }
+
+    const port = await page.evaluate(() => {
+      const found = window.__mq.nearestPort(3000);
+      return found ? { ...found.port, dist: found.dist } : null;
+    });
+    check('seed 424242 has a port within 3000 blocks', port !== null, JSON.stringify(port));
+    if (port) {
+      console.log(`    (port "${port.name}" at ${port.x},${port.z}, quay y=${port.h})`);
+      await page.evaluate((p) => {
+        const pl = window.__mq.player;
+        pl.flying = true;
+        // stand back on the landward side of the quay and look out to sea,
+        // the way the pier points
+        pl.x = p.x - p.dir[0] * 16 + 0.5;
+        pl.z = p.z - p.dir[1] * 16 + 0.5;
+        pl.y = p.h + 14;
+        pl.vx = pl.vy = pl.vz = 0;
+        pl.yaw = Math.atan2(-p.dir[0], -p.dir[1]);   // the camera looks down -Z
+        pl.pitch = -0.35;
+      }, port);
+      await sleep(7000);
+      const harbour = await page.evaluate((p) => {
+        const mq = window.__mq;
+        let planks = 0;
+        let sails = 0;
+        let water = 0;
+        for (let dx = -30; dx <= 30; dx += 1) {
+          for (let dz = -30; dz <= 30; dz += 1) {
+            for (let y = p.h - 6; y <= p.h + 12; y++) {
+              const id = mq.getBlock(p.x + dx, y, p.z + dz);
+              if (id === mq.B.PLANKS) planks++;
+              else if (id === mq.B.SAIL) sails++;
+              else if (id === mq.B.WATER) water++;
+            }
+          }
+        }
+        return { planks, sails, water };
+      }, port);
+      check('the port has a pier and boats', harbour.planks > 100, JSON.stringify(harbour));
+      check('the port has boats under sail', harbour.sails > 0, JSON.stringify(harbour));
+      check('the port is on the sea', harbour.water > 500, JSON.stringify(harbour));
+      await page.screenshot({ path: '/tmp/mq-port.png' });
+    }
+  }
+
+  console.log('sky:');
+  {
+    // birds are everywhere: whatever the player is standing on, the sky above
+    // should be busy
+    const flock = await page.evaluate(() => {
+      const p = window.__mq.player;
+      const birds = [...window.__mq.creatures.values()].filter((c) => c.species.flying);
+      return birds.map((c) => ({
+        id: c.id,
+        key: c.species.key,
+        x: c.x, y: c.y, z: c.z,
+        dragon: !!c.species.dragon,
+      }));
+    });
+    const birds = flock.filter((b) => !b.dragon);
+    const dragons = flock.filter((b) => b.dragon);
+    check('the sky has birds', birds.length >= 3, `birds=${birds.length}`);
+    console.log(`    (${birds.length} birds: ${
+      [...new Set(birds.map((b) => b.key))].join(', ')}${dragons.length ? `, ${dragons.length} dragon` : ''})`);
+    check('birds are a known species',
+      birds.every((b) => ['sparrow', 'gull', 'raven'].includes(b.key)));
+    check('birds fly above the ground', await page.evaluate(() => {
+      const mq = window.__mq;
+      return [...mq.creatures.values()].filter((c) => c.species.flying && !c.species.dragon)
+        .every((c) => {
+          let ground = -1;
+          for (let y = Math.min(mq.worldHeight - 1, Math.floor(c.y)); y > 0; y--) {
+            const id = mq.getBlock(Math.floor(c.x), y, Math.floor(c.z));
+            if (id !== 0 && id !== 10) { ground = y; break; }
+          }
+          return c.y >= ground + 2;
+        });
+    }));
+    check('birds have models in the scene', await page.evaluate(() => {
+      const rigs = window.__mq.rigCount();
+      return rigs.flying >= Math.min(3, rigs.total);
+    }));
+
+    // they move: sample twice
+    const before = await page.evaluate(() => [...window.__mq.creatures.values()]
+      .filter((c) => c.species.flying).map((c) => ({ id: c.id, x: c.x, z: c.z })));
+    await sleep(2500);
+    const after = await page.evaluate(() => [...window.__mq.creatures.values()]
+      .filter((c) => c.species.flying)
+      .map((c) => ({ id: c.id, x: c.x, z: c.z, y: c.y })));
+    const byId = new Map(after.map((a) => [a.id, a]));
+    let moved = 0;
+    for (const b of before) {
+      const a = byId.get(b.id);
+      if (a) moved = Math.max(moved, Math.hypot(a.x - b.x, a.z - b.z));
+    }
+    check('birds keep flying', moved > 1, `furthest ${moved.toFixed(1)} blocks`);
+    const worldHeight = await page.evaluate(() => window.__mq.worldHeight);
+    check('birds stay inside the world',
+      after.every((b) => b.y > 0 && b.y < worldHeight));
+
+    // dragons: rare, high, and findable from the console
+    const dragon = await page.evaluate(() => {
+      const found = window.__mq.nearestDragon(6000);
+      return found ? { ...found.dragon, dist: found.dist } : null;
+    });
+    check('a dragon territory exists nearby', dragon !== null, JSON.stringify(dragon));
+    if (dragon) {
+      console.log(`    (dragon "${dragon.name}" territory at ${dragon.x},${dragon.z}, cruising y=${Math.round(dragon.y)})`);
+      check('dragons cruise high above the peaks', dragon.y > 80, `y=${dragon.y}`);
+      // fly up to it and make sure it renders and behaves
+      await page.evaluate((d) => {
+        const p = window.__mq.player;
+        p.flying = true;
+        p.x = d.x; p.z = d.z; p.y = d.y + 6;
+        p.vx = p.vy = p.vz = 0;
+      }, dragon);
+      await sleep(6000);
+      // report the manager's bookkeeping too: an empty sky is only a bug if
+      // the spawn pass really had nothing to place
+      const sky = await page.evaluate(() => {
+        const mq = window.__mq;
+        const m = mq.manager;
+        const out = [];
+        for (const c of mq.creatures.values()) {
+          if (!c.species.dragon) continue;
+          out.push({ id: c.id, x: Math.round(c.x), y: Math.round(c.y), z: Math.round(c.z), hp: c.hp });
+        }
+        return {
+          dragons: out,
+          aloft: m ? m.dragonCount : -1,
+          pos: [Math.round(mq.player.x), Math.round(mq.player.y), Math.round(mq.player.z)],
+          chunks: mq.chunks.size,
+        };
+      });
+      const aloft = sky.dragons;
+      check('the dragon is spawned once the player is close', aloft.length >= 1, JSON.stringify(sky));
+      if (aloft.length) {
+        check('the dragon flies high', aloft.every((d) => d.y > 60), JSON.stringify(aloft));
+        check('the dragon has a model', await page.evaluate(() => window.__mq.rigCount().dragon >= 1));
+        // fly alongside it and turn to face it, then take the shot
+        await page.evaluate(() => {
+          const mq = window.__mq;
+          const pl = mq.player;
+          let target = null;
+          for (const c of mq.creatures.values()) if (c.species.dragon) { target = c; break; }
+          if (!target) return;
+          pl.flying = true;
+          pl.x = target.x - 14; pl.z = target.z - 6; pl.y = target.y + 2;
+          pl.vx = pl.vy = pl.vz = 0;
+        });
+        await sleep(700);
+        await page.evaluate(() => {
+          const mq = window.__mq;
+          const pl = mq.player;
+          let target = null;
+          for (const c of mq.creatures.values()) if (c.species.dragon) { target = c; break; }
+          if (!target) return;
+          const dx = target.x - pl.x;
+          const dy = (target.y + 1) - pl.eyeY();
+          const dz = target.z - pl.z;
+          pl.yaw = Math.atan2(-dx, -dz);
+          pl.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+        });
+        await sleep(500);
+        await page.screenshot({ path: '/tmp/mq-dragon.png' });
+      }
+    }
+  }
+
   const pre = await page.evaluate(() => {
     const mq = window.__mq;
     const p = mq.player;

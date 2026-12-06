@@ -20,7 +20,7 @@ import { initAudio, resumeAudio, sfx } from './audio.js';
 import { loadSave, writeSave, clearSave, parseEdits } from './save.js';
 
 // ---------------------------------------------------------------- constants
-const CHUNK_RADIUS = 6;        // loaded/meshed radius in chunks
+const CHUNK_RADIUS = 8;        // loaded/meshed radius in chunks (128 blocks)
 const UNLOAD_RADIUS = CHUNK_RADIUS + 2;
 const MESH_MARGIN = 3;         // chunks that must have data before meshing
 const GEN_BUDGET = 2;          // chunk generations per frame
@@ -32,6 +32,11 @@ const SKY_TOP = new THREE.Color(0.27, 0.47, 0.82);
 const SKY_HORIZON = new THREE.Color(0.76, 0.86, 0.95);
 const FOG_COLOR = new THREE.Color(0.76, 0.86, 0.95);
 const WATER_FOG = new THREE.Color(0.08, 0.22, 0.4);
+// The fog *is* the view distance: it has to be fully opaque before the last
+// loaded chunk runs out (CHUNK_RADIUS * 16 blocks on an axis, further on a
+// diagonal) or the world ends in a hard edge you can see across the map.
+const FOG_NEAR = 36;
+const FOG_FAR = CHUNK_RADIUS * CHUNK_X + 8;
 const SUN_DIR = new THREE.Vector3(0.5, 0.8, 0.35).normalize();
 
 // ------------------------------------------------------------------- state
@@ -239,7 +244,7 @@ function initScene() {
   renderer.setClearColor(FOG_COLOR);
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(FOG_COLOR, 36, CHUNK_RADIUS * CHUNK_X + 6);
+  scene.fog = new THREE.Fog(FOG_COLOR, FOG_NEAR, FOG_FAR);
 
   camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1500);
   camera.rotation.order = 'YXZ';
@@ -1198,8 +1203,8 @@ function frame(now) {
       renderer.setClearColor(WATER_FOG);
     } else {
       scene.fog.color.copy(FOG_COLOR);
-      scene.fog.near = 36;
-      scene.fog.far = CHUNK_RADIUS * CHUNK_X + 6;
+      scene.fog.near = FOG_NEAR;
+      scene.fog.far = FOG_FAR;
       renderer.setClearColor(FOG_COLOR);
     }
   }

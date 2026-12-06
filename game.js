@@ -22156,6 +22156,7 @@
     }
   };
   function meshChunk(getBlock2, occ, cx, cz, data) {
+    buildUVs();
     const solid = new Bucket();
     const cutout = new Bucket();
     const water = new Bucket();
@@ -22248,7 +22249,6 @@
         }
       }
     }
-    buildUVs();
     return { solid: solid.out(), cutout: cutout.out(), water: water.out() };
   }
   function cornerAO(at, wx, y, wz, f, ci) {
@@ -25994,7 +25994,7 @@
   }
 
   // src/main.js
-  var CHUNK_RADIUS = 6;
+  var CHUNK_RADIUS = 8;
   var UNLOAD_RADIUS = CHUNK_RADIUS + 2;
   var GEN_BUDGET = 2;
   var MESH_BUDGET = 3;
@@ -26004,6 +26004,8 @@
   var SKY_HORIZON = new Color(0.76, 0.86, 0.95);
   var FOG_COLOR = new Color(0.76, 0.86, 0.95);
   var WATER_FOG = new Color(0.08, 0.22, 0.4);
+  var FOG_NEAR = 36;
+  var FOG_FAR = CHUNK_RADIUS * CHUNK_X + 8;
   var SUN_DIR = new Vector3(0.5, 0.8, 0.35).normalize();
   var $ = (id) => document.getElementById(id);
   var renderer;
@@ -26187,7 +26189,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(FOG_COLOR);
     scene = new Scene();
-    scene.fog = new Fog(FOG_COLOR, 36, CHUNK_RADIUS * CHUNK_X + 6);
+    scene.fog = new Fog(FOG_COLOR, FOG_NEAR, FOG_FAR);
     camera = new PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1500);
     camera.rotation.order = "YXZ";
     const hemi = new HemisphereLight(13624575, 10129270, 0.45);
@@ -27089,8 +27091,8 @@
         renderer.setClearColor(WATER_FOG);
       } else {
         scene.fog.color.copy(FOG_COLOR);
-        scene.fog.near = 36;
-        scene.fog.far = CHUNK_RADIUS * CHUNK_X + 6;
+        scene.fog.near = FOG_NEAR;
+        scene.fog.far = FOG_FAR;
         renderer.setClearColor(FOG_COLOR);
       }
     }

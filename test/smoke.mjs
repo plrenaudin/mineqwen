@@ -1,7 +1,7 @@
 // Smoke tests for the pure-logic modules (no DOM, no WebGL).
 // Run: node test/smoke.mjs
 
-import { Noise, hash2 } from '../src/noise.js';
+import { Noise, hash2, mulberry32 } from '../src/noise.js';
 import { B, BLOCKS, HOTBAR } from '../src/blocks.js';
 import {
   WorldGen, findSpawn, chunkIndex, CHUNK_X, CHUNK_Z, WORLD_HEIGHT, SEA_LEVEL, TREE_LINE,
@@ -196,6 +196,20 @@ console.log('mesher:');
     }
   }
   check('tileUV in [0,1]', uvOk);
+
+  // The very first chunk of a session has to come out with real UVs. buildUVs()
+  // used to run at the *end* of meshChunk, so chunk one meshed against an empty
+  // table: every UV was 0, every face sampled the atlas corner, and the chunk
+  // the player spawns in rendered as one black patch until an edit remeshed it.
+  // Only a fresh module instance can show that, hence the cache-busting import.
+  const cold = await import('../src/mesher.js?cold=' + Date.now());
+  const coldMesh = cold.meshChunk(getBlock, occ, 0, 0);
+  let coldUvOk = !coldMesh.solid.isEmpty();
+  for (let i = 0; i < coldMesh.solid.uvs.length; i++) {
+    if (!(coldMesh.solid.uvs[i] > 0)) { coldUvOk = false; break; }
+  }
+  check('the first chunk meshed already has UVs', coldUvOk,
+    `uv[0..3]=${Array.from(coldMesh.solid.uvs.slice(0, 4))}`);
 
   // water meshing: water block with air above gets lowered top
   const w2 = new Map();
@@ -437,15 +451,24 @@ console.log('creatures:');
   check('creature lands on ground', c.onGround && Math.abs(c.y - 11) < 0.02, `y=${c.y}`);
 
   // ---- wanders without falling or leaving the ground
-  // (1800 frames, not 900: the state machine is random, and a short window
-  // occasionally catches an animal that only ever chose to graze)
+  // The wander AI draws from Math.random, so this window used to be a coin
+  // flip: widening it from 900 to 1800 frames only made the coin land heads
+  // ~9 times in 10, and a run where the animal happened to pick "graze" over
+  // and over turned the suite red for no reason. Pin the RNG instead — the
+  // point of the check is that it *can* walk, not that it does on this run.
+  const realRandom = Math.random;
   const x0 = c.x, z0 = c.z;
   let maxDist = 0;
   let fellThrough = false;
-  for (let i = 0; i < 1800; i++) {
-    c.update(1 / 60, flat);
-    maxDist = Math.max(maxDist, Math.hypot(c.x - x0, c.z - z0));
-    if (c.y < 10.5) { fellThrough = true; break; }
+  Math.random = mulberry32(0x51de);
+  try {
+    for (let i = 0; i < 1800; i++) {
+      c.update(1 / 60, flat);
+      maxDist = Math.max(maxDist, Math.hypot(c.x - x0, c.z - z0));
+      if (c.y < 10.5) { fellThrough = true; break; }
+    }
+  } finally {
+    Math.random = realRandom;
   }
   check('creature wanders', maxDist > 0.5, `moved ${maxDist.toFixed(2)}`);
   check('creature never falls through', !fellThrough);

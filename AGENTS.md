@@ -382,8 +382,21 @@ non-zero. Match that style when adding tests; don't introduce Jest/Vitest.
 - `test/smoke.mjs` — sections: `noise`, `blocks`, `worldgen`, `mesher`,
   `water flood`, `raycast`, `player`, `creatures`, `sea life`, `villages`,
   `sky`, `cities`, `castles`, `ports`, `wrecks`, `interiors`, `climbing`,
-  `save`. Currently ~305 assertions (~3 s). Trust the run output, not any number
-  in a doc. Three helpers keep the new sections short:
+  `save`. Currently ~309 assertions (~3 s). Trust the run output, not any number
+  in a doc. Two rules that cost time to learn:
+  - **Nothing in a test may read `Math.random`.** The creature wander check used
+    to run the real RNG over 1800 frames and failed roughly one run in ten when
+    the animal kept choosing "graze"; it now pins `Math.random` to a seeded
+    `mulberry32` for the length of the loop. A suite that goes red on its own
+    teaches people to ignore it.
+  - **Module-level laziness needs a cold-instance test.** The mesher bug below
+    (a UV table built after the loop) was invisible to every existing check
+    because the suite had already warmed the table by the time it looked. The
+    regression test re-imports `src/mesher.js?cold=<timestamp>` to get a fresh
+    module.
+
+  Three helpers keep the new sections short:
+
   - `chunkWorld(gen)` returns a `getBlock` over real generated chunks (cached
     per chunk), for anything that needs physics or voxel reads against terrain;
   - settlement sections scan a patch of chunks rather than one, because a city
@@ -465,10 +478,28 @@ Match the surrounding code — there is no tooling to enforce it:
   `THREE.BufferAttribute` — `setIndex(rawTypedArray)` throws
   `Cannot read properties of undefined (reading 'byteLength')` once per chunk,
   silently, and the terrain just does not render.
+- **The UV table is built before the first face is written.** `UV_FLAT` is
+  filled lazily by `buildUVs()`, and that call belongs at the *top* of
+  `meshChunk`. Put it at the bottom (as it once was) and the first chunk of a
+  session meshes against an empty table: every UV is 0, every face samples one
+  corner of the atlas, and the chunk the player spawns in draws as a solid black
+  patch that only goes away when an edit remeshes it. `smoke.mjs` catches it by
+  importing `mesher.js` with a cache-busting query (a fresh module is the only
+  way to see a cold `UV_FLAT`), and `browser.mjs` asserts no textured mesh in
+  the live scene has all-zero UVs.
 - Chunk streaming is budgeted (`GEN_BUDGET = 2`, `MESH_BUDGET = 3` per frame,
-  `CHUNK_RADIUS = 6`). If you add per-chunk work, put it under the budget or
+  `CHUNK_RADIUS = 8`). If you add per-chunk work, put it under the budget or
   the frame rate will tank on low-end machines. Current cost per chunk:
   ~0.7 ms to generate, ~1.7 ms to mesh, ~4.6k triangles.
+- **The outer ring of chunks is generated but never meshed.**
+  `neighborsHaveData` needs all eight neighbours, and the ring at
+  `CHUNK_RADIUS` has none of them loaded — that ring exists so the ring inside
+  it can be meshed. So the visible terrain stops at `CHUNK_RADIUS * 16` blocks
+  on an axis (chunk `R-1` spans up to `R * 16`) and further on a diagonal,
+  which is why `FOG_FAR` is `CHUNK_RADIUS * CHUNK_X + 8`: the fog has to be
+  total before the last loaded chunk runs out, or the world ends in a hard edge
+  you can see across the map. `FOG_NEAR`/`FOG_FAR` are named constants and the
+  underwater branch restores both from them — don't re-hard-code 36.
 - **Settlement probes are memoised, terrain probes are not.** `cityAtCell`,
   `villageAtCell`, `castleAtCell`, `portAtCell` and `dragonAtCell` cache per
   cell; `gen.surfaceHeight` does not, and a chunk generation calls it a few

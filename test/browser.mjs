@@ -92,6 +92,29 @@ try {
     console.log(`    (chunks=${stats.chunks} tris=${stats.tris} fps=${stats.fps.toFixed(1)})`);
   }
 
+  // Every textured mesh has to sample the atlas. The mesher used to build its
+  // UV table *after* meshing, so the first chunk of a session came out with all
+  // UVs at 0 — it sampled one corner of the atlas and rendered as a solid black
+  // patch around spawn until a block edit remeshed it. Screenshots never caught
+  // it because it depends on which chunk is meshed first.
+  const uvStats = await page.evaluate(() => {
+    let meshes = 0;
+    let blank = 0;
+    window.__mq.scene.traverse((o) => {
+      if (!o.isMesh || !o.material.map) return;
+      const uv = o.geometry.attributes.uv;
+      if (!uv) return;
+      meshes++;
+      for (let i = 0; i < uv.array.length; i++) {
+        if (uv.array[i] > 0) return;
+      }
+      blank++;
+    });
+    return { meshes, blank };
+  });
+  check('every textured mesh samples the atlas', uvStats.blank === 0 && uvStats.meshes > 10,
+    `${uvStats.blank}/${uvStats.meshes} meshes have all-zero UVs`);
+
   // passive creatures spawn deterministically on the grass around spawn
   const mobStats = await page.evaluate(() => {
     const mq = window.__mq;

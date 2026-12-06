@@ -53,7 +53,9 @@ to generate a specific world.
 - **Chunked rendering** — 16×16×128 chunks streamed around the player with a
   per-frame generation/meshing budget, ambient occlusion baked per vertex,
   face culling, and three material passes (solid, alpha-tested cutout,
-  translucent water with a lowered surface).
+  translucent water with a lowered surface). Terrain is loaded 128 blocks out in
+  every direction and the fog closes over it before the last chunk runs out, so
+  there is no visible edge to the world.
 - **100% procedural assets** — a 256×256 pixel-art texture atlas, isometric
   hotbar icons, break particles and WebAudio-synthesized sound effects are
   all generated in code.
@@ -61,7 +63,8 @@ to generate a specific world.
   buoyancy, sneak/sprint, creative flight, head-bob, and **ladders** you can
   climb up and down (sneak to let go, no gravity while you hold on).
 - **Sky & atmosphere** — gradient sky dome shader with a sun disc, drifting
-  seamless clouds, distance fog, and an underwater fog/tint state.
+  seamless clouds, distance fog that clears with the view distance, and an
+  underwater fog/tint state.
 - **Interaction** — DDA voxel raycasting with a block outline, break/place
   with player-overlap protection, block picking, autosave + reload of edits.
   Sea water floods into holes broken under water, and flowers/tall grass die

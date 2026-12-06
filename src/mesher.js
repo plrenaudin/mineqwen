@@ -233,6 +233,11 @@ class Bucket {
  *        map lookup per voxel, which is most of the cost of meshing
  */
 export function meshChunk(getBlock, occ, cx, cz, data) {
+  // Before any face is written: the UV table is lazily built, and it used to be
+  // built *after* the loop, so the first chunk of a session meshed with an empty
+  // table — every UV came out 0, every face sampled the atlas corner and the
+  // whole chunk rendered as one black patch until a block edit remeshed it.
+  buildUVs();
   const solid = new Bucket();
   const cutout = new Bucket();
   const water = new Bucket();
@@ -335,7 +340,6 @@ export function meshChunk(getBlock, occ, cx, cz, data) {
     }
   }
 
-  buildUVs();
   return { solid: solid.out(), cutout: cutout.out(), water: water.out() };
 }
 

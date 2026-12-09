@@ -13,6 +13,7 @@ import { nearestVillage } from './village.js';
 import { nearestCity } from './city.js';
 import { nearestCastle } from './castle.js';
 import { nearestPort } from './port.js';
+import { nearestLandmark } from './landmarks.js';
 import { nearestDragon } from './birds.js';
 import { buildCreatureRig, animateCreatureRig, buildViewModel, animateViewModel } from './mobmodels.js';
 import { buildTextures, blockIcon, weaponIcon } from './textures.js';
@@ -578,12 +579,17 @@ function emitBubbles(dt) {
 }
 
 /**
- * The settlement the player is standing in, nearest first: a city swallows its
- * villages, and a castle or a port wins over anything smaller it covers.
+ * The settlement the player is standing in, nearest first: a wonder wins over
+ * anything it stands on, a city swallows its villages, and a castle or a port
+ * wins over anything smaller it covers.
  * @returns {{ id: string, name: string, label: string } | null}
  */
 function nearestPlace(seed, gen, x, z) {
   const near = 120;
+  const wonder = nearestLandmark(seed, gen, x, z, near);
+  if (wonder && wonder.dist < wonder.landmark.r + 10) {
+    return { id: 'w' + wonder.landmark.id, name: wonder.landmark.name, label: 'Discovered:' };
+  }
   const city = nearestCity(seed, gen, x, z, near);
   if (city && city.dist < city.city.r + 24) {
     return { id: 'c' + city.city.id, name: city.city.name, label: 'City of' };
@@ -804,8 +810,18 @@ function blockHitDistance(hit, eye) {
 }
 
 function killCreature(mob, byWeapon) {
-  // the death of a dragon is the death of the world
-  if (mob.species.dragon) startApocalypse();
+  // A dragon does not poof out of the sky: it falls, the sky goes out, and
+  // no other dragon will ever spawn in this world again.
+  if (mob.species.dragon) {
+    const first = !apoc;
+    startApocalypse();
+    if (creatureMgr) creatureMgr.dragonsDone = true;
+    if (mob.state !== 'falling' && mob.state !== 'corpse') {
+      mob.die();
+      if (!first) sfx.dragon(); // the first death roars through the omen toast
+    }
+    return;
+  }
   sfx.poof();
   spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 16);
   if (mob.species.aquatic) sfx.splash();
@@ -1453,6 +1469,8 @@ async function boot() {
     nearestCity: (dist = 2048) => nearestCity(worldSeed, gen, player.x, player.z, dist),
     nearestCastle: (dist = 4096) => nearestCastle(worldSeed, gen, player.x, player.z, dist),
     nearestPort: (dist = 2048) => nearestPort(worldSeed, gen, player.x, player.z, dist),
+    // wonders: one of each kind per world, so there is only one to find
+    nearestLandmark: (dist = 8192) => nearestLandmark(worldSeed, gen, player.x, player.z, dist),
     nearestDragon: (dist = 8192) => nearestDragon(worldSeed, gen, player.x, player.z, dist),
     // weapons: the hooks the browser test (and devtools) drive
     arsenal: () => Array.from(arsenal),
@@ -1469,6 +1487,10 @@ async function boot() {
       if (i >= 0 && i < list.length) selectWeaponSlot(i);
     },
     shoot: () => { lastShotMs = 0; doFire(); },
+    killCreature: (id) => {
+      const c = creatureMgr.creatures.get(id);
+      if (c) killCreature(c, true);
+    },
     // the end of the world: state summary, and the trigger itself so the
     // browser test (and a curious console) can start it without a dragon
     apocalypse: () => (apoc ? {
@@ -1652,6 +1674,7 @@ function frame(now) {
     if (simDt > 0) {
       emitBubbles(simDt);
       emitDragonBreath(simDt);
+      emitLandedDragons();
     }
   }
 
@@ -1671,7 +1694,7 @@ function frame(now) {
       }
     }
     // and the first time a dragon gets close enough to be worth mentioning
-    const dragon = [...creatureMgr.creatures.values()].find((c) => c.species.dragon);
+    const dragon = [...creatureMgr.creatures.values()].find((c) => c.species.dragon && c.hp > 0);
     if (dragon) {
       const dist = Math.hypot(dragon.x - player.x, dragon.z - player.z);
       if (dist < 240 && lastDragonSeen !== dragon.id) {
@@ -1820,6 +1843,19 @@ function columnTop(mx, mz) {
     if (id !== B.AIR && id !== B.WATER) return y;
   }
   return 1;
+}
+
+// A dragon that has just hit the ground: dust, a thud, and whatever shake
+// the distance allows. The corpse stays where it fell.
+function emitLandedDragons() {
+  for (const mob of creatureMgr.creatures.values()) {
+    if (!mob.species.dragon || !mob.landed || mob.landedFx) continue;
+    mob.landedFx = true;
+    spawnPoofParticles(mob.x, mob.y + 1, mob.z, 0x7a6a52, 26);
+    sfx.explosion(1);
+    const dist = Math.hypot(mob.x - player.x, mob.z - player.z);
+    if (dist < 70) shake = Math.max(shake, 0.15 + 0.55 * (1 - dist / 70));
+  }
 }
 
 function updateApocalypse(dt) {

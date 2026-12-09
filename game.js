@@ -4661,10 +4661,10 @@
       }
       output.object = object;
       return output;
-      function extractFromCache(cache5) {
+      function extractFromCache(cache6) {
         const values = [];
-        for (const key in cache5) {
-          const data = cache5[key];
+        for (const key in cache6) {
+          const data = cache6[key];
           delete data.metadata;
           values.push(data);
         }
@@ -5631,10 +5631,10 @@
       if (this.toneMapped === false) data.toneMapped = false;
       if (this.fog === false) data.fog = false;
       if (Object.keys(this.userData).length > 0) data.userData = this.userData;
-      function extractFromCache(cache5) {
+      function extractFromCache(cache6) {
         const values = [];
-        for (const key in cache5) {
-          const data2 = cache5[key];
+        for (const key in cache6) {
+          const data2 = cache6[key];
           delete data2.metadata;
           values.push(data2);
         }
@@ -8815,7 +8815,7 @@
       return false;
     }
     function saveCache(object, geometry, program, index) {
-      const cache5 = {};
+      const cache6 = {};
       const attributes2 = geometry.attributes;
       let attributesNum = 0;
       const programAttributes = program.getAttributes();
@@ -8832,11 +8832,11 @@
           if (attribute && attribute.data) {
             data.data = attribute.data;
           }
-          cache5[name] = data;
+          cache6[name] = data;
           attributesNum++;
         }
       }
-      currentState.attributes = cache5;
+      currentState.attributes = cache6;
       currentState.attributesNum = attributesNum;
       currentState.index = index;
     }
@@ -10621,241 +10621,241 @@
     return r;
   }
   function setValueV1f(gl, v) {
-    const cache5 = this.cache;
-    if (cache5[0] === v) return;
+    const cache6 = this.cache;
+    if (cache6[0] === v) return;
     gl.uniform1f(this.addr, v);
-    cache5[0] = v;
+    cache6[0] = v;
   }
   function setValueV2f(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y) {
         gl.uniform2f(this.addr, v.x, v.y);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform2fv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueV3f(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y || cache6[2] !== v.z) {
         gl.uniform3f(this.addr, v.x, v.y, v.z);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
-        cache5[2] = v.z;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
+        cache6[2] = v.z;
       }
     } else if (v.r !== void 0) {
-      if (cache5[0] !== v.r || cache5[1] !== v.g || cache5[2] !== v.b) {
+      if (cache6[0] !== v.r || cache6[1] !== v.g || cache6[2] !== v.b) {
         gl.uniform3f(this.addr, v.r, v.g, v.b);
-        cache5[0] = v.r;
-        cache5[1] = v.g;
-        cache5[2] = v.b;
+        cache6[0] = v.r;
+        cache6[1] = v.g;
+        cache6[2] = v.b;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform3fv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueV4f(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z || cache5[3] !== v.w) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y || cache6[2] !== v.z || cache6[3] !== v.w) {
         gl.uniform4f(this.addr, v.x, v.y, v.z, v.w);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
-        cache5[2] = v.z;
-        cache5[3] = v.w;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
+        cache6[2] = v.z;
+        cache6[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform4fv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueM2(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniformMatrix2fv(this.addr, false, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     } else {
-      if (arraysEqual(cache5, elements)) return;
+      if (arraysEqual(cache6, elements)) return;
       mat2array.set(elements);
       gl.uniformMatrix2fv(this.addr, false, mat2array);
-      copyArray(cache5, elements);
+      copyArray(cache6, elements);
     }
   }
   function setValueM3(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniformMatrix3fv(this.addr, false, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     } else {
-      if (arraysEqual(cache5, elements)) return;
+      if (arraysEqual(cache6, elements)) return;
       mat3array.set(elements);
       gl.uniformMatrix3fv(this.addr, false, mat3array);
-      copyArray(cache5, elements);
+      copyArray(cache6, elements);
     }
   }
   function setValueM4(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniformMatrix4fv(this.addr, false, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     } else {
-      if (arraysEqual(cache5, elements)) return;
+      if (arraysEqual(cache6, elements)) return;
       mat4array.set(elements);
       gl.uniformMatrix4fv(this.addr, false, mat4array);
-      copyArray(cache5, elements);
+      copyArray(cache6, elements);
     }
   }
   function setValueV1i(gl, v) {
-    const cache5 = this.cache;
-    if (cache5[0] === v) return;
+    const cache6 = this.cache;
+    if (cache6[0] === v) return;
     gl.uniform1i(this.addr, v);
-    cache5[0] = v;
+    cache6[0] = v;
   }
   function setValueV2i(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y) {
         gl.uniform2i(this.addr, v.x, v.y);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform2iv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueV3i(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y || cache6[2] !== v.z) {
         gl.uniform3i(this.addr, v.x, v.y, v.z);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
-        cache5[2] = v.z;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
+        cache6[2] = v.z;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform3iv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueV4i(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z || cache5[3] !== v.w) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y || cache6[2] !== v.z || cache6[3] !== v.w) {
         gl.uniform4i(this.addr, v.x, v.y, v.z, v.w);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
-        cache5[2] = v.z;
-        cache5[3] = v.w;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
+        cache6[2] = v.z;
+        cache6[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform4iv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueV1ui(gl, v) {
-    const cache5 = this.cache;
-    if (cache5[0] === v) return;
+    const cache6 = this.cache;
+    if (cache6[0] === v) return;
     gl.uniform1ui(this.addr, v);
-    cache5[0] = v;
+    cache6[0] = v;
   }
   function setValueV2ui(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y) {
         gl.uniform2ui(this.addr, v.x, v.y);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform2uiv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueV3ui(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y || cache6[2] !== v.z) {
         gl.uniform3ui(this.addr, v.x, v.y, v.z);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
-        cache5[2] = v.z;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
+        cache6[2] = v.z;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform3uiv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueV4ui(gl, v) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     if (v.x !== void 0) {
-      if (cache5[0] !== v.x || cache5[1] !== v.y || cache5[2] !== v.z || cache5[3] !== v.w) {
+      if (cache6[0] !== v.x || cache6[1] !== v.y || cache6[2] !== v.z || cache6[3] !== v.w) {
         gl.uniform4ui(this.addr, v.x, v.y, v.z, v.w);
-        cache5[0] = v.x;
-        cache5[1] = v.y;
-        cache5[2] = v.z;
-        cache5[3] = v.w;
+        cache6[0] = v.x;
+        cache6[1] = v.y;
+        cache6[2] = v.z;
+        cache6[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache5, v)) return;
+      if (arraysEqual(cache6, v)) return;
       gl.uniform4uiv(this.addr, v);
-      copyArray(cache5, v);
+      copyArray(cache6, v);
     }
   }
   function setValueT1(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache5[0] !== unit) {
+    if (cache6[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache5[0] = unit;
+      cache6[0] = unit;
     }
     const emptyTexture2D = this.type === gl.SAMPLER_2D_SHADOW ? emptyShadowTexture : emptyTexture;
     textures.setTexture2D(v || emptyTexture2D, unit);
   }
   function setValueT3D1(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache5[0] !== unit) {
+    if (cache6[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache5[0] = unit;
+      cache6[0] = unit;
     }
     textures.setTexture3D(v || empty3dTexture, unit);
   }
   function setValueT6(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache5[0] !== unit) {
+    if (cache6[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache5[0] = unit;
+      cache6[0] = unit;
     }
     textures.setTextureCube(v || emptyCubeTexture, unit);
   }
   function setValueT2DArray1(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const unit = textures.allocateTextureUnit();
-    if (cache5[0] !== unit) {
+    if (cache6[0] !== unit) {
       gl.uniform1i(this.addr, unit);
-      cache5[0] = unit;
+      cache6[0] = unit;
     }
     textures.setTexture2DArray(v || emptyArrayTexture, unit);
   }
@@ -10996,48 +10996,48 @@
     gl.uniform4uiv(this.addr, v);
   }
   function setValueT1Array(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache5, units)) {
+    if (!arraysEqual(cache6, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache5, units);
+      copyArray(cache6, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture2D(v[i] || emptyTexture, units[i]);
     }
   }
   function setValueT3DArray(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache5, units)) {
+    if (!arraysEqual(cache6, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache5, units);
+      copyArray(cache6, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture3D(v[i] || empty3dTexture, units[i]);
     }
   }
   function setValueT6Array(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache5, units)) {
+    if (!arraysEqual(cache6, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache5, units);
+      copyArray(cache6, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTextureCube(v[i] || emptyCubeTexture, units[i]);
     }
   }
   function setValueT2DArrayArray(gl, v, textures) {
-    const cache5 = this.cache;
+    const cache6 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache5, units)) {
+    if (!arraysEqual(cache6, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache5, units);
+      copyArray(cache6, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture2DArray(v[i] || emptyArrayTexture, units[i]);
@@ -11899,20 +11899,20 @@
       this.materialCache.clear();
     }
     _getShaderCacheForMaterial(material) {
-      const cache5 = this.materialCache;
-      let set = cache5.get(material);
+      const cache6 = this.materialCache;
+      let set = cache6.get(material);
       if (set === void 0) {
         set = /* @__PURE__ */ new Set();
-        cache5.set(material, set);
+        cache6.set(material, set);
       }
       return set;
     }
     _getShaderStage(code) {
-      const cache5 = this.shaderCache;
-      let stage = cache5.get(code);
+      const cache6 = this.shaderCache;
+      let stage = cache6.get(code);
       if (stage === void 0) {
         stage = new WebGLShaderStage(code);
-        cache5.set(code, stage);
+        cache6.set(code, stage);
       }
       return stage;
     }
@@ -12644,7 +12644,7 @@
     return (lightB.castShadow ? 2 : 0) - (lightA.castShadow ? 2 : 0) + (lightB.map ? 1 : 0) - (lightA.map ? 1 : 0);
   }
   function WebGLLights(extensions, capabilities) {
-    const cache5 = new UniformsCache();
+    const cache6 = new UniformsCache();
     const shadowCache = ShadowUniformsCache();
     const state = {
       version: 0,
@@ -12718,7 +12718,7 @@
           }
           numLightProbes++;
         } else if (light.isDirectionalLight) {
-          const uniforms = cache5.get(light);
+          const uniforms = cache6.get(light);
           uniforms.color.copy(light.color).multiplyScalar(light.intensity * scaleFactor);
           if (light.castShadow) {
             const shadow = light.shadow;
@@ -12735,7 +12735,7 @@
           state.directional[directionalLength] = uniforms;
           directionalLength++;
         } else if (light.isSpotLight) {
-          const uniforms = cache5.get(light);
+          const uniforms = cache6.get(light);
           uniforms.position.setFromMatrixPosition(light.matrixWorld);
           uniforms.color.copy(color).multiplyScalar(intensity * scaleFactor);
           uniforms.distance = distance;
@@ -12763,14 +12763,14 @@
           }
           spotLength++;
         } else if (light.isRectAreaLight) {
-          const uniforms = cache5.get(light);
+          const uniforms = cache6.get(light);
           uniforms.color.copy(color).multiplyScalar(intensity);
           uniforms.halfWidth.set(light.width * 0.5, 0, 0);
           uniforms.halfHeight.set(0, light.height * 0.5, 0);
           state.rectArea[rectAreaLength] = uniforms;
           rectAreaLength++;
         } else if (light.isPointLight) {
-          const uniforms = cache5.get(light);
+          const uniforms = cache6.get(light);
           uniforms.color.copy(light.color).multiplyScalar(light.intensity * scaleFactor);
           uniforms.distance = light.distance;
           uniforms.decay = light.decay;
@@ -12791,7 +12791,7 @@
           state.point[pointLength] = uniforms;
           pointLength++;
         } else if (light.isHemisphereLight) {
-          const uniforms = cache5.get(light);
+          const uniforms = cache6.get(light);
           uniforms.skyColor.copy(light.color).multiplyScalar(intensity * scaleFactor);
           uniforms.groundColor.copy(light.groundColor).multiplyScalar(intensity * scaleFactor);
           state.hemi[hemiLength] = uniforms;
@@ -13236,12 +13236,12 @@
       const material = event.target;
       material.removeEventListener("dispose", onMaterialDispose);
       for (const id in _materialCache) {
-        const cache5 = _materialCache[id];
+        const cache6 = _materialCache[id];
         const uuid = event.target.uuid;
-        if (uuid in cache5) {
-          const shadowMaterial = cache5[uuid];
+        if (uuid in cache6) {
+          const shadowMaterial = cache6[uuid];
           shadowMaterial.dispose();
-          delete cache5[uuid];
+          delete cache6[uuid];
         }
       }
     }
@@ -16194,13 +16194,13 @@
     function updateBufferData(uniformsGroup) {
       const buffer = buffers[uniformsGroup.id];
       const uniforms = uniformsGroup.uniforms;
-      const cache5 = uniformsGroup.__cache;
+      const cache6 = uniformsGroup.__cache;
       gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
       for (let i = 0, il = uniforms.length; i < il; i++) {
         const uniformArray = Array.isArray(uniforms[i]) ? uniforms[i] : [uniforms[i]];
         for (let j = 0, jl = uniformArray.length; j < jl; j++) {
           const uniform = uniformArray[j];
-          if (hasUniformChanged(uniform, i, j, cache5) === true) {
+          if (hasUniformChanged(uniform, i, j, cache6) === true) {
             const offset = uniform.__offset;
             const values = Array.isArray(uniform.value) ? uniform.value : [uniform.value];
             let arrayOffset = 0;
@@ -16234,21 +16234,21 @@
       }
       gl.bindBuffer(gl.UNIFORM_BUFFER, null);
     }
-    function hasUniformChanged(uniform, index, indexArray, cache5) {
+    function hasUniformChanged(uniform, index, indexArray, cache6) {
       const value = uniform.value;
       const indexString = index + "_" + indexArray;
-      if (cache5[indexString] === void 0) {
+      if (cache6[indexString] === void 0) {
         if (typeof value === "number" || typeof value === "boolean") {
-          cache5[indexString] = value;
+          cache6[indexString] = value;
         } else {
-          cache5[indexString] = value.clone();
+          cache6[indexString] = value.clone();
         }
         return true;
       } else {
-        const cachedObject = cache5[indexString];
+        const cachedObject = cache6[indexString];
         if (typeof value === "number" || typeof value === "boolean") {
           if (cachedObject !== value) {
-            cache5[indexString] = value;
+            cache6[indexString] = value;
             return true;
           }
         } else {
@@ -21458,6 +21458,16 @@
     const i = Math.floor(hash2(cseed, 95, 41891) * 4);
     return ["x0", "x1", "z0", "z1"][i];
   }
+  function castleBlockedColumns(c) {
+    if (c.blocked) return c.blocked;
+    const s = /* @__PURE__ */ new Set();
+    const R = CASTLE_RADIUS + 3;
+    for (let dz = -R; dz <= R; dz++) {
+      for (let dx = -R; dx <= R; dx++) s.add(c.x + dx + "," + (c.z + dz));
+    }
+    c.blocked = s;
+    return s;
+  }
   function stampCastle(gen2, data, cx, cz, c) {
     const b = new Builder(gen2, data, cx, cz);
     const R = CASTLE_RADIUS;
@@ -21832,6 +21842,20 @@
     }
     return max - min <= 6;
   }
+  function portBlockedColumns(p) {
+    if (p.blocked) return p.blocked;
+    const s = /* @__PURE__ */ new Set();
+    for (let t = -6; t <= PIER_LEN + 4; t++) {
+      for (let k = -PIER_HALF - 2; k <= PIER_HALF + 2; k++) {
+        s.add(p.x + p.dir[0] * t + p.dir[1] * k + "," + (p.z + p.dir[1] * t + p.dir[0] * k));
+      }
+    }
+    for (let dz = -8; dz <= 8; dz++) {
+      for (let dx = -8; dx <= 8; dx++) s.add(p.x - p.dir[0] * dx + "," + (p.z - p.dir[1] * dx));
+    }
+    p.blocked = s;
+    return s;
+  }
   function stampPort(gen2, data, cx, cz, p) {
     const b = new Builder(gen2, data, cx, cz);
     const ox = cx * CHUNK_X;
@@ -21950,6 +21974,677 @@
         b.put(px, SEA_LEVEL + 2 + hgt, pz, B.SAIL);
       }
     }
+  }
+
+  // src/landmarks.js
+  var TAU5 = Math.PI * 2;
+  var ANGLE_STEPS = 48;
+  function dryFlat(gen2, x, z, r, relief, minH = SEA_LEVEL + 3, maxH = TREE_LINE) {
+    let min = 1e9;
+    let max = -1e9;
+    for (let dz = -r; dz <= r; dz += 3) {
+      for (let dx = -r; dx <= r; dx += 3) {
+        if (dx * dx + dz * dz > r * r) continue;
+        const h = gen2.naturalHeight(x + dx, z + dz);
+        if (h < minH || h > maxH) return false;
+        if (h < min) min = h;
+        if (h > max) max = h;
+      }
+    }
+    return max - min <= relief;
+  }
+  function cragSite(gen2, x, z) {
+    return dryFlat(gen2, x, z, 10, 22, SEA_LEVEL + 12, 62);
+  }
+  function coastSite(gen2, x, z) {
+    const h0 = gen2.naturalHeight(x, z);
+    if (h0 < SEA_LEVEL + 1 || h0 > SEA_LEVEL + 8) return false;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      for (let k = 3; k <= 14; k++) {
+        if (SEA_LEVEL - gen2.naturalHeight(x + dx * k, z + dz * k) >= 6) break;
+        if (k === 14) continue;
+        return dryFlat(gen2, x, z, 10, 5, SEA_LEVEL + 1, SEA_LEVEL + 10);
+      }
+    }
+    return false;
+  }
+  function padBase(gen2, x, z, r) {
+    let base = -1e9;
+    const rr = Math.min(r, 12);
+    for (let dz = -rr; dz <= rr; dz += 2) {
+      for (let dx = -rr; dx <= rr; dx += 2) {
+        const h = gen2.naturalHeight(x + dx, z + dz);
+        if (h > base) base = h;
+      }
+    }
+    return base;
+  }
+  var TYPES = [
+    { key: "darktower", name: "The Dark Tower", r: 15, fits: cragSite, stamp: stampDarkTower },
+    { key: "colosseum", name: "The Great Arena", r: 27, fits: (g, x, z) => dryFlat(g, x, z, 24, 9), stamp: stampColosseum },
+    { key: "parthenon", name: "The Marble Temple", r: 18, fits: (g, x, z) => dryFlat(g, x, z, 16, 6), stamp: stampParthenon },
+    { key: "pyramid", name: "The Great Pyramid", r: 26, fits: (g, x, z) => dryFlat(g, x, z, 23, 6), stamp: stampPyramid },
+    { key: "pharos", name: "The Pharos Lighthouse", r: 14, fits: coastSite, stamp: stampPharos },
+    { key: "stonehenge", name: "The Standing Stones", r: 18, fits: (g, x, z) => dryFlat(g, x, z, 16, 6), stamp: stampStonehenge },
+    { key: "ziggurat", name: "The Ziggurat", r: 26, fits: (g, x, z) => dryFlat(g, x, z, 14, 6), stamp: stampZiggurat },
+    { key: "colossus", name: "The Colossus", r: 11, fits: (g, x, z) => dryFlat(g, x, z, 10, 6), stamp: stampColossus },
+    { key: "clocktower", name: "The Great Clock Tower", r: 9, fits: (g, x, z) => dryFlat(g, x, z, 8, 6), stamp: stampClockTower },
+    { key: "rotunda", name: "The Grand Rotunda", r: 18, fits: (g, x, z) => dryFlat(g, x, z, 16, 8), stamp: stampRotunda },
+    { key: "arch", name: "The Triumphal Arch", r: 13, fits: (g, x, z) => dryFlat(g, x, z, 11, 6), stamp: stampArch },
+    { key: "windmill", name: "The Great Windmill", r: 13, fits: (g, x, z) => dryFlat(g, x, z, 11, 8), stamp: stampWindmill }
+  ];
+  var LANDMARK_COUNT = TYPES.length;
+  var cache5 = /* @__PURE__ */ new Map();
+  function ringRadius(i, seed) {
+    return 1100 + i * 620 + Math.round((hash2(i * 3 + 1, i * 5 + 2, seed ^ 65) * 2 - 1) * 140);
+  }
+  function landmarkAt(seed, gen2, i) {
+    if (i < 0 || i >= TYPES.length) return null;
+    const key = (seed | 0) + ":" + i;
+    const hit = cache5.get(key);
+    if (hit !== void 0) return hit;
+    const lm = placeLandmark(seed | 0, gen2, i);
+    if (cache5.size > 256) cache5.clear();
+    cache5.set(key, lm);
+    return lm;
+  }
+  function placeLandmark(seed, gen2, i) {
+    const type = TYPES[i];
+    const R = ringRadius(i, seed);
+    const a0 = hash2(i * 7 + 1, i * 11 + 3, seed ^ 81) * TAU5;
+    for (let k = 0; k < ANGLE_STEPS; k++) {
+      const a = a0 + k * TAU5 / ANGLE_STEPS;
+      const x = Math.round(Math.cos(a) * R);
+      const z = Math.round(Math.sin(a) * R);
+      if (!type.fits(gen2, x, z)) continue;
+      const wseed = hash2(x, z, seed ^ 97) * 2147483646 | 0;
+      return {
+        id: "w" + i,
+        i,
+        type: type.key,
+        name: type.name,
+        x,
+        z,
+        r: type.r,
+        base: padBase(gen2, x, z, type.r),
+        seed: wseed,
+        blocked: null
+      };
+    }
+    return null;
+  }
+  function landmarksNearChunk(seed, gen2, cx, cz, margin = 5) {
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const out = [];
+    for (let i = 0; i < TYPES.length; i++) {
+      const lm = landmarkAt(seed, gen2, i);
+      if (!lm) continue;
+      const R = lm.r + margin;
+      if (lm.x + R < ox || lm.x - R > ox + CHUNK_X - 1) continue;
+      if (lm.z + R < oz || lm.z - R > oz + CHUNK_Z - 1) continue;
+      out.push(lm);
+    }
+    return out;
+  }
+  function nearestLandmark(seed, gen2, x, z, maxDist = 4096) {
+    let best = null;
+    let bestD = Infinity;
+    for (let i = 0; i < TYPES.length; i++) {
+      const lm = landmarkAt(seed, gen2, i);
+      if (!lm) continue;
+      const d = Math.hypot(lm.x - x, lm.z - z);
+      if (d < bestD) {
+        bestD = d;
+        best = lm;
+      }
+    }
+    return best && bestD <= maxDist ? { landmark: best, dist: bestD } : null;
+  }
+  function landmarkBlockedColumns(lm) {
+    if (lm.blocked) return lm.blocked;
+    const s = /* @__PURE__ */ new Set();
+    const R = lm.r;
+    for (let dz = -R; dz <= R; dz++) {
+      for (let dx = -R; dx <= R; dx++) s.add(lm.x + dx + "," + (lm.z + dz));
+    }
+    lm.blocked = s;
+    return s;
+  }
+  function stampLandmark(gen2, data, cx, cz, lm) {
+    const ox = cx * CHUNK_X;
+    const oz = cz * CHUNK_Z;
+    const R = lm.r + 6;
+    if (lm.x + R < ox || lm.x - R > ox + CHUNK_X - 1) return;
+    if (lm.z + R < oz || lm.z - R > oz + CHUNK_Z - 1) return;
+    const b = new Builder(gen2, data, cx, cz);
+    TYPES[lm.i].stamp(b, lm);
+  }
+  function stampDarkTower(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 15, z - 15, x + 15, z + 15, base);
+    for (let dz = -15; dz <= 15; dz++) {
+      for (let dx = -15; dx <= 15; dx++) b.put(x + dx, base, z + dz, B.COBBLE);
+    }
+    const TIERS = [[6, 16], [5, 12], [4, 10], [3, 8]];
+    let y = base + 1;
+    for (const [rad, courses] of TIERS) {
+      for (let k = 0; k < courses; k++, y++) {
+        for (let dz = -rad; dz <= rad; dz++) {
+          for (let dx = -rad; dx <= rad; dx++) {
+            const cheb = Math.max(Math.abs(dx), Math.abs(dz));
+            if (cheb < rad - 1) {
+              b.air(x + dx, y, z + dz);
+              continue;
+            }
+            let id = B.STONE_BRICK;
+            if (k === 0 || k % 6 === 5) id = B.COBBLE;
+            else if ((k === 3 || k === 4) && (Math.abs(dx) === rad - 1 && dz === 0 || Math.abs(dz) === rad - 1 && dx === 0)) {
+              id = B.GLASS;
+            }
+            b.put(x + dx, y, z + dz, id);
+          }
+        }
+      }
+      const ledge = rad + 1;
+      for (let dz = -ledge; dz <= ledge; dz++) {
+        for (let dx = -ledge; dx <= ledge; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== ledge) continue;
+          b.put(x + dx, y, z + dz, B.COBBLE);
+          if ((dx + dz) % 2 === 0) b.put(x + dx, y + 1, z + dz, B.STONE_BRICK);
+        }
+      }
+      y += 1;
+    }
+    const top = y - 1;
+    b.ladder(x, z, base + 1, top);
+    const eyeY = top - 8;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        b.put(x + dx, eyeY + dy, z + 3, dx === 0 && dy === 0 ? B.LAMP : B.GLASS);
+      }
+    }
+    for (let k = 0; k <= 6; k++) {
+      const half = Math.max(0, 3 - Math.floor((k + 1) / 2));
+      b.slab(x - half, z - half, x + half, z + half, top + 1 + k, B.COBBLE);
+    }
+    b.put(x, top + 8, z, B.LAMP);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      b.put(x + sx * 4, base + 2, z + sz * 4, B.BANNER);
+    }
+  }
+  function stampColosseum(b, lm) {
+    const { x, z, base } = lm;
+    const A = 23;
+    const C = 17;
+    const R = lm.r;
+    b.gradeRect(x - R, z - R, x + R, z + R, base);
+    for (let dz = -R; dz <= R; dz++) {
+      for (let dx = -R; dx <= R; dx++) {
+        const d = Math.hypot(dx / A, dz / C);
+        const px = x + dx;
+        const pz = z + dz;
+        if (d < 0.56) {
+          b.put(px, base, pz, B.SAND);
+          continue;
+        }
+        if (d < 0.64) {
+          b.put(px, base, pz, B.MARBLE);
+          b.put(px, base + 1, pz, B.MARBLE);
+          continue;
+        }
+        if (d > 1) {
+          b.put(px, base, pz, B.COBBLE);
+          continue;
+        }
+        const ang = Math.atan2(dz, dx);
+        const seg = Math.floor((ang + Math.PI) / TAU5 * 64) % 64;
+        const gate = seg % 16 <= 1;
+        const ruined = ang > 1.9 && ang < 3.3;
+        let hmax = 15;
+        if (ruined) {
+          hmax = 2 + Math.floor(hash2(px, pz, lm.seed ^ 113) * 4);
+          if (hash2(px, pz, lm.seed ^ 114) < 0.3) {
+            b.put(px, base + 1, pz, B.COBBLE);
+            if (hash2(px, pz, lm.seed ^ 115) < 0.5) b.put(px, base + 2, pz, B.COBBLE);
+          }
+        }
+        for (let k = 1; k <= hmax; k++) {
+          const yy = base + k;
+          if (gate && k <= 15) {
+            b.air(px, yy, pz);
+            continue;
+          }
+          if (k <= 7) {
+            if (!ruined && (seg % 4 === 1 || seg % 4 === 2)) {
+              if (k >= 6) b.put(px, yy, pz, B.STONE_BRICK);
+              else b.air(px, yy, pz);
+              continue;
+            }
+          } else if (k === 8) {
+          } else if (!ruined && seg % 4 === 2 && k >= 10 && k <= 13) {
+            b.air(px, yy, pz);
+            continue;
+          }
+          b.put(px, yy, pz, k === 8 ? B.COBBLE : B.STONE_BRICK);
+        }
+        if (!ruined && !gate && seg % 2 === 0) b.put(px, base + 16, pz, B.STONE_BRICK);
+      }
+    }
+  }
+  function stampParthenon(b, lm) {
+    const { x, z, base } = lm;
+    const x0 = x - 14;
+    const x1 = x + 14;
+    const z0 = z - 9;
+    const z1 = z + 9;
+    const zc = z;
+    b.gradeRect(x0 - 4, z0 - 9, x1 + 4, z1 + 9, base);
+    b.slab(x0 - 4, z0 - 9, x1 + 4, z1 + 9, base, B.MARBLE);
+    for (let k = 0; k <= 3; k++) {
+      b.slab(x0 + k, z0 + k, x1 - k, z1 - k, base + k, B.MARBLE);
+    }
+    const floorY = base + 3;
+    const colTop = floorY + 9;
+    for (let cx = x0 + 1; cx <= x1 - 1; cx += 3) {
+      for (const cz of [z0 + 1, z1 - 1]) {
+        b.column(cx, floorY + 1, colTop, cz, B.MARBLE);
+        b.put(cx, colTop + 1, cz, B.MARBLE);
+      }
+    }
+    for (let cz = z0 + 4; cz <= z1 - 4; cz += 3) {
+      for (const cx of [x0 + 1, x1 - 1]) {
+        b.column(cx, floorY + 1, colTop, cz, B.MARBLE);
+        b.put(cx, colTop + 1, cz, B.MARBLE);
+      }
+    }
+    const entY = colTop + 2;
+    for (let dx = x0; dx <= x1; dx++) {
+      for (let dz = z0; dz <= z1; dz++) {
+        const edge = dx - x0 < 2 || x1 - dx < 2 || dz - z0 < 2 || z1 - dz < 2;
+        if (edge) b.put(dx, entY, dz, B.MARBLE);
+        else b.air(dx, entY, dz);
+      }
+    }
+    const cx0 = x0 + 5;
+    const cx1 = x1 - 5;
+    const cz0 = z0 + 5;
+    const cz1 = z1 - 5;
+    for (let yy = floorY + 1; yy <= colTop; yy++) {
+      for (let dx = cx0; dx <= cx1; dx++) {
+        for (let dz = cz0; dz <= cz1; dz++) {
+          const edge = dx === cx0 || dx === cx1 || dz === cz0 || dz === cz1;
+          if (!edge) {
+            b.air(dx, yy, dz);
+            continue;
+          }
+          if (dx === cx1 && Math.abs(dz - zc) <= 1 && yy <= floorY + 3) continue;
+          b.put(dx, yy, dz, B.MARBLE);
+        }
+      }
+    }
+    b.box(x - 1, floorY + 1, z - 1, x + 1, floorY + 3, z + 1, B.MARBLE);
+    b.put(x, floorY + 4, z, B.LAMP);
+    const halfD = 9;
+    for (let o = -halfD; o <= halfD; o++) {
+      const ry = entY + 1 + Math.round((halfD - Math.abs(o)) * 0.8);
+      b.slab(x0 - 1, zc + o, x1 + 1, zc + o, ry, B.SLATE);
+    }
+    for (let yy = entY + 1; yy <= entY + 8; yy++) {
+      const hw = Math.floor(halfD - (yy - entY - 1) / 0.8);
+      if (hw < 0) break;
+      b.slab(x0, zc - hw, x0, zc + hw, yy, B.MARBLE);
+      b.slab(x1, zc - hw, x1, zc + hw, yy, B.MARBLE);
+    }
+  }
+  function stampPyramid(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 26, z - 26, x + 26, z + 26, base);
+    b.slab(x - 26, z - 26, x + 26, z + 26, base, B.SAND);
+    for (let k = 0; k <= 10; k++) {
+      const half = 22 - 2 * k;
+      const y0 = base + 1 + 2 * k;
+      for (let dz = -half; dz <= half; dz++) {
+        for (let dx = -half; dx <= half; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dz)) >= half - 1;
+          if (!ring && k < 10) continue;
+          b.put(x + dx, y0, z + dz, B.SAND);
+          b.put(x + dx, y0 + 1, z + dz, B.SAND);
+        }
+      }
+    }
+    for (let dz = -25; dz <= -19; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        b.air(x + dx, base + 1, z + dz);
+        b.air(x + dx, base + 2, z + dz);
+        b.air(x + dx, base + 3, z + dz);
+      }
+    }
+    b.ladder(x, z, base + 1, base + 19);
+    b.put(x, base + 20, z, B.LAMP);
+  }
+  function stampPharos(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 14, z - 14, x + 14, z + 14, base);
+    for (let dz = -14; dz <= 14; dz++) {
+      for (let dx = -14; dx <= 14; dx++) b.put(x + dx, base, z + dz, B.COBBLE);
+    }
+    const H = 26;
+    for (let k = 0; k < H; k++) {
+      const yy = base + 1 + k;
+      const half = 4 - Math.floor(k / 9);
+      for (let dz = -half; dz <= half; dz++) {
+        for (let dx = -half; dx <= half; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dz)) >= half - 0;
+          if (!ring) {
+            b.air(x + dx, yy, z + dz);
+            continue;
+          }
+          b.put(x + dx, yy, z + dz, k % 9 === 8 ? B.STONE_BRICK : B.MARBLE);
+        }
+      }
+    }
+    const top = base + H;
+    b.ladder(x, z, base + 1, top);
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const ring = Math.max(Math.abs(dx), Math.abs(dz)) === 3;
+        if (!ring) {
+          b.air(x + dx, top + 1, z + dz);
+          continue;
+        }
+        b.put(x + dx, top + 1, z + dz, B.GLASS);
+        b.put(x + dx, top + 2, z + dz, B.GLASS);
+        if ((dx + dz) % 3 === 0) b.put(x + dx, top + 1, z + dz, B.MARBLE);
+      }
+    }
+    b.put(x, top + 2, z, B.LAMP);
+    for (let k = 0; k <= 3; k++) {
+      const half = 3 - k;
+      b.slab(x - half, z - half, x + half, z + half, top + 4 + k, B.SLATE);
+    }
+    const hx0 = x - 3;
+    const hx1 = x + 3;
+    const hz0 = z + 6;
+    const hz1 = z + 9;
+    b.slab(hx0 - 1, hz0 - 1, hx1 + 1, hz1 + 1, base, B.COBBLE);
+    for (let yy = base + 1; yy <= base + 4; yy++) {
+      for (let dx = hx0; dx <= hx1; dx++) {
+        for (let dz = hz0; dz <= hz1; dz++) {
+          const edge = dx === hx0 || dx === hx1 || dz === hz0 || dz === hz1;
+          if (!edge) {
+            b.air(dx, yy, dz);
+            continue;
+          }
+          if (dz === hz0 && dx === x && yy <= base + 2) continue;
+          b.put(dx, yy, dz, (dx === hx0 || dx === hx1) && (dz === hz0 || dz === hz1) ? B.LOG : B.PLANKS);
+        }
+      }
+    }
+    b.put(hx0, base + 2, hz0 + 1, B.GLASS);
+    b.put(hx1, base + 2, hz1 - 1, B.GLASS);
+    for (let k = 0; k <= 2; k++) {
+      b.slab(hx0 - 1, hz0 + k, hx1 + 1, hz0 + k, base + 5 + k, B.THATCH);
+      b.slab(hx0 - 1, hz1 - k, hx1 + 1, hz1 - k, base + 5 + k, B.THATCH);
+    }
+    furnishRoom(b, { x0: hx0 + 1, z0: hz0 + 1, x1: hx1 - 1, z1: hz1 - 1, base, door: { x, z: hz0 } }, "house", mulberry32(lm.seed));
+  }
+  function stampStonehenge(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 18, z - 18, x + 18, z + 18, base);
+    for (let dz = -18; dz <= 18; dz++) {
+      for (let dx = -18; dx <= 18; dx++) b.put(x + dx, base, z + dz, B.GRASS);
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU5;
+      const px = x + Math.round(Math.cos(a) * 13);
+      const pz = z + Math.round(Math.sin(a) * 13);
+      const h = 5 + Math.floor(hash2(px, pz, lm.seed ^ 129) * 3);
+      b.column(px, base + 1, base + h, pz, B.STONE);
+    }
+    for (const [dx, dz] of [[7, 0], [-7, 0], [0, 7], [0, -7]]) {
+      const along = dx === 0;
+      for (const s of [-2, 2]) {
+        const px = x + dx + (along ? s : 0);
+        const pz = z + dz + (along ? 0 : s);
+        b.column(px, base + 1, base + 7, pz, B.STONE);
+      }
+      for (let s = -2; s <= 2; s++) {
+        b.put(x + dx + (along ? s : 0), base + 8, z + dz + (along ? 0 : s), B.STONE);
+      }
+    }
+    b.slab(x - 1, z - 1, x + 1, z + 1, base + 1, B.STONE);
+    b.put(x + 15, base + 1, z + 3, B.STONE);
+    b.put(x + 15, base + 1, z + 4, B.STONE);
+  }
+  function stampZiggurat(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 26, z - 26, x + 26, z + 26, base);
+    for (let dz = -26; dz <= 26; dz++) {
+      for (let dx = -26; dx <= 26; dx++) b.put(x + dx, base, z + dz, B.COBBLE);
+    }
+    for (let k = 0; k <= 5; k++) {
+      const half = 12 - 2 * k;
+      const y0 = base + 1 + 3 * k;
+      b.box(x - half, y0, z - half, x + half, y0 + 2, z + half, B.BRICK);
+    }
+    const topY = base + 16;
+    for (let m = 0; m <= 21; m++) {
+      const yy = base + 1 + Math.floor(m * 15 / 21);
+      const pz = z - 23 + m;
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = base; dy <= yy; dy++) b.put(x + dx, dy, pz, B.STONE_BRICK);
+      }
+    }
+    for (let yy = topY + 1; yy <= topY + 4; yy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          const edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+          if (!edge) {
+            b.air(x + dx, yy, z + dz);
+            continue;
+          }
+          if (dz === -2 && dx === 0 && yy <= topY + 2) continue;
+          if (yy === topY + 3 && (Math.abs(dx) === 2 || Math.abs(dz) === 2) && (dx + dz) % 2 === 0) {
+            b.put(x + dx, yy, z + dz, B.GLASS);
+            continue;
+          }
+          b.put(x + dx, yy, z + dz, B.BRICK);
+        }
+      }
+    }
+    b.slab(x - 2, z - 2, x + 2, z + 2, topY + 5, B.STONE_BRICK);
+    b.put(x, topY + 1, z, B.LAMP);
+    b.put(x - 2, topY + 5, z - 2, B.BANNER);
+    b.put(x + 2, topY + 5, z + 2, B.BANNER);
+  }
+  function stampColossus(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 11, z - 11, x + 11, z + 11, base);
+    for (let dz = -11; dz <= 11; dz++) {
+      for (let dx = -11; dx <= 11; dx++) b.put(x + dx, base, z + dz, B.COBBLE);
+    }
+    b.box(x - 5, base + 1, z - 5, x + 5, base + 3, z + 5, B.STONE_BRICK);
+    for (let k = 0; k <= 3; k++) {
+      b.slab(x - 2, z + 6 + k, x + 2, z + 6 + k, base + 3 - k, B.STONE_BRICK);
+    }
+    b.put(x - 3, base + 2, z + 6, B.BANNER);
+    b.put(x + 3, base + 2, z + 6, B.BANNER);
+    const py = base + 4;
+    b.box(x - 3, py, z - 1, x - 2, py + 7, z + 1, B.MARBLE);
+    b.box(x + 2, py, z - 1, x + 3, py + 7, z + 1, B.MARBLE);
+    b.box(x - 3, py + 8, z - 1, x + 3, py + 14, z + 1, B.MARBLE);
+    b.box(x - 5, py + 8, z - 1, x - 4, py + 12, z, B.MARBLE);
+    b.box(x + 4, py + 8, z - 1, x + 5, py + 17, z, B.MARBLE);
+    b.box(x + 4, py + 18, z - 1, x + 5, py + 19, z, B.MARBLE);
+    b.box(x - 1, py + 15, z - 1, x + 1, py + 17, z + 1, B.MARBLE);
+    b.put(x - 1, py + 17, z + 1, B.GLASS);
+    b.put(x + 1, py + 17, z + 1, B.GLASS);
+    b.put(x, py + 18, z, B.GOLD_ORE);
+    b.put(x - 1, py + 18, z, B.GOLD_ORE);
+    b.put(x + 1, py + 18, z, B.GOLD_ORE);
+  }
+  function stampClockTower(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 9, z - 9, x + 9, z + 9, base);
+    for (let dz = -9; dz <= 9; dz++) {
+      for (let dx = -9; dx <= 9; dx++) b.put(x + dx, base, z + dz, B.COBBLE);
+    }
+    const H = 32;
+    for (let k = 0; k < H; k++) {
+      const yy = base + 1 + k;
+      for (let dz = -2; dz <= 2; dz++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dz)) >= 1;
+          if (!ring) {
+            b.air(x + dx, yy, z + dz);
+            continue;
+          }
+          const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+          b.put(x + dx, yy, z + dz, corner || k % 8 === 7 ? B.STONE_BRICK : B.BRICK);
+        }
+      }
+    }
+    b.air(x, base + 1, z + 2);
+    b.air(x, base + 2, z + 2);
+    b.ladder(x, z, base + 1, base + H);
+    const cy = base + 24;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let d = -1; d <= 1; d++) {
+        let id = B.SCREEN;
+        if (dy === 0 && d === 0) id = B.LAMP;
+        else if (dy === 0 || d === 0) id = B.STONE_BRICK;
+        b.put(x + d, cy + dy, z + 2, id);
+        b.put(x + d, cy + dy, z - 2, id);
+        b.put(x + 2, cy + dy, z + d, id);
+        b.put(x - 2, cy + dy, z + d, id);
+      }
+    }
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const ring = Math.max(Math.abs(dx), Math.abs(dz)) >= 1;
+        if (!ring) {
+          b.air(x + dx, base + H + 1, z + dz);
+          continue;
+        }
+        b.put(x + dx, base + H + 1, z + dz, B.GLASS);
+        b.put(x + dx, base + H + 2, z + dz, B.GLASS);
+      }
+    }
+    b.put(x, base + H + 2, z, B.LAMP);
+    for (let k = 0; k <= 6; k++) {
+      const half = 3 - Math.floor((k + 1) / 2);
+      b.slab(
+        x - Math.max(0, half),
+        z - Math.max(0, half),
+        x + Math.max(0, half),
+        z + Math.max(0, half),
+        base + H + 3 + k,
+        B.SLATE
+      );
+    }
+    b.put(x, base + H + 10, z, B.BANNER);
+  }
+  function stampRotunda(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 18, z - 18, x + 18, z + 18, base);
+    for (let dz = -18; dz <= 18; dz++) {
+      for (let dx = -18; dx <= 18; dx++) b.put(x + dx, base, z + dz, B.MARBLE);
+    }
+    const WALL = 11;
+    for (let yy = base + 1; yy <= base + WALL; yy++) {
+      for (let dz = -13; dz <= 13; dz++) {
+        for (let dx = -13; dx <= 13; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 100 || d2 > 169) continue;
+          if (dz > 8 && Math.abs(dx) <= 1 && yy <= base + 4) continue;
+          b.put(x + dx, yy, z + dz, B.MARBLE);
+        }
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU5 + TAU5 / 16;
+      b.column(x + Math.round(Math.cos(a) * 8), base + 1, base + WALL, z + Math.round(Math.sin(a) * 8), B.MARBLE);
+    }
+    fountain(b, x, z, base);
+    for (let k = 0; k <= 10; k++) {
+      const r = Math.round(13 * Math.cos(k / 11 * (TAU5 / 4)));
+      if (r < 1) break;
+      for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (dx * dx + dz * dz > r * r) continue;
+          b.put(x + dx, base + WALL + 1 + k, z + dz, B.SLATE);
+        }
+      }
+    }
+    const apex = base + WALL + 12;
+    b.put(x, apex, z, B.GLASS);
+  }
+  function stampArch(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 13, z - 13, x + 13, z + 13, base);
+    for (let dz = -13; dz <= 13; dz++) {
+      for (let dx = -13; dx <= 13; dx++) b.put(x + dx, base, z + dz, B.COBBLE);
+    }
+    b.box(x - 8, base + 1, z - 3, x - 3, base + 16, z + 3, B.STONE_BRICK);
+    b.box(x + 3, base + 1, z - 3, x + 8, base + 16, z + 3, B.STONE_BRICK);
+    b.box(x - 8, base + 17, z - 3, x + 8, base + 20, z + 3, B.STONE_BRICK);
+    for (let dx = -2; dx <= 2; dx++) {
+      const crown = base + 16 - Math.abs(dx);
+      for (let dz = -3; dz <= 3; dz++) {
+        for (let yy = base + 1; yy <= crown; yy++) b.air(x + dx, yy, z + dz);
+        for (let yy = crown + 1; yy <= base + 16; yy++) b.put(x + dx, yy, z + dz, B.STONE_BRICK);
+      }
+    }
+    for (const sx of [-5, 5]) {
+      b.put(x + sx, base + 13, z - 3, B.BANNER);
+      b.put(x + sx, base + 13, z + 3, B.BANNER);
+    }
+    for (const sx of [-7, 7]) {
+      b.column(x + sx, base + 21, base + 23, z, B.MARBLE);
+      b.put(x + sx, base + 24, z, B.GOLD_ORE);
+    }
+  }
+  function stampWindmill(b, lm) {
+    const { x, z, base } = lm;
+    b.gradeRect(x - 13, z - 13, x + 13, z + 13, base);
+    for (let dz = -13; dz <= 13; dz++) {
+      for (let dx = -13; dx <= 13; dx++) b.put(x + dx, base, z + dz, B.GRASS);
+    }
+    const H = 14;
+    for (let k = 0; k < H; k++) {
+      const yy = base + 1 + k;
+      const half = k < 7 ? 3 : 2;
+      for (let dz = -half; dz <= half; dz++) {
+        for (let dx = -half; dx <= half; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dz)) >= half - 0;
+          if (!ring) {
+            b.air(x + dx, yy, z + dz);
+            continue;
+          }
+          b.put(x + dx, yy, z + dz, k < 2 ? B.BRICK : B.PLANKS);
+        }
+      }
+    }
+    b.air(x, base + 1, z + 3);
+    b.air(x, base + 2, z + 3);
+    b.ladder(x, z, base + 1, base + H);
+    for (let k = 0; k <= 3; k++) {
+      const half = 3 - k;
+      b.slab(x - half, z - half, x + half, z + half, base + H + 1 + k, B.SLATE);
+    }
+    const hubY = base + H + 1;
+    const hubZ = z + 4;
+    b.put(x, hubY, z + 3, B.LOG);
+    b.put(x, hubY, hubZ, B.LOG);
+    for (let k = 1; k <= 8; k++) {
+      b.put(x + k, hubY + k, hubZ, B.SAIL);
+      b.put(x - k, hubY + k, hubZ, B.SAIL);
+      b.put(x + k, hubY - k, hubZ, B.SAIL);
+      b.put(x - k, hubY - k, hubZ, B.SAIL);
+    }
+    b.put(x, hubY + 9, hubZ, B.SAIL);
+    b.put(x, hubY - 9, hubZ, B.SAIL);
   }
 
   // src/wrecks.js
@@ -22236,9 +22931,15 @@
         for (const key of cityBlockedColumns(c)) built.add(key);
       }
       const castles = castlesNearChunk(this.seed, this, cx, cz);
-      for (const c of castles) stampCastle(this, data, cx, cz, c);
+      for (const c of castles) {
+        stampCastle(this, data, cx, cz, c);
+        for (const key of castleBlockedColumns(c)) built.add(key);
+      }
       const ports = portsNearChunk(this.seed, this, cx, cz);
-      for (const p of ports) stampPort(this, data, cx, cz, p);
+      for (const p of ports) {
+        stampPort(this, data, cx, cz, p);
+        for (const key of portBlockedColumns(p)) built.add(key);
+      }
       for (const w of chunkWrecks(this.seed, this, cx, cz)) {
         stampWreck(this, data, cx, cz, w);
       }
@@ -22247,12 +22948,25 @@
         stampVillage(this, data, cx, cz, v);
         for (const key of villageBlockedColumns(v)) built.add(key);
       }
+      const landmarks = landmarksNearChunk(this.seed, this, cx, cz);
+      for (const lm of landmarks) {
+        stampLandmark(this, data, cx, cz, lm);
+        for (const key of landmarkBlockedColumns(lm)) built.add(key);
+      }
       const onBuilt = (wx, wz) => built.has(wx + "," + wz);
+      const nearBuilt = (wx, wz) => {
+        for (let dz = -3; dz <= 3; dz++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            if (built.has(wx + dx + "," + (wz + dz))) return true;
+          }
+        }
+        return false;
+      };
       for (let wz = oz - M; wz < oz + CHUNK_Z + M; wz++) {
         for (let wx = ox - M; wx < ox + CHUNK_X + M; wx++) {
           const r = hash2(wx, wz, this.seed);
           if (r > 0.012) continue;
-          if (onBuilt(wx, wz)) continue;
+          if (nearBuilt(wx, wz)) continue;
           const h = this.surfaceHeight(wx, wz);
           if (h <= SEA_LEVEL + 1 || h >= TREE_LINE) continue;
           if (this.biomeAt(wx, wz) < -0.55) continue;
@@ -22995,7 +23709,7 @@
   }
 
   // src/sealife.js
-  var TAU5 = Math.PI * 2;
+  var TAU6 = Math.PI * 2;
   var SEA_SPECIES = {
     fish: { key: "fish", name: "Fish", aquatic: true, weight: 6, hp: 1, width: 0.5, height: 0.4, speed: 1.85, callRate: 1.8, depth: 0.45, minDepth: 2, school: 3 },
     squid: { key: "squid", name: "Squid", aquatic: true, weight: 3, hp: 2, width: 0.7, height: 0.9, speed: 1.25, callRate: 1.1, depth: 0.6, minDepth: 3, school: 2, jets: true },
@@ -23063,12 +23777,12 @@
       const species = pickSeaSpecies(depth, hash2(wx + 3, wz - 7, seed ^ 1540464883));
       if (!species) continue;
       const members = species.school || species.pod || 1;
-      const yaw0 = hash2(wx - 13, wz + 2, seed ^ 908885) * TAU5;
+      const yaw0 = hash2(wx - 13, wz + 2, seed ^ 908885) * TAU6;
       const home = members > 1 ? { x: wx + 0.5, y: 0, z: wz + 0.5, r: 4 + members } : null;
       const baseY = seaDepthY(species, h + 1, SEA_LEVEL + 1, hash2(wx + 11, wz + 17, seed ^ 1814797587));
       if (home) home.y = baseY;
       for (let m = 0; m < members; m++) {
-        const a = yaw0 + m / members * TAU5;
+        const a = yaw0 + m / members * TAU6;
         const spread = m === 0 ? 0 : 0.7 + hash2(wx + m * 31, wz - m * 7, seed ^ 1160135) * SCHOOL_SPREAD;
         const r4 = hash2(wx + m, wz + m * 5, seed ^ 7842323);
         const sea = (h2) => h2 < SEA_LEVEL && SEA_LEVEL - h2 >= species.minDepth;
@@ -23134,7 +23848,7 @@
     for (let r = 4; r <= maxDist; r += 4) {
       const steps = Math.max(12, Math.round(r));
       for (let i = 0; i < steps; i++) {
-        const a = i / steps * TAU5;
+        const a = i / steps * TAU6;
         const x = Math.round(px + Math.cos(a) * r);
         const z = Math.round(pz + Math.sin(a) * r);
         const h = gen2.surfaceHeight(x, z);
@@ -23173,7 +23887,7 @@
       this.stateT = 1 + Math.random() * 3;
       this.moveYaw = yaw;
       this.movePitch = 0;
-      this.phase = Math.random() * TAU5;
+      this.phase = Math.random() * TAU6;
       this.moving = false;
       this.hurtT = 0;
       this.callT = 10 + Math.random() * 22;
@@ -23223,8 +23937,8 @@
         this.think(dt);
       }
       let d = this.moveYaw - this.yaw;
-      while (d > Math.PI) d -= TAU5;
-      while (d < -Math.PI) d += TAU5;
+      while (d > Math.PI) d -= TAU6;
+      while (d < -Math.PI) d += TAU6;
       this.yaw += clamp2(d, -5 * dt, 5 * dt);
       const aim = clamp2(Math.atan2(this.aimFeetY() - this.y, 3), -0.75, 0.75);
       this.movePitch += (aim - this.movePitch) * Math.min(1, 1.6 * dt);
@@ -23339,12 +24053,12 @@
     // keeps aiming inside the school (a dolphin never swims off its pod).
     pickWanderYaw() {
       const h = this.home;
-      if (!h || Math.random() < 0.3) return Math.random() * TAU5;
-      const a = Math.random() * TAU5;
+      if (!h || Math.random() < 0.3) return Math.random() * TAU6;
+      const a = Math.random() * TAU6;
       const rr = Math.sqrt(Math.random()) * h.r * 0.7;
       const dx = h.x + Math.cos(a) * rr - this.x;
       const dz = h.z + Math.sin(a) * rr - this.z;
-      if (Math.hypot(dx, dz) < 0.5) return Math.random() * TAU5;
+      if (Math.hypot(dx, dz) < 0.5) return Math.random() * TAU6;
       return this.yawTo(dx, dz);
     }
     // Hard leash: past the radius, stop dithering and swim back to the school.
@@ -23496,7 +24210,7 @@
   };
 
   // src/birds.js
-  var TAU6 = Math.PI * 2;
+  var TAU7 = Math.PI * 2;
   var BIRD_SPECIES = {
     sparrow: { key: "sparrow", name: "Sparrow", aquatic: false, flying: true, weight: 5, hp: 1, width: 0.5, height: 0.4, speed: 7.5, callRate: 1.6, alt: 16, altSpread: 8, radius: 9, flock: 5, flap: 15 },
     gull: { key: "gull", name: "Seagull", aquatic: false, flying: true, weight: 3, hp: 1, width: 0.7, height: 0.5, speed: 9, callRate: 1.1, alt: 20, altSpread: 10, radius: 13, flock: 4, flap: 9, coastal: true },
@@ -23583,7 +24297,7 @@
       };
       const n = Math.max(1, Math.round(species.flock * (0.6 + hash2(fx - 2, fz + 4, seed ^ 3222738985) * 0.8)));
       for (let member = 0; member < n; member++) {
-        const a = hash2(member, slot, seed ^ 3509070138) * TAU6;
+        const a = hash2(member, slot, seed ^ 3509070138) * TAU7;
         const rr = hash2(member + 9, slot - 3, seed ^ 3795401291) * FLOCK_SPREAD * n;
         out.push({
           slot,
@@ -23595,7 +24309,7 @@
           yaw: a + Math.PI / 2,
           home,
           variant: Math.floor(hash2(member, slot + 5, seed ^ 73096301) * 4),
-          phase: hash2(member + 2, slot, seed ^ 359427454) * TAU6
+          phase: hash2(member + 2, slot, seed ^ 359427454) * TAU7
         });
       }
     }
@@ -23705,6 +24419,8 @@
       this.roarT = 0;
       this.driftT = Math.random() * 100;
       this.driftK = 0;
+      this.driftNow = { x: 0, y: 0, z: 0 };
+      this.homeGoal = { x: this.home.x, y: this.home.y, z: this.home.z, r: this.home.r };
       this.throttle = 1;
       this.throttleNow = 1;
       this.jinkT = 0.6 + Math.random() * 2;
@@ -23733,6 +24449,21 @@
     update(dt, getBlock2) {
       if (dt <= 0) return;
       const sp = this.species;
+      if (this.state === "falling" || this.state === "corpse") {
+        if (this.state === "corpse") return;
+        this.hurtT = Math.max(0, this.hurtT - dt);
+        this.fallV = Math.min(55, this.fallV + 30 * dt);
+        this.y -= this.fallV * dt;
+        this.pitch += (-1.15 - this.pitch) * Math.min(1, 2.5 * dt);
+        this.bank += (0 - this.bank) * Math.min(1, 2 * dt);
+        const floor2 = this.groundBelow(getBlock2);
+        if (this.y <= floor2) {
+          this.y = floor2;
+          this.state = "corpse";
+          this.landed = true;
+        }
+        return;
+      }
       this.hurtT = Math.max(0, this.hurtT - dt);
       this.callT -= dt;
       this.stateT -= dt;
@@ -23784,6 +24515,10 @@
       const wantR = this.radius * (diving ? 0.55 : startled ? 1.5 : 1);
       this.orbitR += (wantR - this.orbitR) * Math.min(1, (diving || startled ? 1.5 : 1) * dt);
       const radius = Math.max(2, this.orbitR);
+      const hk = Math.min(1, 1 * dt);
+      this.home.x += (this.homeGoal.x - this.home.x) * hk;
+      this.home.y += (this.homeGoal.y - this.home.y) * hk;
+      this.home.z += (this.homeGoal.z - this.home.z) * hk;
       this.angle += speed / radius * dt * this.dirn;
       let tx = this.home.x + Math.cos(this.angle) * radius;
       let tz = this.home.z + Math.sin(this.angle) * radius;
@@ -23791,9 +24526,13 @@
       let targetY = startled ? this.alt + 18 : diving ? this.alt - (sp.dragon ? 30 : 12) : this.alt;
       if (sp.dragon) {
         const d = this.drift(dt);
-        tx += d.x;
-        tz += d.z;
-        targetY += d.y;
+        const dk = Math.min(1, 5 * dt);
+        this.driftNow.x += (d.x - this.driftNow.x) * dk;
+        this.driftNow.y += (d.y - this.driftNow.y) * dk;
+        this.driftNow.z += (d.z - this.driftNow.z) * dk;
+        tx += this.driftNow.x;
+        tz += this.driftNow.z;
+        targetY += this.driftNow.y;
       }
       const px = this.x;
       const pz = this.z;
@@ -23808,8 +24547,8 @@
       if (dx !== 0 || dz !== 0) {
         const want = Math.atan2(-dx, -dz);
         let d = want - this.yaw;
-        while (d > Math.PI) d -= TAU6;
-        while (d < -Math.PI) d += TAU6;
+        while (d > Math.PI) d -= TAU7;
+        while (d < -Math.PI) d += TAU7;
         const turn = sp.dragon ? 14 : 8;
         const roll = sp.dragon ? 1.15 : 0.7;
         this.bank += (clamp2(d * 6, -roll, roll) - this.bank) * Math.min(1, (sp.dragon ? 6 : 4) * dt);
@@ -23831,11 +24570,23 @@
       return 1;
     }
     /**
+     * The death rattle. A dragon does not poof out of the sky: it loses the
+     * air and falls. main.js calls this instead of removing the creature, and
+     * the corpse stays where it lands for as long as the world exists.
+     */
+    die() {
+      this.hp = 0;
+      this.state = "falling";
+      this.fallV = 0;
+      this.landed = false;
+    }
+    /**
      * Take a hit from a player at (threatX, threatZ).
      * @param dmg damage points (a blast wounds for far more than a hand)
      * @returns {'hit'|'died'}
      */
     hit(threatX, threatZ, dmg = 1) {
+      if (this.state === "falling" || this.state === "corpse") return "died";
       this.hp -= dmg;
       this.hurtT = 0.3;
       if (this.hp <= 0) {
@@ -23847,7 +24598,7 @@
       const dx = this.x - threatX;
       const dz = this.z - threatZ;
       const len = Math.hypot(dx, dz) || 1;
-      this.home = {
+      this.homeGoal = {
         x: this.x + dx / len * 30,
         y: this.y + 8,
         z: this.z + dz / len * 30,
@@ -23875,7 +24626,7 @@
   }
 
   // src/creatures.js
-  var TAU7 = Math.PI * 2;
+  var TAU8 = Math.PI * 2;
   var LAND_SPECIES = {
     sheep: { key: "sheep", name: "Sheep", weight: 4, hp: 3, width: 0.75, height: 1.3, speed: 1.5, callRate: 0.85 },
     cow: { key: "cow", name: "Cow", weight: 3, hp: 4, width: 0.9, height: 1.45, speed: 1.35, callRate: 0.6 },
@@ -23951,7 +24702,7 @@
         y: h + 1,
         z: wz + 0.5,
         species: pickSpecies(hash2(wx + 7, wz - 3, seed ^ 3203338804)),
-        yaw: hash2(wx - 11, wz + 5, seed ^ 908885) * TAU7
+        yaw: hash2(wx - 11, wz + 5, seed ^ 908885) * TAU8
       });
     }
     return out;
@@ -23978,7 +24729,7 @@
       this.state = "idle";
       this.stateT = 1 + Math.random() * 3;
       this.moveYaw = yaw;
-      this.phase = Math.random() * TAU7;
+      this.phase = Math.random() * TAU8;
       this.moving = false;
       this.hurtT = 0;
       this.callT = 6 + Math.random() * 18;
@@ -24028,8 +24779,8 @@
         speed = sp.speed * (this.state === "panic" ? 1.9 : 1);
         if (this.onGround) this.probe(solidAt, getBlock2);
         let d = this.moveYaw - this.yaw;
-        while (d > Math.PI) d -= TAU7;
-        while (d < -Math.PI) d += TAU7;
+        while (d > Math.PI) d -= TAU8;
+        while (d < -Math.PI) d += TAU8;
         this.yaw += clamp2(d, -6 * dt, 6 * dt);
       }
       const dirX = -Math.sin(this.yaw);
@@ -24061,13 +24812,13 @@
     // Heading for the next wander: a random point around us, but a creature with
     // a home keeps aiming inside its leash (villagers never leave the village).
     pickWanderYaw() {
-      if (!this.home || Math.random() < 0.35) return Math.random() * TAU7;
-      const a = Math.random() * TAU7;
+      if (!this.home || Math.random() < 0.35) return Math.random() * TAU8;
+      const a = Math.random() * TAU8;
       const rr = Math.sqrt(Math.random()) * this.home.r * 0.75;
       const dx = this.home.x + Math.cos(a) * rr - this.x;
       const dz = this.home.z + Math.sin(a) * rr - this.z;
       const len = Math.hypot(dx, dz);
-      if (len < 1) return Math.random() * TAU7;
+      if (len < 1) return Math.random() * TAU8;
       return this.yawTo(dx, dz);
     }
     // Hard leash: past the radius, stop dithering and walk back home.
@@ -24229,6 +24980,7 @@
       this.villagesSeen = /* @__PURE__ */ new Set();
       this.villagerCount = 0;
       this.seaCount = 0;
+      this.dragonsDone = false;
     }
     /**
      * @param px,playerXZ player position
@@ -24292,7 +25044,8 @@
       let citizenAlive = 0;
       for (const [id, c] of this.creatures) {
         const dist = Math.hypot(c.x - px, c.z - pz);
-        if (dist > despawnDistance(c)) {
+        const fallen = c.species.dragon && c.hp <= 0;
+        if (!fallen && dist > despawnDistance(c)) {
           this.creatures.delete(id);
           continue;
         }
@@ -24309,7 +25062,7 @@
           continue;
         }
         if (c.species.aquatic) seaAlive++;
-        else if (c.species.dragon) dragonAlive++;
+        else if (c.species.dragon && c.hp > 0) dragonAlive++;
         else if (c.species.flying) birdAlive++;
         if (c.callT <= 0) {
           c.callT = 8 + Math.random() * 16;
@@ -24484,6 +25237,7 @@
     // One dragon per territory, and only when the player is close enough to
     // share the sky with it.
     spawnDragons(px, pz, chunkHasData) {
+      if (this.dragonsDone) return;
       if (chunkHasData && !chunkHasData(Math.floor(px / CHUNK_X), Math.floor(pz / CHUNK_Z))) return;
       const cell = DRAGON_CELL_CHUNKS * CHUNK_X;
       const want = [];
@@ -24650,7 +25404,7 @@
   }
 
   // src/mobmodels.js
-  var TAU8 = Math.PI * 2;
+  var TAU9 = Math.PI * 2;
   function boxGeom(w, h, d, color, x = 0, y = 0, z = 0) {
     const g = new BoxGeometry(w, h, d);
     if (x !== 0 || y !== 0 || z !== 0) g.translate(x, y, z);
@@ -24740,7 +25494,7 @@
     } else if (key === "squid") {
       const arms = [];
       for (let i = 0; i < 8; i++) {
-        const a = i / 8 * TAU8;
+        const a = i / 8 * TAU9;
         arms.push([
           boxGeom(0.075, 0.28, 0.075, pal.body, Math.cos(a) * 0.11, -0.3, Math.sin(a) * 0.11),
           boxGeom(0.055, 0.14, 0.055, pal.fin, Math.cos(a) * 0.13, -0.48, Math.sin(a) * 0.13)
@@ -24775,7 +25529,7 @@
     } else if (key === "octopus") {
       const arms = [];
       for (let i = 0; i < 8; i++) {
-        const a = i / 8 * TAU8 + 0.2;
+        const a = i / 8 * TAU9 + 0.2;
         const cx = Math.cos(a);
         const cz = Math.sin(a);
         arms.push([
@@ -25151,7 +25905,7 @@
       meshes: [body, head, ...legs],
       swing: 0,
       time: Math.random() * 10,
-      seedOffset: Math.random() * TAU8,
+      seedOffset: Math.random() * TAU9,
       flashing: false
     };
   }
@@ -25192,7 +25946,7 @@
       aquatic: true,
       swing: 0,
       time: Math.random() * 10,
-      seedOffset: Math.random() * TAU8,
+      seedOffset: Math.random() * TAU9,
       lastYaw: 0,
       flashing: false
     };
@@ -25264,7 +26018,7 @@
       baseScale: g.scale || 1,
       swing: 0,
       time: Math.random() * 10,
-      seedOffset: Math.random() * TAU8,
+      seedOffset: Math.random() * TAU9,
       flashing: false
     };
   }
@@ -25303,7 +26057,7 @@
       biped: true,
       swing: 0,
       time: Math.random() * 10,
-      seedOffset: Math.random() * TAU8,
+      seedOffset: Math.random() * TAU9,
       flashing: false
     };
   }
@@ -25385,8 +26139,8 @@
     rig.group.position.set(c.x, c.y + sp.height * 0.5, c.z);
     rig.group.rotation.y = c.yaw;
     let dYaw = c.yaw - rig.lastYaw;
-    while (dYaw > Math.PI) dYaw -= TAU8;
-    while (dYaw < -Math.PI) dYaw += TAU8;
+    while (dYaw > Math.PI) dYaw -= TAU9;
+    while (dYaw < -Math.PI) dYaw += TAU9;
     rig.lastYaw = c.yaw;
     const pivot = rig.pivot;
     pivot.rotation.x += (c.pitch - pivot.rotation.x) * Math.min(1, dt * 8);
@@ -26494,6 +27248,7 @@
 
   // src/apocalypse.js
   var METEOR_COUNT = 400;
+  var DARKEN_DURATION = 10;
   var APOCALYPSE_DURATION = 60;
   var METEOR_RADIUS = 7;
   var METEOR_SPREAD = 112;
@@ -26507,7 +27262,8 @@
       const r = Math.sqrt(rnd()) * METEOR_SPREAD;
       schedule.push({
         t,
-        spawnT: Math.max(0, t - METEOR_FALL_TIME),
+        appearT: DARKEN_DURATION + Math.max(0, t - METEOR_FALL_TIME),
+        impactT: DARKEN_DURATION + t,
         x: px + Math.cos(a) * r,
         z: pz + Math.sin(a) * r,
         mesh: null,
@@ -26517,19 +27273,19 @@
     return { t: 0, schedule, nextSpawn: 0, nextImpact: 0, finished: false };
   }
   function apocalypseDarken(state) {
-    return clamp2(state.t / APOCALYPSE_DURATION, 0, 1);
+    return clamp2(state.t / DARKEN_DURATION, 0, 1);
   }
   function stepApocalypse(state, dt) {
     const out = { spawns: [], impacts: [], finished: false };
     if (state.finished) return out;
-    state.t = Math.min(APOCALYPSE_DURATION, state.t + dt);
-    while (state.nextSpawn < METEOR_COUNT && state.schedule[state.nextSpawn].spawnT <= state.t) {
+    state.t = Math.min(DARKEN_DURATION + APOCALYPSE_DURATION, state.t + dt);
+    while (state.nextSpawn < METEOR_COUNT && state.schedule[state.nextSpawn].appearT <= state.t) {
       out.spawns.push(state.schedule[state.nextSpawn++]);
     }
-    while (state.nextImpact < METEOR_COUNT && state.schedule[state.nextImpact].t <= state.t) {
+    while (state.nextImpact < METEOR_COUNT && state.schedule[state.nextImpact].impactT <= state.t) {
       out.impacts.push(state.schedule[state.nextImpact++]);
     }
-    if (state.t >= APOCALYPSE_DURATION) {
+    if (state.t >= DARKEN_DURATION + APOCALYPSE_DURATION) {
       state.finished = true;
       out.finished = true;
     }
@@ -27331,6 +28087,10 @@
   }
   function nearestPlace(seed, gen2, x, z) {
     const near = 120;
+    const wonder = nearestLandmark(seed, gen2, x, z, near);
+    if (wonder && wonder.dist < wonder.landmark.r + 10) {
+      return { id: "w" + wonder.landmark.id, name: wonder.landmark.name, label: "Discovered:" };
+    }
     const city = nearestCity(seed, gen2, x, z, near);
     if (city && city.dist < city.city.r + 24) {
       return { id: "c" + city.city.id, name: city.city.name, label: "City of" };
@@ -27517,7 +28277,16 @@
     return Math.hypot(hit.x + 0.5 - eye.x, hit.y + 0.5 - eye.y, hit.z + 0.5 - eye.z);
   }
   function killCreature(mob, byWeapon) {
-    if (mob.species.dragon) startApocalypse();
+    if (mob.species.dragon) {
+      const first = !apoc;
+      startApocalypse();
+      if (creatureMgr) creatureMgr.dragonsDone = true;
+      if (mob.state !== "falling" && mob.state !== "corpse") {
+        mob.die();
+        if (!first) sfx.dragon();
+      }
+      return;
+    }
     sfx.poof();
     spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 16);
     if (mob.species.aquatic) sfx.splash();
@@ -28117,6 +28886,8 @@
       nearestCity: (dist = 2048) => nearestCity(worldSeed, gen, player.x, player.z, dist),
       nearestCastle: (dist = 4096) => nearestCastle(worldSeed, gen, player.x, player.z, dist),
       nearestPort: (dist = 2048) => nearestPort(worldSeed, gen, player.x, player.z, dist),
+      // wonders: one of each kind per world, so there is only one to find
+      nearestLandmark: (dist = 8192) => nearestLandmark(worldSeed, gen, player.x, player.z, dist),
       nearestDragon: (dist = 8192) => nearestDragon(worldSeed, gen, player.x, player.z, dist),
       // weapons: the hooks the browser test (and devtools) drive
       arsenal: () => Array.from(arsenal),
@@ -28135,6 +28906,10 @@
       shoot: () => {
         lastShotMs = 0;
         doFire();
+      },
+      killCreature: (id) => {
+        const c = creatureMgr.creatures.get(id);
+        if (c) killCreature(c, true);
       },
       // the end of the world: state summary, and the trigger itself so the
       // browser test (and a curious console) can start it without a dragon
@@ -28313,6 +29088,7 @@
       if (simDt > 0) {
         emitBubbles(simDt);
         emitDragonBreath(simDt);
+        emitLandedDragons();
       }
     }
     if (started && !paused) {
@@ -28329,7 +29105,7 @@
           lastPlaceSeen = null;
         }
       }
-      const dragon = [...creatureMgr.creatures.values()].find((c) => c.species.dragon);
+      const dragon = [...creatureMgr.creatures.values()].find((c) => c.species.dragon && c.hp > 0);
       if (dragon) {
         const dist = Math.hypot(dragon.x - player.x, dragon.z - player.z);
         if (dist < 240 && lastDragonSeen !== dragon.id) {
@@ -28436,6 +29212,16 @@
       if (id !== B.AIR && id !== B.WATER) return y;
     }
     return 1;
+  }
+  function emitLandedDragons() {
+    for (const mob of creatureMgr.creatures.values()) {
+      if (!mob.species.dragon || !mob.landed || mob.landedFx) continue;
+      mob.landedFx = true;
+      spawnPoofParticles(mob.x, mob.y + 1, mob.z, 8022610, 26);
+      sfx.explosion(1);
+      const dist = Math.hypot(mob.x - player.x, mob.z - player.z);
+      if (dist < 70) shake = Math.max(shake, 0.15 + 0.55 * (1 - dist / 70));
+    }
   }
   function updateApocalypse(dt) {
     if (!apoc) return;

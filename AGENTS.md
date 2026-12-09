@@ -58,6 +58,7 @@ plain Node. Preserve that boundary.
 | `src/city.js` | no | city sites, plot layout, landmarks, roads, citizen spawn points |
 | `src/castle.js` | no | castle sites, curtain wall, gatehouse, keep |
 | `src/port.js` | no | harbour sites, quay, pier, warehouses, boats |
+| `src/landmarks.js` | no | the twelve wonders: one-of-a-kind megastructures, one per world |
 | `src/wrecks.js` | no | shipwrecks in deep water |
 | `src/sealife.js` | no | aquatic species, ocean spawning, 3D swim AI |
 | `src/birds.js` | no | bird flocks, dragon territories, kinematic flight model |
@@ -227,11 +228,11 @@ rig, sea ring, plus `depth` (0 = sea floor, 1 = surface) and `minDepth`;
 
 Four more stamped-settlement modules, all built on `src/stamp.js` and all
 called from `decorateChunk` in the order **cities → castles → ports → wrecks →
-villages** (built things go down first so trees and flowers can be kept off
-them). Rarity is a property of the *grid*, not just the chance: cell sizes are
-96 (village), 160 (port), 224 (city) and 384 (castle) blocks, which puts one
-village every ~240 blocks, a port every ~540, a city every ~900 and a castle
-every ~1500. Keep that ordering if you add another kind.
+villages → wonders** (built things go down first so trees and flowers can be
+kept off them). Rarity is a property of the *grid*, not just the chance: cell
+sizes are 96 (village), 160 (port), 224 (city) and 384 (castle) blocks, which
+puts one village every ~240 blocks, a port every ~540, a city every ~900 and a
+castle every ~1500. Keep that ordering if you add another kind.
 
 - **Cities** (`src/city.js`) grade the ground flat first — `cityGrade(x, z)` is
   called from `WorldGen#surfaceHeight`, so *the terrain itself* is flattened
@@ -263,7 +264,39 @@ every ~1500. Keep that ordering if you add another kind.
   was given, and the layout is a pure function of the seed, so the halves fit).
 - **Nothing is saved**, same as villages: settlements are regenerated from the
   seed, and player edits (applied afterwards) always win.
-- Console hooks: `__mq.nearestCity/nearestCastle/nearestPort/nearestDragon`.
+- Console hooks: `__mq.nearestCity/nearestCastle/nearestPort/nearestDragon/nearestLandmark`.
+
+## Wonders
+
+`src/landmarks.js` is the whole feature; `worldgen.js` only calls into it. The
+twelve megastructures (the Dark Tower, the Great Arena, the Marble Temple, the
+Great Pyramid, the Pharos Lighthouse, the Standing Stones, the Ziggurat, the
+Colossus, the Great Clock Tower, the Grand Rotunda, the Triumphal Arch, the
+Great Windmill) are **not** a settlement kind on a grid — there is exactly
+*one* of each per world, ever. Finding one means finding *the* one: no two
+wonders of the same kind can exist.
+
+- **Placement is rings, not cells.** Type `i` owns ring `i` around the origin
+  at a seeded radius (~1100 + i·620 blocks) and walks seeded angles until the
+  terrain fits its type (`dryFlat` for most, `coastSite` for the lighthouse,
+  `cragSite` for the Dark Tower, whose top is `base + 58` so the crag must
+  stay under 62). First fit wins, memoised per `seed:type`, so every chunk
+  agrees and a ring that finds nothing in 48 tries simply lacks that wonder.
+  Don't "fix" the rarity by putting wonders on a chance grid — that is exactly
+  what would let two Coliseums exist.
+- **Every stamper grades and paints its whole `r` square** — the same square
+  `landmarkBlockedColumns` returns — so nothing, house or tree or flower, can
+  stand inside the grounds, and a wonder stamped over a settlement wins.
+  Wonders are stamped **last** in `decorateChunk`.
+- **Trees keep off everything now.** `decorateChunk` adds the blocked columns
+  of cities, castles, ports, villages *and* wonders to one `built` set, and a
+  trunk is only planted where no built column is within three blocks
+  (`nearBuilt`) — a canopy reaches three blocks past its trunk, so no leaves
+  ever hang over a roof or a wall. The smoke test's `landmarks` section is the
+  safety net: it scans every blocked column of every wonder, a castle's wall
+  ring and a village's grounds for leaves.
+- Console hook: `__mq.nearestLandmark(dist)`; walking into one fires the
+  "Discovered: …" toast through `nearestPlace`.
 
 ## Upstairs
 
@@ -310,15 +343,26 @@ Everything multi-storey is climbed, and `src/stamp.js` owns how.
   sky should look busy, but the sky was a blizzard at 36 and 0.75.
 - **Dragons** own a `DRAGON_CELL_CHUNKS` (26 = 416 block) territory at
   `DRAGON_CHANCE` 0.3, and `nearestDragon` finds one. Hitting one does not kill
-  it: `hit()` moves its home 30 blocks away and up, so it flees, and only
-  `MAX_DRAGONS` (2) may be aloft. They are also twice the hit box of a bird
-  (6.4×3.6, drawn at `scale: 2` in `mobmodels.js` — the rig reads `baseScale`
-  off the geometry, `main.js` multiplies it by the per-creature jitter) and they
-  do not trace clean circles: `Flyer#drift` weaves two incommensurate sines per
-  axis (`wander`/`wanderRate`), a jink re-rolls the speed `throttle` (eased, so a
-  surge is a lurch not a teleport), reverses the orbit a third of the time and
-  sometimes forces a dive. Measured against a raven over the same stretch of sky
-  the smoke test asserts a dragon changes heading four times as often.
+  it: `hit()` re-aims `homeGoal` 30 blocks away and up, and `home` *eases*
+  towards it, so it swoops away fleeing instead of teleporting its whole orbit
+  across the sky; only `MAX_DRAGONS` (2) may be aloft. They are also twice the
+  hit box of a bird (6.4×3.6, drawn at `scale: 2` in `mobmodels.js` — the rig
+  reads `baseScale` off the geometry, `main.js` multiplies it by the
+  per-creature jitter) and they do not trace clean circles: `Flyer#drift` weaves
+  two incommensurate sines per axis (`wander`/`wanderRate`), a jink re-rolls the
+  speed `throttle` (eased, so a surge is a lurch not a teleport), reverses the
+  orbit a third of the time and sometimes forces a dive. **Nothing about a
+  dragon's motion may snap**: the drift offset is *applied* through `driftNow`,
+  which eases towards the weave, because a jink re-rolls the sine phase and a
+  raw phase jump used to teleport the dragon several blocks sideways; the orbit
+  radius *and* the orbit centre both ease for the same reason. The smoke test
+  measures the worst per-frame move over a minute of shot-at flight and fails if
+  it exceeds what orbit + dive + flee + easing can actually produce. A dragon
+  that dies does not poof: `die()` drops it out of the sky (`falling` →
+  `corpse`), it lands and stays, and `CreatureManager.dragonsDone` closes the
+  sky so no other dragon ever spawns (see *The end of the world*). Measured
+  against a raven over the same stretch of sky the smoke test asserts a dragon
+  changes heading four times as often.
 - **Herd bookkeeping is per population.** `CreatureManager.update` counts
   animals, villagers, citizens, sea life, birds and dragons separately, each
   with its own cap and despawn distance (`despawnDistance`). Settlement herds
@@ -413,13 +457,17 @@ Everything multi-storey is climbed, and `src/stamp.js` owns how.
 
 `src/apocalypse.js` is the pure logic; `main.js` owns the theatre. Killing a
 dragon (any path — hand, gun, explosion) runs `startApocalypse` from
-`killCreature`: once per world, the sky darkens linearly over **60 s** and
-**400 meteors** rain down, evenly spaced with a jitter, each one detonating
-with the **rocket launcher's crater** (`METEOR_RADIUS` 7). The schedule is a
-pure function of the seed and the player's position at the moment of the kill,
-so the same kill always rains the same rain; the spread is a uniform disc
-(`METEOR_SPREAD` 112, smaller than the loaded radius so every impact lands on
-a real surface, not fog-stone).
+`killCreature`. **The order is dark-then-rain**: the sky darkens linearly over
+`DARKEN_DURATION` (10 s) *first*, and the **400 meteors** only start once it is
+fully dark, then fall evenly spaced (with a jitter) over a full minute
+(`APOCALYPSE_DURATION` 60 s), each detonating with the **rocket launcher's
+ crater** (`METEOR_RADIUS` 7). The schedule is a pure function of the seed and
+the player's position at the moment of the kill, so the same kill always rains
+the same rain; the spread is a uniform disc (`METEOR_SPREAD` 112, smaller than
+the loaded radius so every impact lands on a real surface, not fog-stone).
+Killing the dragon also sets `CreatureManager.dragonsDone`, so no other dragon
+ever spawns again, and the dead dragon falls out of the sky and lands (it does
+not poof) — its corpse stays where it fell, even out of despawn range.
 
 - **Meteors are theatre, not physics**: a glowing sphere + halo appears
   `METEOR_APEX` above its column and falls for `METEOR_FALL_TIME`, but the
@@ -438,8 +486,9 @@ a real surface, not fog-stone).
   the cloud tint from the *constants* — the dome's uniform values are clones,
   never `SKY_TOP` itself, or the per-frame lerp would eat into the palette.
   The sky stays dark after the rain stops; the event is not undone.
-- Console/test hooks: `__mq.apocalypse()` (state summary) and
-  `__mq.startApocalypse()`.
+- Console/test hooks: `__mq.apocalypse()` (state summary),
+  `__mq.startApocalypse()` (trigger it without a dragon) and
+  `__mq.killCreature(id)` (drive the real death path in a test).
 
 ## Testing conventions
 
@@ -449,8 +498,8 @@ non-zero. Match that style when adding tests; don't introduce Jest/Vitest.
 
 - `test/smoke.mjs` — sections: `noise`, `blocks`, `worldgen`, `mesher`,
   `water flood`, `raycast`, `player`, `creatures`, `sea life`, `villages`,
-  `sky`, `cities`, `castles`, `ports`, `wrecks`, `interiors`, `climbing`,
-  `weapons`, `apocalypse`, `save`. Currently ~344 assertions (~3 s). Trust the run output,
+  `sky`, `cities`, `castles`, `ports`, `landmarks`, `wrecks`, `interiors`,
+  `climbing`, `weapons`, `apocalypse`, `save`. Currently ~355 assertions (~3 s). Trust the run output,
   not any number in a doc. Two rules that cost time to learn:
   - **Nothing in a test may read `Math.random`.** The creature wander check used
     to run the real RNG over 1800 frames and failed roughly one run in ten when
@@ -485,13 +534,13 @@ non-zero. Match that style when adding tests; don't introduce Jest/Vitest.
 - `test/browser.mjs` — boots `file://…/index.html?seed=424242` in headless
   Chrome with SwiftShader (`--enable-unsafe-swiftshader`, ~4 minutes).
   Sections: `boot`, `gameplay`, `weapons`, `villages`, `sealife`, `cities`,
-  `castles and ports`, `sky`, `apocalypse`, `errors`. It asserts on screenshots
+  `castles and ports`, `wonders`, `sky`, `apocalypse`, `errors`. It asserts on screenshots
   via `pngjs` (colour counts, accent-green title text, "glass is see-through")
   and drives gameplay through the debug hook. Each settlement section teleports
   the player there, sleeps long enough for the chunks to stream, then checks the
   voxels (`__mq.B` names the blocks — never hard-code an id) and the NPCs, and
   writes `/tmp/mq-city.png`, `/tmp/mq-castle.png`, `/tmp/mq-port.png`,
-  `/tmp/mq-dragon.png`, `/tmp/mq-apocalypse.png`.
+  `/tmp/mq-wonder.png`, `/tmp/mq-dragon.png`, `/tmp/mq-apocalypse.png`.
 - **Sleep, don't poll.** Chunk streaming is budgeted, so a teleport needs
   3.5–7 s before the world around the player is real. `getBlock` reports an
   unloaded chunk as stone, which turns into silently wrong assertions rather
@@ -500,17 +549,18 @@ non-zero. Match that style when adding tests; don't introduce Jest/Vitest.
   (`player`, `chunks`, `creatures`, `manager`, `renderer`, `scene`, `camera`,
   `seed`, `fps`, `getBlock`, `setBlock`, `B`, `worldHeight`, `seaLevel`,
   `treeLine`, `save()`, `rigCount()`, `nearestVillage/City/Castle/Port/Sea/
-  Dragon`, `arsenal()`, `hotbarMode()`, `toggleHotbar()`, `giveWeapon()`,
+  Dragon/Landmark`, `arsenal()`, `hotbarMode()`, `toggleHotbar()`, `giveWeapon()`,
   `selectWeapon()`, `shoot()`, `spawnPickup()`, `viewModelKey()`,
-  `projectiles`, `pickups`, `apocalypse()`, `startApocalypse()`). Add getters
-  rather than removing them. `manager` is the
+  `projectiles`, `pickups`, `apocalypse()`, `startApocalypse()`,
+  `killCreature(id)`). Add getters rather than removing them. `manager` is the
   `CreatureManager` itself — spawn bookkeeping lives there, so a failing sky
   assertion can report what the spawner actually saw.
 - The browser test's fixed seed `424242` is deliberate: the underwater/flooding
   regression needs a known ocean column (`9, 183`, sea floor at 28), and every
   settlement section needs its city/castle/port/dragon to exist. Don't
   randomize it.
-- It filters out Google Fonts and network errors from the "no page errors"
+- It filters out Google Fonts, network errors and the headless Chrome
+  "AudioContext … audio device" warning from the "no page errors"
   assertion, so offline runs are fine.
 - Browser tests write screenshots to `/tmp/mq-*.png`.
 

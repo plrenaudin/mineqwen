@@ -34,13 +34,14 @@ import {
 } from '../src/city.js';
 import { nearestCastle, castleAtCell, CASTLE_RADIUS } from '../src/castle.js';
 import { nearestPort, portAtCell, PORT_DEPTH } from '../src/port.js';
+import { landmarkAt, nearestLandmark, landmarkBlockedColumns, LANDMARK_COUNT } from '../src/landmarks.js';
 import { chunkWrecks, WRECK_MIN_DEPTH, WRECK_CHANCE } from '../src/wrecks.js';
 import {
   WEAPONS, WEAPON_LIST, explosionCells, chunkWeaponCaches, rollHumanoidDrop,
 } from '../src/weapons.js';
 import {
   createApocalypse, stepApocalypse, apocalypseDarken,
-  METEOR_COUNT, APOCALYPSE_DURATION, METEOR_RADIUS, METEOR_SPREAD,
+  METEOR_COUNT, APOCALYPSE_DURATION, DARKEN_DURATION, METEOR_RADIUS, METEOR_SPREAD,
 } from '../src/apocalypse.js';
 import { furnishRoom, Builder, STYLE } from '../src/stamp.js';
 
@@ -1015,6 +1016,78 @@ console.log('sky:');
     check('a dragon never clips into the mountains', !dragon.clipped);
   }
 
+  // ---- regression: a dragon never teleports. Two things used to snap it
+  // across the sky in a single frame: a jink re-rolls the weave phase (the
+  // offset jumped with it) and a hit replaced the orbit centre outright (the
+  // whole circle, thirty blocks, moved at once). Both are eased now, so the
+  // per-frame movement has to stay inside what the flight model can actually
+  // produce — orbit, dive, flee, radius and centre easing stacked at their
+  // worst is ~2.6 blocks per frame; anything near that is a glitch.
+  {
+    const tp = new Flyer('tp', SPECIES.dragon, 0, 96, 0, {
+      home: { x: 0, y: 96, z: 0, r: DRAGON.radius },
+    });
+    let maxJump = 0;
+    let prev = { x: tp.x, z: tp.z };
+    const realRandom = Math.random;
+    Math.random = mulberry32(0xd2a6e7);
+    try {
+      for (let i = 0; i < 60 * 60; i++) {   // a minute of flight, shot at often
+        if (i % 120 === 0 && i > 0) tp.hit(300, 300, 0.5); // a graze: it flees, it lives
+        tp.update(1 / 60, gbA);
+        if (tp.state === 'falling' || tp.state === 'corpse') break;
+        maxJump = Math.max(maxJump, Math.hypot(tp.x - prev.x, tp.z - prev.z));
+        prev = { x: tp.x, z: tp.z };
+      }
+    } finally {
+      Math.random = realRandom;
+    }
+    check('a dragon never teleports across the sky', maxJump < 3.5, `worst frame ${maxJump.toFixed(2)} blocks`);
+  }
+
+  // ---- a dying dragon does not poof: it falls out of the sky, nose-down,
+  // and stays where it lands — even out of range, and even when shot again.
+  {
+    const h0 = genA.surfaceHeight(0, 0);
+    const fall = new Flyer('fall', SPECIES.dragon, 0, h0 + 80, 0, {
+      home: { x: 0, y: h0 + 80, z: 0, r: 0.5 },
+    });
+    fall.die();
+    check('a dying dragon leaves the sky', fall.state === 'falling');
+    let landed = false;
+    for (let i = 0; i < 60 * 20 && !landed; i++) {
+      fall.update(1 / 60, gbA);
+      landed = fall.state === 'corpse';
+    }
+    check('it falls until it hits the ground',
+      landed && Number.isFinite(fall.y) && fall.y < h0 + 70, `y=${fall.y.toFixed(1)} ground=${h0}`);
+    const y0 = fall.y;
+    for (let i = 0; i < 120; i++) fall.update(1 / 60, gbA);
+    check('and stays there', fall.y === y0 && fall.gone === false);
+    check('a corpse does not vanish when shot again', fall.hit(0, 0) === 'died' && fall.gone === false);
+  }
+
+  // ---- once a dragon has died, the sky closes for good
+  {
+    const spot = nearestDragon(424242, genA, 0, 0, 4096);
+    check('there is a dragon territory to close the sky with', spot !== null);
+    if (spot) {
+      const mgrD = new CreatureManager(424242, genA);
+      const ready = () => true;
+      mgrD.spawnDragons(spot.dragon.x, spot.dragon.z, ready);
+      const first = [...mgrD.creatures.values()].filter((c) => c.species.dragon && c.hp > 0);
+      check('the sky starts with a dragon', first.length >= 1, `n=${first.length}`);
+      for (const c of first) { c.hp = 0; c.die(); }
+      mgrD.dragonsDone = true;
+      for (let i = 0; i < 300; i++) mgrD.update(spot.dragon.x + i, spot.dragon.z, gbA, 1 / 60, ready);
+      mgrD.spawnDragons(spot.dragon.x + 500, spot.dragon.z, ready);
+      const live = [...mgrD.creatures.values()].filter((c) => c.species.dragon && c.hp > 0);
+      check('no other dragon spawns after the first dies', live.length === 0, `n=${live.length}`);
+      const corpses = [...mgrD.creatures.values()].filter((c) => c.species.dragon && c.hp <= 0);
+      check('the corpse stays behind', corpses.length >= 1, `n=${corpses.length}`);
+    }
+  }
+
   // ---- a hit scares it off, and enough hits kill it
   const scared = new Flyer('t2', SPECIES.raven, 0, 60, 0, {});
   check('a tough bird survives its first hit', scared.hit(0, 0) === 'hit');
@@ -1349,6 +1422,158 @@ console.log('ports:');
     }
     return wet > 5;
   })());
+}
+
+console.log('landmarks:');
+{
+  const seed = 424242;
+  const gen = new WorldGen(seed);
+
+  // One of each kind per world: collect what this world holds.
+  const placed = [];
+  for (let i = 0; i < LANDMARK_COUNT; i++) {
+    const lm = landmarkAt(seed, gen, i);
+    if (lm) placed.push(lm);
+  }
+  check('the world holds at least ten wonders', placed.length >= 10, `placed=${placed.length}`);
+  const kinds = new Set(placed.map((l) => l.type));
+  check('no two wonders are the same kind', kinds.size === placed.length, [...kinds].join(','));
+  check('every wonder is named', placed.every((l) => typeof l.name === 'string' && l.name.length > 4));
+  check('wonder sites sit on dry land', placed.every((l) => gen.surfaceHeight(l.x, l.z) > SEA_LEVEL));
+
+  // Determinism: a fresh generator agrees on every placement, and the chunks
+  // over a wonder come out byte-identical.
+  const gen2 = new WorldGen(seed);
+  let agree = true;
+  for (let i = 0; i < LANDMARK_COUNT; i++) {
+    const a = landmarkAt(seed, gen, i);
+    const b2 = landmarkAt(seed, gen2, i);
+    if ((a === null) !== (b2 === null)) agree = false;
+    else if (a && (a.x !== b2.x || a.z !== b2.z || a.base !== b2.base)) agree = false;
+  }
+  check('wonder placement is a pure function of the seed', agree);
+
+  const lm0 = placed[0];
+  const c0x = Math.floor(lm0.x / CHUNK_X);
+  const c0z = Math.floor(lm0.z / CHUNK_Z);
+  const genA = new WorldGen(seed);
+  const genB = new WorldGen(seed);
+  let same = true;
+  outer:
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const a = genA.generateChunk(c0x + dx, c0z + dz);
+      const b3 = genB.generateChunk(c0x + dx, c0z + dz);
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b3[i]) { same = false; break outer; }
+      }
+    }
+  }
+  check('a wonder chunk is byte-identical across instances', same);
+
+  // Every wonder is really built — signature blocks within its grounds — and
+  // nothing grows through it: no trunk or leaf in any blocked column.
+  const world = chunkWorld(gen);
+  const signature = {
+    darktower: (n) => n.stoneBrick > 400 && n.ladder > 20,
+    colosseum: (n) => n.stoneBrick > 400 && n.sand > 150,
+    parthenon: (n) => n.marble > 300 && n.slate > 60,
+    pyramid: (n) => n.sand > 1200 && n.ladder > 10,
+    pharos: (n) => n.marble > 150 && n.lamp > 0,
+    stonehenge: (n) => n.stone > 80,
+    ziggurat: (n) => n.brick > 800 && n.lamp > 0,
+    colossus: (n) => n.marble > 120,
+    clocktower: (n) => n.screen > 8 && n.ladder > 20,
+    rotunda: (n) => n.slate > 300 && n.marble > 400,
+    arch: (n) => n.stoneBrick > 500,
+    windmill: (n) => n.sail > 20 && n.ladder > 5,
+  };
+  for (const lm of placed) {
+    const n = { stoneBrick: 0, sand: 0, marble: 0, slate: 0, brick: 0, stone: 0, screen: 0, sail: 0, ladder: 0, lamp: 0 };
+    const yTop = lm.type === 'darktower' ? 62 : 45;
+    for (let dz = -lm.r; dz <= lm.r; dz++) {
+      for (let dx = -lm.r; dx <= lm.r; dx++) {
+        for (let y = lm.base - 1; y <= lm.base + yTop; y++) {
+          const id = world(lm.x + dx, y, lm.z + dz);
+          if (id === B.STONE_BRICK) n.stoneBrick++;
+          else if (id === B.SAND) n.sand++;
+          else if (id === B.MARBLE) n.marble++;
+          else if (id === B.SLATE) n.slate++;
+          else if (id === B.BRICK) n.brick++;
+          else if (id === B.STONE) n.stone++;
+          else if (id === B.SCREEN) n.screen++;
+          else if (id === B.SAIL) n.sail++;
+          else if (id === B.LADDER) n.ladder++;
+          else if (id === B.LAMP) n.lamp++;
+        }
+      }
+    }
+    check(`the ${lm.name} is built (${lm.type})`, signature[lm.type](n), JSON.stringify(n));
+
+    const blocked = landmarkBlockedColumns(lm);
+    let green = 0;
+    for (const key of blocked) {
+      const comma = key.indexOf(',');
+      const bx = +key.slice(0, comma);
+      const bz = +key.slice(comma + 1);
+      for (let y = lm.base + 1; y <= lm.base + 45; y++) {
+        // leaves are the one wood a wonder never carries: anything green here
+        // is a tree that grew through the grounds
+        if (world(bx, y, bz) === B.LEAVES) green++;
+      }
+    }
+    check(`no tree grows through the ${lm.name}`, green === 0, `green=${green}`);
+  }
+
+  // The tree fix, for the settlements that used to be overrun: no wild tree
+  // grows through the castle wall's ring of grounds.
+  const genT = new WorldGen(seed);
+  const nearC = nearestCastle(seed, genT, 0, 0, 4096);
+  if (nearC) {
+    const c = nearC.castle;
+    let green = 0;
+    const ccx = Math.floor(c.x / CHUNK_X);
+    const ccz = Math.floor(c.z / CHUNK_Z);
+    const span = Math.ceil((CASTLE_RADIUS + 6) / CHUNK_X) + 1;
+    for (let dz = -span; dz <= span; dz++) {
+      for (let dx = -span; dx <= span; dx++) {
+        const data = genT.generateChunk(ccx + dx, ccz + dz);
+        for (let lz = 0; lz < CHUNK_Z; lz++) {
+          for (let lx = 0; lx < CHUNK_X; lx++) {
+            const wx = (ccx + dx) * CHUNK_X + lx;
+            const wz = (ccz + dz) * CHUNK_Z + lz;
+            const d = Math.hypot(wx - c.x, wz - c.z);
+            // the ring between the courtyard garden and the wall's outside:
+            // only wild trees could put wood here
+            if (d < CASTLE_RADIUS - 8 || d > CASTLE_RADIUS + 4) continue;
+            for (let y = c.base + 1; y <= c.base + 30; y++) {
+              const id = data[chunkIndex(lx, y, lz)];
+              if (id === B.LEAVES || id === B.LOG) green++;
+            }
+          }
+        }
+      }
+    }
+    check('no wild tree grows through the castle wall', green === 0, `green=${green}`);
+  }
+
+  // ... and none in a village's blocked columns either (villages plant no
+  // trees of their own, so any leaf there is a wild tree).
+  const nearV = nearestVillage(seed, genT, 0, 0, 1024);
+  if (nearV) {
+    const v = nearV.village;
+    let green = 0;
+    for (const key of villageBlockedColumns(v)) {
+      const comma = key.indexOf(',');
+      const vx = +key.slice(0, comma);
+      const vz = +key.slice(comma + 1);
+      const h = genT.surfaceHeight(vx, vz);
+      for (let y = h + 1; y <= h + 12; y++) {
+        if (world(vx, y, vz) === B.LEAVES) green++;
+      }
+    }
+    check('no tree grows through the village', green === 0, `green=${green}`);
+  }
 }
 
 console.log('wrecks:');
@@ -1989,19 +2214,28 @@ console.log('apocalypse:');
   for (const m of a1.schedule) {
     if (m.t < prev) sorted = false;
     prev = m.t;
-    if (m.t < 0 || m.t > APOCALYPSE_DURATION) inRange = false;
+    // the rain waits for the darkening: every impact lands inside the minute
+    // that starts once the sky is dark
+    if (m.impactT < DARKEN_DURATION || m.impactT > DARKEN_DURATION + APOCALYPSE_DURATION) inRange = false;
     if (Math.hypot(m.x - 10.5, m.z + 20.25) > METEOR_SPREAD + 1e-6) spreadOk = false;
-    if (m.spawnT < 0 || m.spawnT > m.t) spawnOk = false;
+    if (m.appearT < DARKEN_DURATION || m.appearT > m.impactT) spawnOk = false;
   }
-  check('impact times are sorted and inside the minute', sorted && inRange);
+  check('impact times are sorted and inside the rainy minute', sorted && inRange);
   check('every meteor falls inside the spread', spreadOk);
-  check('spawn times precede impacts', spawnOk);
+  check('meteors appear after the sky is dark, before they land', spawnOk);
   check('a meteor crater is exactly a rocket', METEOR_RADIUS === WEAPONS.rocket.radius);
+
+  // nothing falls while the sky is still darkening
+  const early = createApocalypse(7, 0, 0);
+  const evEarly = stepApocalypse(early, DARKEN_DURATION - 0.5);
+  check('the rain holds back until it is dark',
+    evEarly.impacts.length === 0 && evEarly.spawns.length === 0 &&
+    apocalypseDarken(early) > 0.9);
 
   // stepping: everything is delivered exactly once, then silence
   const st = createApocalypse(7, 0, 0);
   let impacts = 0, spawns = 0, finished = false;
-  for (let i = 0; i < 60 * 30 + 10 && !finished; i++) {
+  for (let i = 0; i < (DARKEN_DURATION + APOCALYPSE_DURATION) * 30 + 10 && !finished; i++) {
     const ev = stepApocalypse(st, 1 / 30);
     impacts += ev.impacts.length;
     spawns += ev.spawns.length;
@@ -2014,14 +2248,16 @@ console.log('apocalypse:');
   check('a finished apocalypse stays quiet',
     late.impacts.length === 0 && late.spawns.length === 0 && late.finished === false);
 
-  // darkness ramps 0 -> 1 over the rain and stays dark
+  // darkness ramps 0 -> 1 over the darkening, then stays dark through the rain
   const dk = createApocalypse(9, 0, 0);
   check('sky starts bright', apocalypseDarken(dk) === 0);
-  stepApocalypse(dk, APOCALYPSE_DURATION / 2);
+  stepApocalypse(dk, DARKEN_DURATION / 2);
   const mid = apocalypseDarken(dk);
   check('sky darkens linearly', Math.abs(mid - 0.5) < 1e-9, `mid=${mid}`);
-  for (let i = 0; i < 60 * 30; i++) stepApocalypse(dk, 1 / 30);
-  check('sky is fully dark at the end', apocalypseDarken(dk) === 1);
+  stepApocalypse(dk, DARKEN_DURATION / 2);
+  check('sky is dark before the first meteor', apocalypseDarken(dk) === 1);
+  for (let i = 0; i < APOCALYPSE_DURATION * 30 + 10; i++) stepApocalypse(dk, 1 / 30);
+  check('and stays dark at the end', apocalypseDarken(dk) === 1);
 
   // different seeds rain differently
   const b1 = createApocalypse(1, 0, 0);

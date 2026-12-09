@@ -255,6 +255,14 @@ export class Flyer {
     // does not teleport a dozen blocks onto its own orbit.
     this.driftT = Math.random() * 100;
     this.driftK = 0;
+    // The *applied* drift eases towards the weave's current offset: a jink
+    // re-rolls the phase, and a phase jump would otherwise snap the dragon
+    // several blocks sideways in a single frame — a teleport, not a lurch.
+    this.driftNow = { x: 0, y: 0, z: 0 };
+    // The orbit centre a fleeing dragon aims at. `home` eases towards it, so
+    // a hit sends the dragon swooping away instead of teleporting its whole
+    // orbit thirty blocks across the sky in one frame.
+    this.homeGoal = { x: this.home.x, y: this.home.y, z: this.home.z, r: this.home.r };
     this.throttle = 1;
     this.throttleNow = 1;
     this.jinkT = 0.6 + Math.random() * 2;
@@ -285,6 +293,25 @@ export class Flyer {
   update(dt, getBlock) {
     if (dt <= 0) return;
     const sp = this.species;
+
+    // ---- a dragon that has died does not fly, wheel or call: it falls out
+    // of the sky, nose-down, and stays where it lands.
+    if (this.state === 'falling' || this.state === 'corpse') {
+      if (this.state === 'corpse') return;
+      this.hurtT = Math.max(0, this.hurtT - dt);
+      this.fallV = Math.min(55, this.fallV + 30 * dt);
+      this.y -= this.fallV * dt;
+      this.pitch += (-1.15 - this.pitch) * Math.min(1, 2.5 * dt);
+      this.bank += (0 - this.bank) * Math.min(1, 2 * dt);
+      const floor = this.groundBelow(getBlock);
+      if (this.y <= floor) {
+        this.y = floor;
+        this.state = 'corpse';
+        this.landed = true;
+      }
+      return;
+    }
+
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.callT -= dt;
     this.stateT -= dt;
@@ -343,6 +370,14 @@ export class Flyer {
     this.orbitR += (wantR - this.orbitR) * Math.min(1, (diving || startled ? 1.5 : 1) * dt);
     const radius = Math.max(2, this.orbitR);
 
+    // ---- the orbit centre eases towards wherever the dragon means to go:
+    // a hit re-aims `homeGoal` thirty blocks away, and a centre that snapped
+    // used to drag the whole orbit — and the dragon with it — in one frame.
+    const hk = Math.min(1, 1.0 * dt);
+    this.home.x += (this.homeGoal.x - this.home.x) * hk;
+    this.home.y += (this.homeGoal.y - this.home.y) * hk;
+    this.home.z += (this.homeGoal.z - this.home.z) * hk;
+
     // ---- orbit
     this.angle += (speed / radius) * dt * this.dirn;
     let tx = this.home.x + Math.cos(this.angle) * radius;
@@ -353,9 +388,13 @@ export class Flyer {
       : diving ? this.alt - (sp.dragon ? 30 : 12) : this.alt;
     if (sp.dragon) {
       const d = this.drift(dt);
-      tx += d.x;
-      tz += d.z;
-      targetY += d.y;
+      const dk = Math.min(1, 5 * dt);
+      this.driftNow.x += (d.x - this.driftNow.x) * dk;
+      this.driftNow.y += (d.y - this.driftNow.y) * dk;
+      this.driftNow.z += (d.z - this.driftNow.z) * dk;
+      tx += this.driftNow.x;
+      tz += this.driftNow.z;
+      targetY += this.driftNow.y;
     }
 
     // ---- heading: along the orbit, plus a little bank into the turn
@@ -401,11 +440,26 @@ export class Flyer {
   }
 
   /**
+   * The death rattle. A dragon does not poof out of the sky: it loses the
+   * air and falls. main.js calls this instead of removing the creature, and
+   * the corpse stays where it lands for as long as the world exists.
+   */
+  die() {
+    this.hp = 0;
+    this.state = 'falling';
+    this.fallV = 0;
+    this.landed = false;
+  }
+
+  /**
    * Take a hit from a player at (threatX, threatZ).
    * @param dmg damage points (a blast wounds for far more than a hand)
    * @returns {'hit'|'died'}
    */
   hit(threatX, threatZ, dmg = 1) {
+    // a dragon that has already fallen stays fallen: shooting the corpse
+    // must not set `gone` and make it vanish
+    if (this.state === 'falling' || this.state === 'corpse') return 'died';
     this.hp -= dmg;
     this.hurtT = 0.3;
     if (this.hp <= 0) {
@@ -418,7 +472,7 @@ export class Flyer {
     const dx = this.x - threatX;
     const dz = this.z - threatZ;
     const len = Math.hypot(dx, dz) || 1;
-    this.home = {
+    this.homeGoal = {
       x: this.x + (dx / len) * 30,
       y: this.y + 8,
       z: this.z + (dz / len) * 30,

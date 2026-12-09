@@ -969,6 +969,48 @@ try {
     }
   }
 
+  console.log('wonders:');
+  {
+    const wonder = await page.evaluate(() => {
+      const found = window.__mq.nearestLandmark(9000);
+      return found ? { ...found.landmark, dist: found.dist } : null;
+    });
+    check('seed 424242 has a wonder within 9000 blocks', wonder !== null, JSON.stringify(wonder));
+    if (wonder) {
+      console.log(`    (wonder "${wonder.name}" at ${wonder.x},${wonder.z}, ${Math.round(wonder.dist)} away)`);
+      await page.evaluate((w) => {
+        const p = window.__mq.player;
+        p.flying = true;
+        // stand off the corner of the grounds and look at the centre, so the
+        // whole wonder is in frame whatever its height
+        const ox = w.r + 30;
+        p.x = w.x + ox + 0.5; p.z = w.z + ox + 0.5; p.y = w.base + 40;
+        p.vx = p.vy = p.vz = 0;
+        p.yaw = Math.atan2(ox, ox);   // face the centre: v = (-ox, -ox)
+        p.pitch = 0;
+      }, wonder);
+      await sleep(7000);
+      const built = await page.evaluate((w) => {
+        const mq = window.__mq;
+        let built = 0;
+        let leaves = 0;
+        for (let dz = -w.r; dz <= w.r; dz++) {
+          for (let dx = -w.r; dx <= w.r; dx++) {
+            for (let y = w.base; y <= w.base + 45; y++) {
+              const id = mq.getBlock(w.x + dx, y, w.z + dz);
+              if (id === mq.B.LEAVES) leaves++;
+              else if (id !== mq.B.AIR && id !== mq.B.WATER) built++;
+            }
+          }
+        }
+        return { built, leaves };
+      }, wonder);
+      check('the wonder is built', built.built > 900, JSON.stringify(built));
+      check('no tree grows through the wonder', built.leaves === 0, JSON.stringify(built));
+      await page.screenshot({ path: '/tmp/mq-wonder.png' });
+    }
+  }
+
   console.log('sky:');
   {
     // birds are everywhere: whatever the player is standing on, the sky above
@@ -1124,21 +1166,69 @@ try {
     await sleep(4000); // let the chunks stream back in around the player
     const before = await page.evaluate(() => window.__mq.apocalypse());
     check('the world is not over yet', before === null, JSON.stringify(before));
+
+    // go find a dragon and kill it through the real death path
+    const spot = await page.evaluate(() => {
+      const mq = window.__mq;
+      const near = mq.nearestDragon(8192);
+      if (!near) return null;
+      const pl = mq.player;
+      pl.flying = true;
+      pl.x = near.dragon.x + 20; pl.z = near.dragon.z + 20; pl.y = 105;
+      pl.vx = pl.vy = pl.vz = 0;
+      return { x: near.dragon.x, z: near.dragon.z };
+    });
+    check('there is a dragon to kill', spot !== null, JSON.stringify(spot));
+    await sleep(5000); // chunks stream in, then the dragon spawns over its territory
+
     const fogBefore = await page.evaluate(() => window.__mq.scene.fog.color.getHex());
-    await page.evaluate(() => window.__mq.startApocalypse());
-    await sleep(3000);
-    const mid = await page.evaluate(() => window.__mq.apocalypse());
-    check('the apocalypse starts', mid !== null && mid.t > 0 && mid.dark > 0, JSON.stringify(mid));
-    // ~6.7 meteors per second: three seconds in, a couple of dozen must be down
-    check('meteors are falling', mid.impacts > 10, JSON.stringify(mid));
-    const fog = await page.evaluate(() => window.__mq.scene.fog.color.getHex());
-    check('the sky is already dimming', fog !== fogBefore, `fog #${fogBefore.toString(16)} -> #${fog.toString(16)}`);
+    const { killed, yBefore } = await page.evaluate(() => {
+      const mq = window.__mq;
+      for (const c of mq.creatures.values()) {
+        if (c.species.dragon) {
+          const y = c.y;
+          mq.killCreature(c.id);
+          return { killed: true, yBefore: y };
+        }
+      }
+      return { killed: false, yBefore: 0 };
+    });
+    check('the dragon dies', killed);
+    await sleep(1500);
+    const ap = await page.evaluate(() => window.__mq.apocalypse());
+    check('killing the dragon ends the world', ap !== null && ap.dark > 0, JSON.stringify(ap));
+    // the rain waits for the dark: nothing may fall while the sky is still lightening
+    check('the sky darkens before the meteors fall', ap.impacts === 0, JSON.stringify(ap));
+    const fall = await page.evaluate(() => {
+      for (const c of window.__mq.creatures.values()) {
+        if (c.species.dragon) return { state: c.state, y: Math.round(c.y) };
+      }
+      return null;
+    });
+    // it may already have landed (a dragon dies over its mountains) — what
+    // matters is that it left the sky instead of poofing out of it
+    check('the dragon falls out of the sky',
+      fall && fall.state !== 'circle' && fall.y <= yBefore + 1,
+      JSON.stringify(fall) + ` from y=${Math.round(yBefore)}`);
+    const fogMid = await page.evaluate(() => window.__mq.scene.fog.color.getHex());
+    check('the sky is already dimming', fogMid !== fogBefore,
+      `fog #${fogBefore.toString(16)} -> #${fogMid.toString(16)}`);
+
+    await sleep(11000); // through the darkening and into the rain
+    const ap2 = await page.evaluate(() => window.__mq.apocalypse());
+    check('the meteors fall once it is dark', ap2.dark === 1 && ap2.impacts > 0, JSON.stringify(ap2));
+    const live = await page.evaluate(() => {
+      let n = 0;
+      for (const c of window.__mq.creatures.values()) if (c.species.dragon && c.hp > 0) n++;
+      return n;
+    });
+    check('no other dragon spawns', live === 0, `live dragons: ${live}`);
     await page.screenshot({ path: '/tmp/mq-apocalypse.png' });
   }
 
   console.log('errors:');
   const realErrors = errors.filter(
-    (e) => !/fonts\.googleapis|fonts\.gstatic|net::ERR|Failed to load resource|ERR_INTERNET/i.test(e)
+    (e) => !/fonts\.googleapis|fonts\.gstatic|net::ERR|Failed to load resource|ERR_INTERNET|AudioContext encountered an error from the audio device/i.test(e)
   );
   check('no page errors', realErrors.length === 0, realErrors.join(' | '));
   if (errors.length) console.log(`    (ignored network/font errors: ${errors.length - realErrors.length})`);

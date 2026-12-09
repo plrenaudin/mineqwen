@@ -463,6 +463,9 @@ export class CreatureManager {
     this.villagesSeen = new Set(); // villages already emptied of villagers
     this.villagerCount = 0;
     this.seaCount = 0;
+    // Set when a dragon has died: the sky closes for good, no territory ever
+    // gets its dragon back (the end of the world is a one-time event).
+    this.dragonsDone = false;
   }
 
   /**
@@ -544,7 +547,10 @@ export class CreatureManager {
     let citizenAlive = 0;
     for (const [id, c] of this.creatures) {
       const dist = Math.hypot(c.x - px, c.z - pz);
-      if (dist > despawnDistance(c)) {
+      // a dragon that has fallen stays where it fell, even out of range:
+      // its corpse is the one landmark the end of the world leaves behind
+      const fallen = c.species.dragon && c.hp <= 0;
+      if (!fallen && dist > despawnDistance(c)) {
         this.creatures.delete(id);
         continue;
       }
@@ -563,7 +569,7 @@ export class CreatureManager {
         continue;
       }
       if (c.species.aquatic) seaAlive++;
-      else if (c.species.dragon) dragonAlive++;
+      else if (c.species.dragon && c.hp > 0) dragonAlive++;
       else if (c.species.flying) birdAlive++;
       if (c.callT <= 0) {
         c.callT = 8 + Math.random() * 16;
@@ -757,6 +763,8 @@ export class CreatureManager {
   // One dragon per territory, and only when the player is close enough to
   // share the sky with it.
   spawnDragons(px, pz, chunkHasData) {
+    // the sky is closed: a dragon has died and no more will ever spawn
+    if (this.dragonsDone) return;
     if (chunkHasData && !chunkHasData(Math.floor(px / CHUNK_X), Math.floor(pz / CHUNK_Z))) return;
     const cell = DRAGON_CELL_CHUNKS * CHUNK_X;
 

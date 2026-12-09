@@ -10,8 +10,9 @@ import { Noise, hash2, smoothstep, clamp } from './noise.js';
 import { B } from './blocks.js';
 import { villagesNearChunk, stampVillage, villageBlockedColumns } from './village.js';
 import { citiesNearChunk, stampCity, cityGrade, cityBlockedColumns } from './city.js';
-import { castlesNearChunk, stampCastle } from './castle.js';
-import { portsNearChunk, stampPort } from './port.js';
+import { castlesNearChunk, stampCastle, castleBlockedColumns } from './castle.js';
+import { portsNearChunk, stampPort, portBlockedColumns } from './port.js';
+import { landmarksNearChunk, stampLandmark, landmarkBlockedColumns } from './landmarks.js';
 import { chunkWrecks, stampWreck } from './wrecks.js';
 
 export const CHUNK_X = 16;
@@ -311,9 +312,15 @@ export class WorldGen {
       for (const key of cityBlockedColumns(c)) built.add(key);
     }
     const castles = castlesNearChunk(this.seed, this, cx, cz);
-    for (const c of castles) stampCastle(this, data, cx, cz, c);
+    for (const c of castles) {
+      stampCastle(this, data, cx, cz, c);
+      for (const key of castleBlockedColumns(c)) built.add(key);
+    }
     const ports = portsNearChunk(this.seed, this, cx, cz);
-    for (const p of ports) stampPort(this, data, cx, cz, p);
+    for (const p of ports) {
+      stampPort(this, data, cx, cz, p);
+      for (const key of portBlockedColumns(p)) built.add(key);
+    }
     for (const w of chunkWrecks(this.seed, this, cx, cz)) {
       stampWreck(this, data, cx, cz, w);
     }
@@ -324,13 +331,31 @@ export class WorldGen {
       stampVillage(this, data, cx, cz, v);
       for (const key of villageBlockedColumns(v)) built.add(key);
     }
+
+    // Wonders go last of the built things — they are stamped over whatever a
+    // settlement got to first — and their grounds are kept clear as well.
+    const landmarks = landmarksNearChunk(this.seed, this, cx, cz);
+    for (const lm of landmarks) {
+      stampLandmark(this, data, cx, cz, lm);
+      for (const key of landmarkBlockedColumns(lm)) built.add(key);
+    }
     const onBuilt = (wx, wz) => built.has(wx + ',' + wz);
+    // A tree's canopy reaches three blocks past its trunk, so a trunk may only
+    // stand where no built column is anywhere near it: no leaves over a roof.
+    const nearBuilt = (wx, wz) => {
+      for (let dz = -3; dz <= 3; dz++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          if (built.has((wx + dx) + ',' + (wz + dz))) return true;
+        }
+      }
+      return false;
+    };
 
     for (let wz = oz - M; wz < oz + CHUNK_Z + M; wz++) {
       for (let wx = ox - M; wx < ox + CHUNK_X + M; wx++) {
         const r = hash2(wx, wz, this.seed);
         if (r > 0.012) continue; // ~1.2% of columns host a tree
-        if (onBuilt(wx, wz)) continue;
+        if (nearBuilt(wx, wz)) continue;
         const h = this.surfaceHeight(wx, wz);
         if (h <= SEA_LEVEL + 1 || h >= TREE_LINE) continue; // no beach/alpine forest
         if (this.biomeAt(wx, wz) < -0.55) continue; // keep it temperate

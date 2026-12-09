@@ -27,10 +27,11 @@ to generate a specific world.
 | --- | --- |
 | `WASD` / arrows | move |
 | mouse | look |
-| left click | break block · poke animals (hold to repeat) |
+| left click | break block · poke animals · fire weapon (hold to repeat) |
 | right click | place block (hold to repeat) |
 | middle click | pick block |
 | `1`–`0`, scroll, click | select block |
+| `V` | swap hotbar: blocks ⇄ weapons |
 | `Space` | jump · swim up · double-tap to toggle flight |
 | `Shift` | sneak |
 | `Ctrl` | sprint |
@@ -69,6 +70,15 @@ to generate a specific world.
   with player-overlap protection, block picking, autosave + reload of edits.
   Sea water floods into holes broken under water, and flowers/tall grass die
   together with the block they rest on.
+- **Weapons** — you start with a handgun, and the camera is first person: a
+  boxy arm holds whatever is in your hand (a fist in block mode). **V** swaps
+  the hotbar between blocks and weapons. Five more weapons are out there to
+  find: a rifle, an automatic machine gun, and three launchers — grenade,
+  rocket and **mini nuke** — whose shells dig spherical craters, from a hole
+  about nine blocks wide up to a mountain leveller. Weapons hide in **cave
+  caches** under the ranges and villagers and citizens sometimes **drop**
+  theirs when killed (the better the weapon, the rarer the drop); you can
+  carry one of each type, and ammo is infinite.
 - **Passive creatures** — sheep, cows, pigs and chickens spawn deterministically
   on grass (same seed, same herd), wander and graze with a small state-machine
   AI, hop single blocks, refuse walls, water and cliffs, and flutter down like

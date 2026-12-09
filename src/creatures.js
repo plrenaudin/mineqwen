@@ -323,10 +323,11 @@ export class Creature {
 
   /**
    * Take a hit from a player standing at (threatX, threatZ).
+   * @param dmg damage points: a bare hand is 1, a gun wounds for more
    * @returns {'hit'|'died'}
    */
-  hit(threatX, threatZ) {
-    this.hp -= 1;
+  hit(threatX, threatZ, dmg = 1) {
+    this.hp -= dmg;
     this.hurtT = 0.3;
     if (this.hp <= 0) return 'died';
     this.state = 'panic';

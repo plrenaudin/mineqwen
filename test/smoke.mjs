@@ -35,6 +35,13 @@ import {
 import { nearestCastle, castleAtCell, CASTLE_RADIUS } from '../src/castle.js';
 import { nearestPort, portAtCell, PORT_DEPTH } from '../src/port.js';
 import { chunkWrecks, WRECK_MIN_DEPTH, WRECK_CHANCE } from '../src/wrecks.js';
+import {
+  WEAPONS, WEAPON_LIST, explosionCells, chunkWeaponCaches, rollHumanoidDrop,
+} from '../src/weapons.js';
+import {
+  createApocalypse, stepApocalypse, apocalypseDarken,
+  METEOR_COUNT, APOCALYPSE_DURATION, METEOR_RADIUS, METEOR_SPREAD,
+} from '../src/apocalypse.js';
 import { furnishRoom, Builder, STYLE } from '../src/stamp.js';
 
 const TAU = Math.PI * 2;
@@ -1864,6 +1871,163 @@ function mulberry(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+console.log('weapons:');
+{
+  // ---- table sanity
+  check('six weapons', WEAPON_LIST.length === 6);
+  check('tiers run 1..6 in order', WEAPON_LIST.every((w, i) => w.tier === i + 1));
+  let tableOk = true;
+  for (const w of WEAPON_LIST) {
+    if (!w.name || !w.color) tableOk = false;
+    if (!(w.rate > 0)) tableOk = false;
+    if (w.mode !== 'hitscan' && w.mode !== 'projectile') tableOk = false;
+    if (w.mode === 'hitscan' && !(w.damage > 0)) tableOk = false;
+    if (w.mode === 'projectile' && !(w.radius > 0 && w.speed > 0 && w.gravity >= 0)) tableOk = false;
+  }
+  check('every weapon is well-formed', tableOk);
+  const boom = WEAPON_LIST.filter((w) => w.mode === 'projectile');
+  check('explosive craters grow with the tier',
+    boom.length === 3 && boom[0].radius < boom[1].radius && boom[1].radius < boom[2].radius);
+  check('a grenade digs a hole about nine blocks wide', boom[0].radius >= 4 && boom[0].radius <= 5,
+    `r=${boom[0].radius}`);
+  check('a mini nuke can level a mountain', boom[2].radius >= 12, `r=${boom[2].radius}`);
+  check('the machine gun is the only automatic',
+    WEAPON_LIST.filter((w) => w.auto).length === 1 && WEAPON_LIST[2].auto);
+
+  // ---- craters: a sphere of cells around the impact
+  const cells = explosionCells(10.5, 50.2, -3.5, 4.5);
+  check('crater contains its centre', cells.some(([x, y, z]) => x === 10 && y === 50 && z === -4));
+  check('crater stays inside its radius',
+    !cells.some(([x, y, z]) => Math.hypot(x - 10, y - 50, z + 4) > 5.0));
+  const vol = (4 / 3) * Math.PI * 4.5 ** 3;
+  check('crater volume is sphere-ish', cells.length > vol * 0.75 && cells.length < vol * 1.3,
+    `n=${cells.length} vol=${vol.toFixed(0)}`);
+  const big = explosionCells(10.5, 50.2, -3.5, 7);
+  const bigSet = new Set(big.map(([x, y, z]) => x + ',' + y + ',' + z));
+  const smallSet = new Set(cells.map(([x, y, z]) => x + ',' + y + ',' + z));
+  check('bigger warheads are supersets',
+    big.length > cells.length && cells.every(([x, y, z]) => bigSet.has(x + ',' + y + ',' + z)));
+
+  // ---- drops: the better the weapon, the rarer the drop
+  const counts = {};
+  for (let i = 0; i < 4000; i++) {
+    const k = rollHumanoidDrop(i / 4000);
+    counts[k] = (counts[k] || 0) + 1;
+  }
+  const order = ['gun', 'rifle', 'machinegun', 'grenade', 'rocket', 'mininuke'];
+  let monotone = true;
+  for (let i = 1; i < order.length; i++) {
+    if (!(counts[order[i - 1]] > counts[order[i]])) monotone = false;
+  }
+  check('drop rates fall as the weapon gets better', monotone, JSON.stringify(counts));
+  check('no drop when every type is owned', rollHumanoidDrop(0.5, new Set(order)) === null);
+  check('the rarest type wins when the rest are owned',
+    rollHumanoidDrop(0.5, new Set(order.slice(0, 5))) === 'mininuke');
+  check('the commonest type wins a fresh roll', rollHumanoidDrop(0.05, new Set()) === 'gun');
+
+  // ---- cave caches: deterministic, and really inside caves
+  const genW = new WorldGen(424242);
+  const genW2 = new WorldGen(424242);
+  let mountain = null;
+  for (let r = 1; r <= 60 && !mountain; r++) {
+    for (let a = 0; a < 16 && !mountain; a++) {
+      const wx = Math.round(Math.cos((a / 16) * TAU) * r * 16);
+      const wz = Math.round(Math.sin((a / 16) * TAU) * r * 16);
+      if (genW.surfaceHeight(wx, wz) >= TREE_LINE) mountain = { cx: wx >> 4, cz: wz >> 4 };
+    }
+  }
+  check('the world has a mountain', mountain !== null);
+  if (mountain) {
+    const caches = [];
+    for (let dz = -4; dz <= 4; dz++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        for (const c of chunkWeaponCaches(424242, genW, mountain.cx + dx, mountain.cz + dz)) caches.push(c);
+      }
+    }
+    check('mountains hide weapon caches', caches.length > 0, `found ${caches.length}`);
+    let valid = caches.length > 0;
+    for (const c of caches) {
+      if (!WEAPONS[c.weapon]) { valid = false; break; }
+      const fx = Math.floor(c.x);
+      const fz = Math.floor(c.z);
+      const h = genW.surfaceHeight(fx, fz);
+      const open = genW.isCave(fx, c.y, fz, h) || genW.isCavern(fx, c.y, fz, h);
+      const floorOpen = genW.isCave(fx, c.y - 1, fz, h) || genW.isCavern(fx, c.y - 1, fz, h);
+      if (!open || floorOpen) { valid = false; break; }
+    }
+    check('caches sit in cave air on a solid floor', valid);
+
+    // determinism: two fresh instances of the same seed answer identically,
+    // on chunks nothing has queried yet (the memo would fake this one)
+    const mcx = mountain.cx + 1000;
+    const mcz = mountain.cz - 1000;
+    const a = JSON.stringify(chunkWeaponCaches(424242, genW, mcx, mcz));
+    const b = JSON.stringify(chunkWeaponCaches(424242, genW2, mcx, mcz));
+    check('cave caches are deterministic', a === b);
+  }
+
+  // ---- damage: weapons kill faster than the bare hand
+  const victim = new Creature('t:1', SPECIES.villager, 0, 0, 0, 0);
+  check('bare hand does 1 damage', victim.hit(5, 5) === 'hit' && victim.hp === 5);
+  check('a handgun does 3', victim.hit(5, 5, WEAPONS.gun.damage) === 'hit' && victim.hp === 2);
+  check('the next shot finishes it', victim.hit(5, 5, WEAPONS.gun.damage) === 'died');
+}
+
+console.log('apocalypse:');
+{
+  const a1 = createApocalypse(1234, 10.5, -20.25);
+  const a2 = createApocalypse(1234, 10.5, -20.25);
+  check('schedule has 400 meteors', a1.schedule.length === METEOR_COUNT);
+  check('schedule is deterministic',
+    JSON.stringify(a1.schedule.map((m) => [m.t, m.x, m.z])) ===
+    JSON.stringify(a2.schedule.map((m) => [m.t, m.x, m.z])));
+
+  let sorted = true, inRange = true, spreadOk = true, spawnOk = true;
+  let prev = -1;
+  for (const m of a1.schedule) {
+    if (m.t < prev) sorted = false;
+    prev = m.t;
+    if (m.t < 0 || m.t > APOCALYPSE_DURATION) inRange = false;
+    if (Math.hypot(m.x - 10.5, m.z + 20.25) > METEOR_SPREAD + 1e-6) spreadOk = false;
+    if (m.spawnT < 0 || m.spawnT > m.t) spawnOk = false;
+  }
+  check('impact times are sorted and inside the minute', sorted && inRange);
+  check('every meteor falls inside the spread', spreadOk);
+  check('spawn times precede impacts', spawnOk);
+  check('a meteor crater is exactly a rocket', METEOR_RADIUS === WEAPONS.rocket.radius);
+
+  // stepping: everything is delivered exactly once, then silence
+  const st = createApocalypse(7, 0, 0);
+  let impacts = 0, spawns = 0, finished = false;
+  for (let i = 0; i < 60 * 30 + 10 && !finished; i++) {
+    const ev = stepApocalypse(st, 1 / 30);
+    impacts += ev.impacts.length;
+    spawns += ev.spawns.length;
+    if (ev.finished) finished = true;
+  }
+  check('all 400 meteors impact', impacts === METEOR_COUNT, `got ${impacts}`);
+  check('all 400 meteors spawn', spawns === METEOR_COUNT, `got ${spawns}`);
+  check('the apocalypse finishes', finished && st.finished);
+  const late = stepApocalypse(st, 1);
+  check('a finished apocalypse stays quiet',
+    late.impacts.length === 0 && late.spawns.length === 0 && late.finished === false);
+
+  // darkness ramps 0 -> 1 over the rain and stays dark
+  const dk = createApocalypse(9, 0, 0);
+  check('sky starts bright', apocalypseDarken(dk) === 0);
+  stepApocalypse(dk, APOCALYPSE_DURATION / 2);
+  const mid = apocalypseDarken(dk);
+  check('sky darkens linearly', Math.abs(mid - 0.5) < 1e-9, `mid=${mid}`);
+  for (let i = 0; i < 60 * 30; i++) stepApocalypse(dk, 1 / 30);
+  check('sky is fully dark at the end', apocalypseDarken(dk) === 1);
+
+  // different seeds rain differently
+  const b1 = createApocalypse(1, 0, 0);
+  const b2 = createApocalypse(2, 0, 0);
+  check('different seeds, different rain',
+    JSON.stringify(b1.schedule.map((m) => m.x)) !== JSON.stringify(b2.schedule.map((m) => m.x)));
 }
 
 console.log('save:');

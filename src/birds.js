@@ -402,10 +402,11 @@ export class Flyer {
 
   /**
    * Take a hit from a player at (threatX, threatZ).
+   * @param dmg damage points (a blast wounds for far more than a hand)
    * @returns {'hit'|'died'}
    */
-  hit(threatX, threatZ) {
-    this.hp -= 1;
+  hit(threatX, threatZ, dmg = 1) {
+    this.hp -= dmg;
     this.hurtT = 0.3;
     if (this.hp <= 0) {
       this.gone = true;

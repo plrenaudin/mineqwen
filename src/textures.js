@@ -825,3 +825,75 @@ export function blockIcon(blockId, tiles, size = 52) {
 
   return c;
 }
+/**
+ * Flat pixel-art icon for a weapon (weapon hotbar). Drawn as rectangles on a
+ * 16x16 grid, side profile, muzzle pointing left.
+ * @returns HTMLCanvasElement
+ */
+export function weaponIcon(key, size = 42) {
+  const c = makeCanvas(size, size);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const s = size / 16;
+  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * s, y * s, w * s, h * s); };
+
+  const dark = '#2b2f34';
+  const mid = '#4a5058';
+  const light = '#9aa0a8';
+  const wood = '#6d4a2f';
+  const olive = '#4a5d3a';
+  const oliveDark = '#3c4c30';
+  const red = '#b03030';
+  const gold = '#d8b23c';
+
+  switch (key) {
+    case 'gun':
+      px(2, 6, 11, 3, dark);      // slide
+      px(2, 6, 11, 1, light);     // highlight
+      px(4, 9, 3, 5, mid);        // grip
+      px(2, 6, 2, 2, light);      // muzzle
+      break;
+    case 'rifle':
+      px(1, 6, 14, 2, dark);      // body + barrel
+      px(1, 6, 3, 2, light);
+      px(11, 5, 4, 4, wood);      // stock
+      px(6, 8, 2, 4, dark);       // magazine
+      px(8, 8, 2, 2, mid);        // trigger guard
+      break;
+    case 'machinegun':
+      px(1, 6, 12, 3, dark);      // body
+      px(1, 7, 4, 1, light);
+      px(4, 9, 4, 4, mid);        // magazine box
+      px(10, 9, 2, 4, wood);      // grip
+      px(6, 4, 4, 2, dark);       // carry handle
+      px(0, 6, 1, 3, light);      // muzzle brake
+      break;
+    case 'grenade':
+      px(2, 6, 11, 4, olive);     // tube
+      px(2, 6, 11, 1, '#5d7349');
+      px(6, 4, 4, 3, oliveDark);  // drum sight
+      px(11, 9, 2, 4, dark);      // grip
+      px(1, 5, 2, 6, dark);       // muzzle ring
+      break;
+    case 'rocket':
+      px(2, 5, 12, 5, olive);     // tube
+      px(2, 5, 12, 1, '#66794a');
+      px(0, 4, 2, 7, red);        // warhead
+      px(13, 4, 2, 7, oliveDark); // rear bell
+      px(7, 3, 2, 2, dark);       // sight
+      px(9, 10, 2, 3, dark);      // grip
+      break;
+    case 'mininuke':
+      px(2, 4, 12, 7, mid);       // the big tube
+      px(2, 6, 12, 1, gold);      // hazard stripes
+      px(2, 9, 12, 1, gold);
+      px(0, 5, 2, 5, red);        // warhead
+      px(13, 3, 2, 9, dark);      // rear cap
+      px(5, 2, 5, 2, dark);       // handle
+      break;
+    default:
+      px(4, 4, 8, 8, mid);
+      break;
+  }
+  return c;
+}

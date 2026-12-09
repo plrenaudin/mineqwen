@@ -17733,6 +17733,405 @@
       return data;
     }
   };
+  var InterleavedBuffer = class {
+    constructor(array, stride) {
+      this.isInterleavedBuffer = true;
+      this.array = array;
+      this.stride = stride;
+      this.count = array !== void 0 ? array.length / stride : 0;
+      this.usage = StaticDrawUsage;
+      this._updateRange = { offset: 0, count: -1 };
+      this.updateRanges = [];
+      this.version = 0;
+      this.uuid = generateUUID();
+    }
+    onUploadCallback() {
+    }
+    set needsUpdate(value) {
+      if (value === true) this.version++;
+    }
+    get updateRange() {
+      console.warn("THREE.InterleavedBuffer: updateRange() is deprecated and will be removed in r169. Use addUpdateRange() instead.");
+      return this._updateRange;
+    }
+    setUsage(value) {
+      this.usage = value;
+      return this;
+    }
+    addUpdateRange(start, count) {
+      this.updateRanges.push({ start, count });
+    }
+    clearUpdateRanges() {
+      this.updateRanges.length = 0;
+    }
+    copy(source) {
+      this.array = new source.array.constructor(source.array);
+      this.count = source.count;
+      this.stride = source.stride;
+      this.usage = source.usage;
+      return this;
+    }
+    copyAt(index1, attribute, index2) {
+      index1 *= this.stride;
+      index2 *= attribute.stride;
+      for (let i = 0, l = this.stride; i < l; i++) {
+        this.array[index1 + i] = attribute.array[index2 + i];
+      }
+      return this;
+    }
+    set(value, offset = 0) {
+      this.array.set(value, offset);
+      return this;
+    }
+    clone(data) {
+      if (data.arrayBuffers === void 0) {
+        data.arrayBuffers = {};
+      }
+      if (this.array.buffer._uuid === void 0) {
+        this.array.buffer._uuid = generateUUID();
+      }
+      if (data.arrayBuffers[this.array.buffer._uuid] === void 0) {
+        data.arrayBuffers[this.array.buffer._uuid] = this.array.slice(0).buffer;
+      }
+      const array = new this.array.constructor(data.arrayBuffers[this.array.buffer._uuid]);
+      const ib = new this.constructor(array, this.stride);
+      ib.setUsage(this.usage);
+      return ib;
+    }
+    onUpload(callback) {
+      this.onUploadCallback = callback;
+      return this;
+    }
+    toJSON(data) {
+      if (data.arrayBuffers === void 0) {
+        data.arrayBuffers = {};
+      }
+      if (this.array.buffer._uuid === void 0) {
+        this.array.buffer._uuid = generateUUID();
+      }
+      if (data.arrayBuffers[this.array.buffer._uuid] === void 0) {
+        data.arrayBuffers[this.array.buffer._uuid] = Array.from(new Uint32Array(this.array.buffer));
+      }
+      return {
+        uuid: this.uuid,
+        buffer: this.array.buffer._uuid,
+        type: this.array.constructor.name,
+        stride: this.stride
+      };
+    }
+  };
+  var _vector$6 = /* @__PURE__ */ new Vector3();
+  var InterleavedBufferAttribute = class _InterleavedBufferAttribute {
+    constructor(interleavedBuffer, itemSize, offset, normalized = false) {
+      this.isInterleavedBufferAttribute = true;
+      this.name = "";
+      this.data = interleavedBuffer;
+      this.itemSize = itemSize;
+      this.offset = offset;
+      this.normalized = normalized;
+    }
+    get count() {
+      return this.data.count;
+    }
+    get array() {
+      return this.data.array;
+    }
+    set needsUpdate(value) {
+      this.data.needsUpdate = value;
+    }
+    applyMatrix4(m) {
+      for (let i = 0, l = this.data.count; i < l; i++) {
+        _vector$6.fromBufferAttribute(this, i);
+        _vector$6.applyMatrix4(m);
+        this.setXYZ(i, _vector$6.x, _vector$6.y, _vector$6.z);
+      }
+      return this;
+    }
+    applyNormalMatrix(m) {
+      for (let i = 0, l = this.count; i < l; i++) {
+        _vector$6.fromBufferAttribute(this, i);
+        _vector$6.applyNormalMatrix(m);
+        this.setXYZ(i, _vector$6.x, _vector$6.y, _vector$6.z);
+      }
+      return this;
+    }
+    transformDirection(m) {
+      for (let i = 0, l = this.count; i < l; i++) {
+        _vector$6.fromBufferAttribute(this, i);
+        _vector$6.transformDirection(m);
+        this.setXYZ(i, _vector$6.x, _vector$6.y, _vector$6.z);
+      }
+      return this;
+    }
+    setX(index, x) {
+      if (this.normalized) x = normalize(x, this.array);
+      this.data.array[index * this.data.stride + this.offset] = x;
+      return this;
+    }
+    setY(index, y) {
+      if (this.normalized) y = normalize(y, this.array);
+      this.data.array[index * this.data.stride + this.offset + 1] = y;
+      return this;
+    }
+    setZ(index, z) {
+      if (this.normalized) z = normalize(z, this.array);
+      this.data.array[index * this.data.stride + this.offset + 2] = z;
+      return this;
+    }
+    setW(index, w) {
+      if (this.normalized) w = normalize(w, this.array);
+      this.data.array[index * this.data.stride + this.offset + 3] = w;
+      return this;
+    }
+    getX(index) {
+      let x = this.data.array[index * this.data.stride + this.offset];
+      if (this.normalized) x = denormalize(x, this.array);
+      return x;
+    }
+    getY(index) {
+      let y = this.data.array[index * this.data.stride + this.offset + 1];
+      if (this.normalized) y = denormalize(y, this.array);
+      return y;
+    }
+    getZ(index) {
+      let z = this.data.array[index * this.data.stride + this.offset + 2];
+      if (this.normalized) z = denormalize(z, this.array);
+      return z;
+    }
+    getW(index) {
+      let w = this.data.array[index * this.data.stride + this.offset + 3];
+      if (this.normalized) w = denormalize(w, this.array);
+      return w;
+    }
+    setXY(index, x, y) {
+      index = index * this.data.stride + this.offset;
+      if (this.normalized) {
+        x = normalize(x, this.array);
+        y = normalize(y, this.array);
+      }
+      this.data.array[index + 0] = x;
+      this.data.array[index + 1] = y;
+      return this;
+    }
+    setXYZ(index, x, y, z) {
+      index = index * this.data.stride + this.offset;
+      if (this.normalized) {
+        x = normalize(x, this.array);
+        y = normalize(y, this.array);
+        z = normalize(z, this.array);
+      }
+      this.data.array[index + 0] = x;
+      this.data.array[index + 1] = y;
+      this.data.array[index + 2] = z;
+      return this;
+    }
+    setXYZW(index, x, y, z, w) {
+      index = index * this.data.stride + this.offset;
+      if (this.normalized) {
+        x = normalize(x, this.array);
+        y = normalize(y, this.array);
+        z = normalize(z, this.array);
+        w = normalize(w, this.array);
+      }
+      this.data.array[index + 0] = x;
+      this.data.array[index + 1] = y;
+      this.data.array[index + 2] = z;
+      this.data.array[index + 3] = w;
+      return this;
+    }
+    clone(data) {
+      if (data === void 0) {
+        console.log("THREE.InterleavedBufferAttribute.clone(): Cloning an interleaved buffer attribute will de-interleave buffer data.");
+        const array = [];
+        for (let i = 0; i < this.count; i++) {
+          const index = i * this.data.stride + this.offset;
+          for (let j = 0; j < this.itemSize; j++) {
+            array.push(this.data.array[index + j]);
+          }
+        }
+        return new BufferAttribute(new this.array.constructor(array), this.itemSize, this.normalized);
+      } else {
+        if (data.interleavedBuffers === void 0) {
+          data.interleavedBuffers = {};
+        }
+        if (data.interleavedBuffers[this.data.uuid] === void 0) {
+          data.interleavedBuffers[this.data.uuid] = this.data.clone(data);
+        }
+        return new _InterleavedBufferAttribute(data.interleavedBuffers[this.data.uuid], this.itemSize, this.offset, this.normalized);
+      }
+    }
+    toJSON(data) {
+      if (data === void 0) {
+        console.log("THREE.InterleavedBufferAttribute.toJSON(): Serializing an interleaved buffer attribute will de-interleave buffer data.");
+        const array = [];
+        for (let i = 0; i < this.count; i++) {
+          const index = i * this.data.stride + this.offset;
+          for (let j = 0; j < this.itemSize; j++) {
+            array.push(this.data.array[index + j]);
+          }
+        }
+        return {
+          itemSize: this.itemSize,
+          type: this.array.constructor.name,
+          array,
+          normalized: this.normalized
+        };
+      } else {
+        if (data.interleavedBuffers === void 0) {
+          data.interleavedBuffers = {};
+        }
+        if (data.interleavedBuffers[this.data.uuid] === void 0) {
+          data.interleavedBuffers[this.data.uuid] = this.data.toJSON(data);
+        }
+        return {
+          isInterleavedBufferAttribute: true,
+          itemSize: this.itemSize,
+          data: this.data.uuid,
+          offset: this.offset,
+          normalized: this.normalized
+        };
+      }
+    }
+  };
+  var SpriteMaterial = class extends Material {
+    constructor(parameters) {
+      super();
+      this.isSpriteMaterial = true;
+      this.type = "SpriteMaterial";
+      this.color = new Color(16777215);
+      this.map = null;
+      this.alphaMap = null;
+      this.rotation = 0;
+      this.sizeAttenuation = true;
+      this.transparent = true;
+      this.fog = true;
+      this.setValues(parameters);
+    }
+    copy(source) {
+      super.copy(source);
+      this.color.copy(source.color);
+      this.map = source.map;
+      this.alphaMap = source.alphaMap;
+      this.rotation = source.rotation;
+      this.sizeAttenuation = source.sizeAttenuation;
+      this.fog = source.fog;
+      return this;
+    }
+  };
+  var _geometry;
+  var _intersectPoint = /* @__PURE__ */ new Vector3();
+  var _worldScale = /* @__PURE__ */ new Vector3();
+  var _mvPosition = /* @__PURE__ */ new Vector3();
+  var _alignedPosition = /* @__PURE__ */ new Vector2();
+  var _rotatedPosition = /* @__PURE__ */ new Vector2();
+  var _viewWorldMatrix = /* @__PURE__ */ new Matrix4();
+  var _vA = /* @__PURE__ */ new Vector3();
+  var _vB = /* @__PURE__ */ new Vector3();
+  var _vC = /* @__PURE__ */ new Vector3();
+  var _uvA = /* @__PURE__ */ new Vector2();
+  var _uvB = /* @__PURE__ */ new Vector2();
+  var _uvC = /* @__PURE__ */ new Vector2();
+  var Sprite = class extends Object3D {
+    constructor(material = new SpriteMaterial()) {
+      super();
+      this.isSprite = true;
+      this.type = "Sprite";
+      if (_geometry === void 0) {
+        _geometry = new BufferGeometry();
+        const float32Array = new Float32Array([
+          -0.5,
+          -0.5,
+          0,
+          0,
+          0,
+          0.5,
+          -0.5,
+          0,
+          1,
+          0,
+          0.5,
+          0.5,
+          0,
+          1,
+          1,
+          -0.5,
+          0.5,
+          0,
+          0,
+          1
+        ]);
+        const interleavedBuffer = new InterleavedBuffer(float32Array, 5);
+        _geometry.setIndex([0, 1, 2, 0, 2, 3]);
+        _geometry.setAttribute("position", new InterleavedBufferAttribute(interleavedBuffer, 3, 0, false));
+        _geometry.setAttribute("uv", new InterleavedBufferAttribute(interleavedBuffer, 2, 3, false));
+      }
+      this.geometry = _geometry;
+      this.material = material;
+      this.center = new Vector2(0.5, 0.5);
+    }
+    raycast(raycaster, intersects) {
+      if (raycaster.camera === null) {
+        console.error('THREE.Sprite: "Raycaster.camera" needs to be set in order to raycast against sprites.');
+      }
+      _worldScale.setFromMatrixScale(this.matrixWorld);
+      _viewWorldMatrix.copy(raycaster.camera.matrixWorld);
+      this.modelViewMatrix.multiplyMatrices(raycaster.camera.matrixWorldInverse, this.matrixWorld);
+      _mvPosition.setFromMatrixPosition(this.modelViewMatrix);
+      if (raycaster.camera.isPerspectiveCamera && this.material.sizeAttenuation === false) {
+        _worldScale.multiplyScalar(-_mvPosition.z);
+      }
+      const rotation = this.material.rotation;
+      let sin, cos;
+      if (rotation !== 0) {
+        cos = Math.cos(rotation);
+        sin = Math.sin(rotation);
+      }
+      const center = this.center;
+      transformVertex(_vA.set(-0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+      transformVertex(_vB.set(0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+      transformVertex(_vC.set(0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+      _uvA.set(0, 0);
+      _uvB.set(1, 0);
+      _uvC.set(1, 1);
+      let intersect = raycaster.ray.intersectTriangle(_vA, _vB, _vC, false, _intersectPoint);
+      if (intersect === null) {
+        transformVertex(_vB.set(-0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+        _uvB.set(0, 1);
+        intersect = raycaster.ray.intersectTriangle(_vA, _vC, _vB, false, _intersectPoint);
+        if (intersect === null) {
+          return;
+        }
+      }
+      const distance = raycaster.ray.origin.distanceTo(_intersectPoint);
+      if (distance < raycaster.near || distance > raycaster.far) return;
+      intersects.push({
+        distance,
+        point: _intersectPoint.clone(),
+        uv: Triangle.getInterpolation(_intersectPoint, _vA, _vB, _vC, _uvA, _uvB, _uvC, new Vector2()),
+        face: null,
+        object: this
+      });
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      if (source.center !== void 0) this.center.copy(source.center);
+      this.material = source.material;
+      return this;
+    }
+  };
+  function transformVertex(vertexPosition, mvPosition, center, scale, sin, cos) {
+    _alignedPosition.subVectors(vertexPosition, center).addScalar(0.5).multiply(scale);
+    if (sin !== void 0) {
+      _rotatedPosition.x = cos * _alignedPosition.x - sin * _alignedPosition.y;
+      _rotatedPosition.y = sin * _alignedPosition.x + cos * _alignedPosition.y;
+    } else {
+      _rotatedPosition.copy(_alignedPosition);
+    }
+    vertexPosition.copy(mvPosition);
+    vertexPosition.x += _rotatedPosition.x;
+    vertexPosition.y += _rotatedPosition.y;
+    vertexPosition.applyMatrix4(_viewWorldMatrix);
+  }
   var LineBasicMaterial = class extends Material {
     constructor(parameters) {
       super();
@@ -22988,10 +23387,11 @@
     }
     /**
      * Take a hit from a player at (threatX, threatZ, threatY).
+     * @param dmg damage points (a blast wounds for far more than a hand)
      * @returns {'hit'|'died'}
      */
-    hit(threatX, threatZ, threatY) {
-      this.hp -= 1;
+    hit(threatX, threatZ, threatY, dmg = 1) {
+      this.hp -= dmg;
       this.hurtT = 0.35;
       if (this.hp <= 0) return "died";
       this.state = "panic";
@@ -23432,10 +23832,11 @@
     }
     /**
      * Take a hit from a player at (threatX, threatZ).
+     * @param dmg damage points (a blast wounds for far more than a hand)
      * @returns {'hit'|'died'}
      */
-    hit(threatX, threatZ) {
-      this.hp -= 1;
+    hit(threatX, threatZ, dmg = 1) {
+      this.hp -= dmg;
       this.hurtT = 0.3;
       if (this.hp <= 0) {
         this.gone = true;
@@ -23721,10 +24122,11 @@
     }
     /**
      * Take a hit from a player standing at (threatX, threatZ).
+     * @param dmg damage points: a bare hand is 1, a gun wounds for more
      * @returns {'hit'|'died'}
      */
-    hit(threatX, threatZ) {
-      this.hp -= 1;
+    hit(threatX, threatZ, dmg = 1) {
+      this.hp -= dmg;
       this.hurtT = 0.3;
       if (this.hp <= 0) return "died";
       this.state = "panic";
@@ -25051,6 +25453,141 @@
       for (const mesh of rig.meshes) mesh.material = m;
     }
   }
+  var SKIN = 14131830;
+  var SLEEVE = 4147802;
+  var VM_ANCHOR = {
+    gun: [0.3, -0.3, -0.42],
+    rifle: [0.28, -0.32, -0.4],
+    machinegun: [0.28, -0.34, -0.38],
+    grenade: [0.26, -0.34, -0.38],
+    rocket: [0.24, -0.38, -0.34],
+    mininuke: [0.2, -0.44, -0.3]
+  };
+  function buildArmMesh(mat) {
+    const g = new Group();
+    const sleeve = new Mesh(boxGeom(0.1, 0.1, 0.42, SLEEVE, 0, 0, 0.21), mat);
+    const hand = new Mesh(boxGeom(0.12, 0.12, 0.12, SKIN, 0, 0, -0.05), mat);
+    g.add(sleeve, hand);
+    return g;
+  }
+  function buildWeaponGeom(key) {
+    const dark = 2830132;
+    const mid = 4870232;
+    const wood = 7162415;
+    switch (key) {
+      case "gun":
+        return mergeGeoms([
+          boxGeom(0.07, 0.1, 0.36, dark, 0, 0.03, -0.12),
+          // slide
+          boxGeom(0.07, 0.16, 0.1, mid, 0, -0.09, 0.03),
+          // grip
+          boxGeom(0.075, 0.03, 0.05, 12107464, 0, 0.03, -0.31)
+          // muzzle
+        ]);
+      case "rifle":
+        return mergeGeoms([
+          boxGeom(0.06, 0.09, 0.66, dark, 0, 0.01, -0.2),
+          // body
+          boxGeom(0.06, 0.13, 0.2, wood, 0, -0.04, 0.22),
+          // stock
+          boxGeom(0.05, 0.18, 0.1, 2237995, 0, -0.12, -0.1),
+          // magazine
+          boxGeom(0.035, 0.035, 0.24, 2237995, 0, 0.03, -0.6)
+          // barrel
+        ]);
+      case "machinegun":
+        return mergeGeoms([
+          boxGeom(0.1, 0.11, 0.52, 3356477, 0, 0, -0.16),
+          // body
+          boxGeom(0.05, 0.05, 0.4, 2237995, 0, 0.03, -0.58),
+          // barrel
+          boxGeom(0.07, 0.16, 0.16, mid, 0, -0.12, -0.14),
+          // magazine box
+          boxGeom(0.07, 0.14, 0.09, wood, 0, -0.1, 0.05),
+          // grip
+          boxGeom(0.04, 0.05, 0.16, 2237995, 0, 0.09, -0.05)
+          // carry handle
+        ]);
+      case "grenade":
+        return mergeGeoms([
+          boxGeom(0.12, 0.12, 0.46, 4873530, 0, 0.01, -0.16),
+          // tube
+          boxGeom(0.2, 0.2, 0.1, 3951664, 0, -0.02, -0.02),
+          // drum
+          boxGeom(0.15, 0.15, 0.05, 2830132, 0, 0.01, -0.4),
+          // muzzle ring
+          boxGeom(0.07, 0.15, 0.09, 2830132, 0, -0.12, 0.06)
+          // grip
+        ]);
+      case "rocket":
+        return mergeGeoms([
+          boxGeom(0.15, 0.15, 0.95, 5004083, 0, 0.03, -0.28),
+          // tube
+          boxGeom(0.19, 0.19, 0.12, 3950632, 0, 0.03, 0.22),
+          // rear bell
+          boxGeom(0.1, 0.1, 0.18, 11546672, 0, 0.03, -0.8),
+          // warhead
+          boxGeom(0.04, 0.08, 0.1, 2237995, 0, 0.15, -0.1)
+          // sight
+        ]);
+      case "mininuke":
+        return mergeGeoms([
+          boxGeom(0.22, 0.22, 1.15, 5593955, 0, 0.06, -0.32),
+          // tube
+          boxGeom(0.24, 0.24, 0.1, 14201404, 0, 0.06, -0.1),
+          // hazard stripes
+          boxGeom(0.24, 0.24, 0.1, 14201404, 0, 0.06, -0.55),
+          boxGeom(0.16, 0.16, 0.22, 11546672, 0, 0.06, -0.95),
+          // the warhead
+          boxGeom(0.26, 0.26, 0.1, 3948616, 0, 0.06, 0.3)
+          // rear cap
+        ]);
+      default:
+        return null;
+    }
+  }
+  var TWO_HANDED = /* @__PURE__ */ new Set(["rifle", "machinegun", "grenade", "rocket", "mininuke"]);
+  function buildViewModel(weaponKey) {
+    const mat = getCreatureMaterial();
+    const group = new Group();
+    const anchor = VM_ANCHOR[weaponKey] || VM_ANCHOR.gun;
+    const right = buildArmMesh(mat);
+    right.position.set(0.16, -0.22, 0.34);
+    right.rotation.set(-0.62, -0.12, 0);
+    group.add(right);
+    if (weaponKey && TWO_HANDED.has(weaponKey)) {
+      const left = buildArmMesh(mat);
+      left.position.set(-0.2, -0.26, 0.26);
+      left.rotation.set(-0.95, 0.5, 0.15);
+      group.add(left);
+    }
+    if (weaponKey) {
+      const geom = buildWeaponGeom(weaponKey);
+      if (geom) {
+        const mesh = new Mesh(geom, mat);
+        group.add(mesh);
+      }
+    }
+    group.traverse((o) => {
+      o.frustumCulled = false;
+    });
+    return { group, key: weaponKey || "fist", kick: 0, base: anchor };
+  }
+  function animateViewModel(rig, dt, opts = {}) {
+    rig.kick = Math.max(0, rig.kick - dt * 5.5);
+    const kick = rig.kick * rig.kick;
+    const moving = !!opts.moving;
+    const phase = opts.bobPhase || 0;
+    const bobY = moving ? Math.sin(phase) * 0.022 : Math.sin((opts.sway || 0) * 1.3) * 4e-3;
+    const bobX = moving ? Math.cos(phase * 0.5) * 0.012 : 0;
+    rig.group.position.set(
+      rig.base[0] + bobX,
+      rig.base[1] + bobY - kick * 0.02,
+      rig.base[2] + kick * 0.1
+    );
+    rig.group.rotation.x = kick * 0.24;
+    rig.group.rotation.z = moving ? Math.cos(phase * 0.5) * 0.02 : 0;
+  }
 
   // src/textures.js
   var TILE = 16;
@@ -25795,6 +26332,209 @@
     drawFace(topTile, [w, -h, w, h, L[0], L[1]], 0);
     return c;
   }
+  function weaponIcon(key, size = 42) {
+    const c = makeCanvas(size, size);
+    const ctx2 = c.getContext("2d");
+    ctx2.imageSmoothingEnabled = false;
+    const s = size / 16;
+    const px = (x, y, w, h, col) => {
+      ctx2.fillStyle = col;
+      ctx2.fillRect(x * s, y * s, w * s, h * s);
+    };
+    const dark = "#2b2f34";
+    const mid = "#4a5058";
+    const light = "#9aa0a8";
+    const wood = "#6d4a2f";
+    const olive = "#4a5d3a";
+    const oliveDark = "#3c4c30";
+    const red = "#b03030";
+    const gold = "#d8b23c";
+    switch (key) {
+      case "gun":
+        px(2, 6, 11, 3, dark);
+        px(2, 6, 11, 1, light);
+        px(4, 9, 3, 5, mid);
+        px(2, 6, 2, 2, light);
+        break;
+      case "rifle":
+        px(1, 6, 14, 2, dark);
+        px(1, 6, 3, 2, light);
+        px(11, 5, 4, 4, wood);
+        px(6, 8, 2, 4, dark);
+        px(8, 8, 2, 2, mid);
+        break;
+      case "machinegun":
+        px(1, 6, 12, 3, dark);
+        px(1, 7, 4, 1, light);
+        px(4, 9, 4, 4, mid);
+        px(10, 9, 2, 4, wood);
+        px(6, 4, 4, 2, dark);
+        px(0, 6, 1, 3, light);
+        break;
+      case "grenade":
+        px(2, 6, 11, 4, olive);
+        px(2, 6, 11, 1, "#5d7349");
+        px(6, 4, 4, 3, oliveDark);
+        px(11, 9, 2, 4, dark);
+        px(1, 5, 2, 6, dark);
+        break;
+      case "rocket":
+        px(2, 5, 12, 5, olive);
+        px(2, 5, 12, 1, "#66794a");
+        px(0, 4, 2, 7, red);
+        px(13, 4, 2, 7, oliveDark);
+        px(7, 3, 2, 2, dark);
+        px(9, 10, 2, 3, dark);
+        break;
+      case "mininuke":
+        px(2, 4, 12, 7, mid);
+        px(2, 6, 12, 1, gold);
+        px(2, 9, 12, 1, gold);
+        px(0, 5, 2, 5, red);
+        px(13, 3, 2, 9, dark);
+        px(5, 2, 5, 2, dark);
+        break;
+      default:
+        px(4, 4, 8, 8, mid);
+        break;
+    }
+    return c;
+  }
+
+  // src/weapons.js
+  var WEAPONS = {
+    gun: { key: "gun", name: "Handgun", tier: 1, mode: "hitscan", damage: 3, rate: 4, auto: false, color: 10133672 },
+    rifle: { key: "rifle", name: "Rifle", tier: 2, mode: "hitscan", damage: 5, rate: 3.2, auto: false, color: 7162415 },
+    machinegun: { key: "machinegun", name: "Machine Gun", tier: 3, mode: "hitscan", damage: 2, rate: 11, auto: true, color: 3948616 },
+    grenade: { key: "grenade", name: "Grenade Launcher", tier: 4, mode: "projectile", damage: 0, rate: 0.9, auto: false, radius: 4.5, speed: 22, gravity: 14, color: 4873530 },
+    rocket: { key: "rocket", name: "Rocket Launcher", tier: 5, mode: "projectile", damage: 0, rate: 0.7, auto: false, radius: 7, speed: 30, gravity: 3, color: 5597999 },
+    mininuke: { key: "mininuke", name: "Mini-Nuke Launcher", tier: 6, mode: "projectile", damage: 0, rate: 0.25, auto: false, radius: 16, speed: 26, gravity: 8, color: 11546672 }
+  };
+  var WEAPON_LIST = Object.values(WEAPONS);
+  function explosionCells(x, y, z, radius) {
+    const r2 = radius * radius;
+    const ri = Math.ceil(radius);
+    const bx = Math.floor(x);
+    const by = Math.floor(y);
+    const bz = Math.floor(z);
+    const out = [];
+    for (let dy = -ri; dy <= ri; dy++) {
+      for (let dz = -ri; dz <= ri; dz++) {
+        for (let dx = -ri; dx <= ri; dx++) {
+          if (dx * dx + dy * dy + dz * dz <= r2) out.push([bx + dx, by + dy, bz + dz]);
+        }
+      }
+    }
+    return out;
+  }
+  var CAVE_CACHE_CHANCE = 0.16;
+  var CAVE_WEIGHTS = [
+    ["gun", 30],
+    ["rifle", 24],
+    ["machinegun", 17],
+    ["grenade", 12],
+    ["rocket", 8],
+    ["mininuke", 3]
+  ];
+  function pickWeighted(table, r) {
+    const total = table.reduce((s, [, w]) => s + w, 0);
+    let t = clamp2(r, 0, 0.999999) * total;
+    for (const [k, w] of table) {
+      t -= w;
+      if (t < 0) return k;
+    }
+    return table[table.length - 1][0];
+  }
+  var caveCacheMemo = /* @__PURE__ */ new Map();
+  function chunkWeaponCaches(seed, gen2, cx, cz) {
+    const key = (seed | 0) + ":" + cx + "," + cz;
+    const hit = caveCacheMemo.get(key);
+    if (hit !== void 0) return hit;
+    const out = [];
+    if (hash2(cx, cz, seed ^ 125741649) < CAVE_CACHE_CHANCE) {
+      const caveOpen = (x, y, z, h) => gen2.isCave(x, y, z, h) || gen2.isCavern(x, y, z, h);
+      for (let k = 0; k < 4 && out.length === 0; k++) {
+        const r1 = hash2(cx * 3 + k, cz * 5 - k, seed ^ 3107345);
+        const r2 = hash2(cx - k * 7, cz + k * 11, seed ^ 6042071);
+        const wx = cx * CHUNK_X + Math.floor(r1 * CHUNK_X);
+        const wz = cz * CHUNK_Z + Math.floor(hash2(cx + k * 13, cz - k * 3, seed ^ 1687123) * CHUNK_Z);
+        const h = gen2.surfaceHeight(wx, wz);
+        if (h < CAVE_LINE) continue;
+        for (let y = h - 1; y > 3; y--) {
+          if (!caveOpen(wx, y, wz, h)) continue;
+          if (caveOpen(wx, y - 1, wz, h)) continue;
+          out.push({
+            x: wx + 0.5,
+            y,
+            z: wz + 0.5,
+            weapon: pickWeighted(CAVE_WEIGHTS, hash2(wx, wz, seed ^ 5050855))
+          });
+          break;
+        }
+      }
+    }
+    if (caveCacheMemo.size > 4096) caveCacheMemo.clear();
+    caveCacheMemo.set(key, out);
+    return out;
+  }
+  var HUMANOID_DROP_CHANCE = 0.35;
+  var DROP_WEIGHTS = [
+    ["gun", 38],
+    ["rifle", 26],
+    ["machinegun", 16],
+    ["grenade", 10],
+    ["rocket", 7],
+    ["mininuke", 3]
+  ];
+  function rollHumanoidDrop(r, owned = /* @__PURE__ */ new Set()) {
+    const pool = DROP_WEIGHTS.filter(([k]) => !owned.has(k));
+    if (!pool.length) return null;
+    return pickWeighted(pool, r);
+  }
+
+  // src/apocalypse.js
+  var METEOR_COUNT = 400;
+  var APOCALYPSE_DURATION = 60;
+  var METEOR_RADIUS = 7;
+  var METEOR_SPREAD = 112;
+  var METEOR_FALL_TIME = 1.4;
+  function createApocalypse(seed, px, pz) {
+    const rnd = mulberry32(seed ^ 177259495 | 0);
+    const schedule = [];
+    for (let i = 0; i < METEOR_COUNT; i++) {
+      const t = (i + rnd()) / METEOR_COUNT * APOCALYPSE_DURATION;
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * METEOR_SPREAD;
+      schedule.push({
+        t,
+        spawnT: Math.max(0, t - METEOR_FALL_TIME),
+        x: px + Math.cos(a) * r,
+        z: pz + Math.sin(a) * r,
+        mesh: null,
+        gy: 0
+      });
+    }
+    return { t: 0, schedule, nextSpawn: 0, nextImpact: 0, finished: false };
+  }
+  function apocalypseDarken(state) {
+    return clamp2(state.t / APOCALYPSE_DURATION, 0, 1);
+  }
+  function stepApocalypse(state, dt) {
+    const out = { spawns: [], impacts: [], finished: false };
+    if (state.finished) return out;
+    state.t = Math.min(APOCALYPSE_DURATION, state.t + dt);
+    while (state.nextSpawn < METEOR_COUNT && state.schedule[state.nextSpawn].spawnT <= state.t) {
+      out.spawns.push(state.schedule[state.nextSpawn++]);
+    }
+    while (state.nextImpact < METEOR_COUNT && state.schedule[state.nextImpact].t <= state.t) {
+      out.impacts.push(state.schedule[state.nextImpact++]);
+    }
+    if (state.t >= APOCALYPSE_DURATION) {
+      state.finished = true;
+      out.finished = true;
+    }
+    return out;
+  }
 
   // src/audio.js
   var ctx = null;
@@ -25935,6 +26675,97 @@
     } catch (e) {
     }
   }
+  function gunshot(tier = 1) {
+    if (!ctx || !enabled || !noiseBuffer) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      const t = ctx.currentTime;
+      const dur = 0.06 + tier * 0.015;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.playbackRate.value = 0.9 + Math.random() * 0.2;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 3200 - tier * 220;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.3, t);
+      gain.gain.exponentialRampToValueAtTime(1e-3, t + dur);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t, Math.random() * 0.1, dur + 0.05);
+      src.stop(t + dur + 0.05);
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(150 + tier * 10, t);
+      osc.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.16 + tier * 0.02, t);
+      g2.gain.exponentialRampToValueAtTime(1e-3, t + 0.14);
+      osc.connect(g2).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    } catch (e) {
+    }
+  }
+  function boom(size = 1) {
+    if (!ctx || !enabled || !noiseBuffer) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      const t = ctx.currentTime;
+      const dur = 0.5 + size * 0.2;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.loop = true;
+      src.playbackRate.value = 0.5;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1400, t);
+      filter.frequency.exponentialRampToValueAtTime(70, t + dur);
+      filter.Q.value = 0.8;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1e-4, t);
+      gain.gain.exponentialRampToValueAtTime(0.42, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(1e-3, t + dur);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + dur + 0.05);
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(95 + size * 6, t);
+      osc.frequency.exponentialRampToValueAtTime(26, t + dur * 0.8);
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(1e-4, t);
+      g2.gain.exponentialRampToValueAtTime(0.3, t + 0.06);
+      g2.gain.exponentialRampToValueAtTime(1e-3, t + dur);
+      osc.connect(g2).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    } catch (e) {
+    }
+  }
+  function whoosh() {
+    if (!ctx || !enabled || !noiseBuffer) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      const t = ctx.currentTime;
+      const dur = 0.3;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 1.4;
+      filter.frequency.setValueAtTime(320, t);
+      filter.frequency.exponentialRampToValueAtTime(1500, t + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1e-4, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(1e-3, t + dur);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + dur + 0.05);
+    } catch (e) {
+    }
+  }
   var sfx = {
     breakBlock: (material) => play("break", material, 0.3),
     placeBlock: (material) => play("place", material, 0.28),
@@ -25949,7 +26780,13 @@
     seaCall: (species) => species.key === "dolphin" ? sweep(880, 2100, 0.2, 0.05, "triangle") : sweep(300 * (species.callRate || 1), 760 * (species.callRate || 1), 0.16, 0.05),
     // birds: a sparrow chatters, a gull squawks once, a raven croaks
     bird: (key) => key === "gull" ? chirp(1400, 2400, 0.13, 0.05, 1, "sawtooth") : key === "raven" ? chirp(520, 900, 0.2, 0.05, 2, "triangle") : chirp(2600, 4200, 0.07, 0.035, 3),
-    dragon: () => roar(0.14)
+    dragon: () => roar(0.14),
+    // weapons: a crack per shot, a boom scaled by the warhead, a whoosh on
+    // launch and a happy chirp when a weapon is picked up
+    shot: (tier = 1) => gunshot(tier),
+    explosion: (tier = 1) => boom(tier),
+    launch: () => whoosh(),
+    pickup: () => chirp(660, 1320, 0.09, 0.06, 2, "triangle")
   };
 
   // src/save.js
@@ -26000,6 +26837,8 @@
   var MESH_BUDGET = 3;
   var REACH = 6;
   var SAVE_KEY_SEED = "mineqwhen-seed";
+  var GUN_RANGE = 64;
+  var ARSENAL_KEY = "mineqwhen-arsenal-v1";
   var SKY_TOP = new Color(0.27, 0.47, 0.82);
   var SKY_HORIZON = new Color(0.76, 0.86, 0.95);
   var FOG_COLOR = new Color(0.76, 0.86, 0.95);
@@ -26007,6 +26846,12 @@
   var FOG_NEAR = 36;
   var FOG_FAR = CHUNK_RADIUS * CHUNK_X + 8;
   var SUN_DIR = new Vector3(0.5, 0.8, 0.35).normalize();
+  var SUN_COLOR = new Color(1, 0.92, 0.72);
+  var APOC_SKY_TOP = new Color(0.02, 0.02, 0.05);
+  var APOC_SKY_HORIZON = new Color(0.16, 0.06, 0.04);
+  var APOC_FOG = new Color(0.11, 0.05, 0.04);
+  var APOC_SUN = new Color(0.4, 0.1, 0.04);
+  var METEOR_APEX = 130;
   var $ = (id) => document.getElementById(id);
   var renderer;
   var scene;
@@ -26018,6 +26863,8 @@
   var skyDome;
   var clouds;
   var selectionBox;
+  var hemiLight;
+  var sunLight;
   var gen;
   var player;
   var creatureMgr = null;
@@ -26043,6 +26890,24 @@
   var mouseDown = { left: false, right: false };
   var lastAction = 0;
   var keys = /* @__PURE__ */ new Set();
+  var hotbarMode = "blocks";
+  var weaponSlot = 0;
+  var lastShotMs = 0;
+  var viewModel = null;
+  var viewModelWant = void 0;
+  var shake = 0;
+  var apoc = null;
+  var meteorFlying = [];
+  var meteorGeo = null;
+  var meteorMat = null;
+  var meteorHaloMat = null;
+  var arsenal = /* @__PURE__ */ new Set();
+  var projectiles = [];
+  var pickups = [];
+  var pickupSeq = 0;
+  var pickupGeo = null;
+  var pickupMats = /* @__PURE__ */ new Map();
+  var caveChunksSeen = /* @__PURE__ */ new Set();
   var particleGeo;
   var particlePoints;
   var particleData = [];
@@ -26082,6 +26947,22 @@
     const lx = wx & 15, lz = wz & 15;
     chunk.data[(wy * CHUNK_Z + lz) * CHUNK_X + lx] = id;
     edits.set(wx + "," + wy + "," + wz, id);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const n = chunks.get(chunkKey(cx + dx, cz + dz));
+        if (n && n.data) n.dirty = true;
+      }
+    }
+    return true;
+  }
+  function setBlockTransient(wx, wy, wz, id) {
+    if (wy < 1 || wy >= WORLD_HEIGHT) return false;
+    const cx = wx >> 4;
+    const cz = wz >> 4;
+    const chunk = chunks.get(chunkKey(cx, cz));
+    if (!chunk || !chunk.data) return false;
+    const lx = wx & 15, lz = wz & 15;
+    chunk.data[(wy * CHUNK_Z + lz) * CHUNK_X + lx] = id;
     for (let dx = -1; dx <= 1; dx++) {
       for (let dz = -1; dz <= 1; dz++) {
         const n = chunks.get(chunkKey(cx + dx, cz + dz));
@@ -26192,11 +27073,12 @@
     scene.fog = new Fog(FOG_COLOR, FOG_NEAR, FOG_FAR);
     camera = new PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1500);
     camera.rotation.order = "YXZ";
-    const hemi = new HemisphereLight(13624575, 10129270, 0.45);
-    scene.add(hemi);
-    const sun = new DirectionalLight(16771524, 0.62);
-    sun.position.copy(SUN_DIR).multiplyScalar(100);
-    scene.add(sun);
+    scene.add(camera);
+    hemiLight = new HemisphereLight(13624575, 10129270, 0.45);
+    scene.add(hemiLight);
+    sunLight = new DirectionalLight(16771524, 0.62);
+    sunLight.position.copy(SUN_DIR).multiplyScalar(100);
+    scene.add(sunLight);
     const tex = buildTextures();
     atlasTexture = new CanvasTexture(tex.atlas);
     atlasTexture.magFilter = NearestFilter;
@@ -26223,10 +27105,12 @@
       side: BackSide,
       depthWrite: false,
       uniforms: {
-        uTop: { value: SKY_TOP },
-        uHorizon: { value: SKY_HORIZON },
+        // clones, never the constants: the apocalypse darkening writes into
+        // these every frame and must not eat into SKY_TOP/SKY_HORIZON itself
+        uTop: { value: SKY_TOP.clone() },
+        uHorizon: { value: SKY_HORIZON.clone() },
         uSunDir: { value: SUN_DIR },
-        uSunColor: { value: new Color(1, 0.92, 0.72) }
+        uSunColor: { value: SUN_COLOR.clone() }
       },
       vertexShader: `
       varying vec3 vDir;
@@ -26517,10 +27401,13 @@
         lastSpaceTap = now;
         if (player.flying) player.vy = 0;
       }
+      if (e.code === "KeyV" && started && !paused) toggleHotbar();
       if (e.code.startsWith("Digit")) {
         const d = parseInt(e.code.slice(5), 10);
         const slot = d === 0 ? 9 : d - 1;
-        if (slot >= 0 && slot < HOTBAR.length) selectSlot(slot);
+        if (hotbarMode === "weapons") {
+          if (slot >= 0 && slot < currentWeaponList().length) selectWeaponSlot(slot);
+        } else if (slot >= 0 && slot < HOTBAR.length) selectSlot(slot);
       }
       if (e.code === "KeyB") {
         showDebug = !showDebug;
@@ -26538,15 +27425,16 @@
       if (!started || paused) return;
       if (e.button === 0) {
         mouseDown.left = true;
-        doBreak();
+        if (hotbarMode === "weapons") doFire();
+        else doBreak();
         lastAction = performance.now();
       } else if (e.button === 2) {
         mouseDown.right = true;
-        doPlace();
+        if (hotbarMode === "blocks") doPlace();
         lastAction = performance.now();
       } else if (e.button === 1) {
         e.preventDefault();
-        pickBlock();
+        if (hotbarMode === "blocks") pickBlock();
       }
     });
     document.addEventListener("mouseup", (e) => {
@@ -26564,7 +27452,12 @@
     document.addEventListener("wheel", (e) => {
       if (!started || paused) return;
       const dir = e.deltaY > 0 ? 1 : -1;
-      selectSlot((selectedSlot + dir + HOTBAR.length) % HOTBAR.length);
+      if (hotbarMode === "weapons") {
+        const len = currentWeaponList().length;
+        if (len) selectWeaponSlot((weaponSlot + dir + len) % len);
+      } else {
+        selectSlot((selectedSlot + dir + HOTBAR.length) % HOTBAR.length);
+      }
     }, { passive: true });
     document.addEventListener("pointerlockchange", () => {
       const locked = document.pointerLockElement === canvas;
@@ -26594,37 +27487,45 @@
     if (creatureMgr) {
       const mobHit = raycastCreature(creatureMgr.creatures, eye, dir, REACH);
       if (mobHit && (!blockHit || mobHit.t < blockHitDistance(blockHit, eye))) {
-        if (mobHit.creature.hit(player.x, player.z) === "died") killCreature(mobHit.creature);
+        if (mobHit.creature.hit(player.x, player.z) === "died") killCreature(mobHit.creature, false);
         else sfx.hurt();
         return;
       }
     }
     if (!blockHit) return;
-    const id = getBlock(blockHit.x, blockHit.y, blockHit.z);
+    breakBlockAt(blockHit, true);
+  }
+  function breakBlockAt(hit, announce) {
+    const id = getBlock(hit.x, hit.y, hit.z);
     if (!BLOCKS[id].breakable) {
-      toast("This block cannot be broken");
+      if (announce) toast("This block cannot be broken");
       return;
     }
-    setBlock(blockHit.x, blockHit.y, blockHit.z, B.AIR);
-    for (let ay = blockHit.y + 1; ay < WORLD_HEIGHT; ay++) {
-      const above = getBlock(blockHit.x, ay, blockHit.z);
+    setBlock(hit.x, hit.y, hit.z, B.AIR);
+    for (let ay = hit.y + 1; ay < WORLD_HEIGHT; ay++) {
+      const above = getBlock(hit.x, ay, hit.z);
       if (!BLOCKS[above].plant) break;
-      setBlock(blockHit.x, ay, blockHit.z, B.AIR);
+      setBlock(hit.x, ay, hit.z, B.AIR);
     }
-    for (const [fx, fy, fz] of floodWaterCells(getBlock, blockHit.x, blockHit.y, blockHit.z)) {
+    for (const [fx, fy, fz] of floodWaterCells(getBlock, hit.x, hit.y, hit.z)) {
       setBlock(fx, fy, fz, B.WATER);
     }
-    spawnBreakParticles(blockHit.x, blockHit.y, blockHit.z, id);
+    spawnBreakParticles(hit.x, hit.y, hit.z, id);
     sfx.breakBlock(BLOCKS[id].sound || "soft");
   }
   function blockHitDistance(hit, eye) {
     return Math.hypot(hit.x + 0.5 - eye.x, hit.y + 0.5 - eye.y, hit.z + 0.5 - eye.z);
   }
-  function killCreature(mob) {
+  function killCreature(mob, byWeapon) {
+    if (mob.species.dragon) startApocalypse();
     sfx.poof();
     spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 16);
     if (mob.species.aquatic) sfx.splash();
     creatureMgr.remove(mob.id);
+    if (byWeapon && mob.species.humanoid && Math.random() < HUMANOID_DROP_CHANCE) {
+      const key = rollHumanoidDrop(Math.random(), arsenal);
+      if (key) spawnPickup(key, mob.x, mob.y + 0.4, mob.z, "drop:" + pickupSeq++);
+    }
   }
   function doPlace() {
     const hit = raycast(getBlock, eyePosition(), player.lookDir(), REACH);
@@ -26654,11 +27555,377 @@
     const slot = HOTBAR.indexOf(id);
     if (slot >= 0) selectSlot(slot);
   }
+  function currentWeaponList() {
+    return WEAPON_LIST.filter((w) => arsenal.has(w.key));
+  }
+  function currentWeapon() {
+    return currentWeaponList()[weaponSlot] || null;
+  }
+  function toggleHotbar() {
+    hotbarMode = hotbarMode === "blocks" ? "weapons" : "blocks";
+    rebuildHotbar();
+    updateViewModel();
+    toast(hotbarMode === "weapons" ? "Weapons" : "Blocks", 1100);
+  }
+  function selectWeaponSlot(i) {
+    weaponSlot = i;
+    refreshHotbarSelection();
+    const w = currentWeaponList()[i];
+    if (w) toast(w.name, 1100);
+    updateViewModel();
+  }
+  function saveArsenal() {
+    try {
+      localStorage.setItem(ARSENAL_KEY, JSON.stringify(Array.from(arsenal)));
+    } catch (e) {
+    }
+  }
+  function loadArsenal() {
+    arsenal.add("gun");
+    try {
+      const saved = JSON.parse(localStorage.getItem(ARSENAL_KEY));
+      if (Array.isArray(saved)) {
+        for (const k of saved) if (WEAPONS[k]) arsenal.add(k);
+      }
+    } catch (e) {
+    }
+  }
+  function acquireWeapon(key) {
+    arsenal.add(key);
+    saveArsenal();
+    sfx.pickup();
+    toast("Picked up: " + WEAPONS[key].name + " \u2014 press V to ready it", 2600);
+    rebuildHotbar();
+  }
+  function updateViewModel() {
+    const w = hotbarMode === "weapons" ? currentWeapon() : null;
+    const want = w ? w.key : null;
+    if (want === viewModelWant) return;
+    viewModelWant = want;
+    if (viewModel) camera.remove(viewModel.group);
+    viewModel = buildViewModel(want);
+    camera.add(viewModel.group);
+    viewModel.group.visible = started;
+  }
+  function doFire() {
+    const w = currentWeapon();
+    if (!w) return;
+    const now = performance.now();
+    if (now - lastShotMs < 1e3 / w.rate) return;
+    lastShotMs = now;
+    if (viewModel) viewModel.kick = 1;
+    const eye = eyePosition();
+    const dir = player.lookDir();
+    if (w.mode === "hitscan") {
+      sfx.shot(w.tier);
+      spawnPoofParticles(eye.x + dir.x, eye.y - 0.18 + dir.y, eye.z + dir.z, [1, 0.75, 0.3], 4);
+      const mobHit = raycastCreature(creatureMgr.creatures, eye, dir, GUN_RANGE);
+      const blockHit = raycast(getBlock, eye, dir, GUN_RANGE);
+      const blockDist = blockHit ? blockHitDistance(blockHit, eye) : Infinity;
+      if (mobHit && mobHit.t < blockDist) {
+        if (mobHit.creature.hit(player.x, player.z, w.damage) === "died") killCreature(mobHit.creature, true);
+        else sfx.hurt();
+      } else if (blockHit) {
+        breakBlockAt(blockHit, false);
+      }
+    } else {
+      sfx.launch();
+      const shell = {
+        key: w.key,
+        x: eye.x + dir.x * 0.8,
+        y: eye.y - 0.15 + dir.y * 0.8,
+        z: eye.z + dir.z * 0.8,
+        vx: dir.x * w.speed,
+        vy: dir.y * w.speed,
+        vz: dir.z * w.speed,
+        t: 0,
+        mesh: null
+      };
+      shell.mesh = makeShellMesh(w.key);
+      shell.mesh.position.set(shell.x, shell.y, shell.z);
+      scene.add(shell.mesh);
+      projectiles.push(shell);
+    }
+  }
+  var SHELL_VISUALS = {
+    grenade: { size: [0.16, 0.16, 0.22], body: 3951664, glow: 16757575, halo: 0.9 },
+    rocket: { size: [0.14, 0.14, 0.46], body: 9056034, glow: 16738858, halo: 1.5 },
+    mininuke: { size: [0.26, 0.26, 0.8], body: 5593955, glow: 16769098, halo: 2.6 },
+    // not a weapon — the trail of a falling meteor reuses this visual table
+    meteor: { size: [0.3, 0.3, 0.3], body: 3351322, glow: 16742954, halo: 2.4 }
+  };
+  var shellGeoms = /* @__PURE__ */ new Map();
+  var shellMats = /* @__PURE__ */ new Map();
+  var shellHalos = /* @__PURE__ */ new Map();
+  var glowTexture = null;
+  function makeGlowMaterial(colorHex) {
+    if (!glowTexture) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(0.35, "rgba(255,255,255,0.5)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      glowTexture = new CanvasTexture(c);
+    }
+    return new SpriteMaterial({
+      map: glowTexture,
+      color: colorHex,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false
+    });
+  }
+  function makeShellMesh(key) {
+    const v = SHELL_VISUALS[key];
+    if (!shellGeoms.has(key)) {
+      shellGeoms.set(key, new BoxGeometry(v.size[0], v.size[1], v.size[2]));
+      shellMats.set(key, new MeshLambertMaterial({ color: v.body, emissive: v.glow, emissiveIntensity: 0.85 }));
+      shellHalos.set(key, makeGlowMaterial(v.glow));
+    }
+    const mesh = new Mesh(shellGeoms.get(key), shellMats.get(key));
+    const halo = new Sprite(shellHalos.get(key));
+    halo.scale.setScalar(v.halo);
+    mesh.add(halo);
+    return mesh;
+  }
+  function removeShell(p) {
+    if (p.mesh) scene.remove(p.mesh);
+    p.mesh = null;
+  }
+  function spawnShellTrail(p) {
+    if (Math.random() > 0.55) return;
+    if (particleData.length >= MAX_PARTICLES) return;
+    const v = SHELL_VISUALS[p.key];
+    particleData.push({
+      x: p.x + (Math.random() - 0.5) * 0.12,
+      y: p.y + (Math.random() - 0.5) * 0.12,
+      z: p.z + (Math.random() - 0.5) * 0.12,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+      vz: (Math.random() - 0.5) * 0.5,
+      life: 0.28 + Math.random() * 0.22,
+      r: (v.glow >> 16 & 255) / 255,
+      g: (v.glow >> 8 & 255) / 255,
+      b: (v.glow & 255) / 255
+    });
+  }
+  function updateProjectiles(dt) {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      const w = WEAPONS[p.key];
+      p.t += dt;
+      if (p.t > 10 || p.y < -8) {
+        removeShell(p);
+        projectiles.splice(i, 1);
+        continue;
+      }
+      const speed = Math.hypot(p.vx, p.vy, p.vz);
+      const steps = Math.max(1, Math.ceil(speed * dt / 0.4));
+      let hit = false;
+      for (let s = 0; s < steps && !hit; s++) {
+        const h = dt / steps;
+        p.vy -= w.gravity * h;
+        p.x += p.vx * h;
+        p.y += p.vy * h;
+        p.z += p.vz * h;
+        if (BLOCKS[getBlock(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))].solid) {
+          hit = true;
+          break;
+        }
+        for (const mob of creatureMgr.creatures.values()) {
+          const hw = mob.species.width / 2 + 0.25;
+          if (Math.abs(mob.x - p.x) <= hw && Math.abs(mob.z - p.z) <= hw && p.y >= mob.y - 0.25 && p.y <= mob.y + mob.species.height + 0.25) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      if (hit) {
+        projectiles.splice(i, 1);
+        removeShell(p);
+        explode(p.x, p.y, p.z, w);
+      } else if (p.mesh) {
+        p.mesh.position.set(p.x, p.y, p.z);
+        p.mesh.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
+        spawnShellTrail(p);
+      }
+    }
+  }
+  function explode(x, y, z, w, opts = {}) {
+    const put = opts.transient ? setBlockTransient : setBlock;
+    for (const [cx, cy, cz] of explosionCells(x, y, z, w.radius)) {
+      const id = getBlock(cx, cy, cz);
+      if (id === B.AIR || id === B.WATER || !BLOCKS[id].breakable) continue;
+      put(cx, cy, cz, B.AIR);
+    }
+    const killR = w.radius + 1.5;
+    for (const mob of [...creatureMgr.creatures.values()]) {
+      const dx = mob.x - x;
+      const dy = mob.y + mob.species.height / 2 - y;
+      const dz = mob.z - z;
+      if (dx * dx + dy * dy + dz * dz > killR * killR) continue;
+      const res = mob.species.aquatic ? mob.hit(x, z, y, 999) : mob.hit(x, z, 999);
+      if (res === "died") killCreature(mob, true);
+    }
+    spawnExplosionParticles(x, y, z, w.radius);
+    sfx.explosion(w.tier);
+    shake = Math.min(1.4, (0.25 + w.radius * 0.06) * (opts.shakeMul !== void 0 ? opts.shakeMul : 1));
+    if (w.key === "mininuke") toast("The mountain is gone", 2600);
+  }
+  function spawnExplosionParticles(x, y, z, radius) {
+    const n = Math.min(180, 26 + Math.round(radius * radius * 0.55));
+    for (let i = 0; i < n; i++) {
+      if (particleData.length >= MAX_PARTICLES) break;
+      const a = Math.random() * Math.PI * 2;
+      const b = Math.random() * Math.PI - Math.PI / 2;
+      const rr = Math.cbrt(Math.random()) * radius * 0.75;
+      const px = x + Math.cos(a) * Math.cos(b) * rr;
+      const py = y + Math.sin(b) * rr * 0.8 + 0.3;
+      const pz = z + Math.sin(a) * Math.cos(b) * rr;
+      const fire = Math.random() < 0.45;
+      particleData.push({
+        x: px,
+        y: py,
+        z: pz,
+        vx: (px - x) * 1.6 + (Math.random() - 0.5) * 2,
+        vy: 2 + Math.random() * 5,
+        vz: (pz - z) * 1.6 + (Math.random() - 0.5) * 2,
+        life: 0.4 + Math.random() * 0.5,
+        r: fire ? 1 : 0.4,
+        g: fire ? 0.55 : 0.38,
+        b: fire ? 0.15 : 0.36
+      });
+    }
+  }
+  function pickupMaterial(key) {
+    let m = pickupMats.get(key);
+    if (!m) {
+      const col = WEAPONS[key].color;
+      m = new MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.35 });
+      pickupMats.set(key, m);
+    }
+    return m;
+  }
+  function spawnPickup(key, x, y, z, id) {
+    if (!WEAPONS[key]) return;
+    if (pickups.some((p) => p.id === id)) return;
+    if (!pickupGeo) pickupGeo = new BoxGeometry(0.42, 0.42, 0.42);
+    const mesh = new Mesh(pickupGeo, pickupMaterial(key));
+    mesh.position.set(x, y + 0.4, z);
+    scene.add(mesh);
+    pickups.push({ id, key, x, y, z, mesh, t: Math.random() * 10, tauntT: 0, drop: id.indexOf("drop:") === 0 });
+  }
+  function removePickup(i) {
+    scene.remove(pickups[i].mesh);
+    pickups.splice(i, 1);
+  }
+  function updatePickups(dt) {
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const p = pickups[i];
+      p.t += dt;
+      p.mesh.rotation.y = p.t * 1.7;
+      p.mesh.position.y = p.y + 0.4 + Math.sin(p.t * 2.3) * 0.12;
+      const dx = p.x - player.x;
+      const dy = p.y - player.y;
+      const dz = p.z - player.z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (p.drop && d2 > 48400) {
+        removePickup(i);
+        continue;
+      }
+      if (d2 < 2.9) {
+        if (arsenal.has(p.key)) {
+          p.tauntT -= dt;
+          if (p.tauntT <= 0 && d2 < 5) {
+            p.tauntT = 4;
+            toast("You already carry a " + WEAPONS[p.key].name, 1600);
+          }
+        } else {
+          acquireWeapon(p.key);
+          removePickup(i);
+        }
+      }
+    }
+  }
+  function scanCaveCaches() {
+    const pcx = Math.floor(player.x / CHUNK_X);
+    const pcz = Math.floor(player.z / CHUNK_Z);
+    let budget = 4;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const cx = pcx + dx;
+        const cz = pcz + dz;
+        const key = chunkKey(cx, cz);
+        if (caveChunksSeen.has(key)) continue;
+        const chunk = chunks.get(key);
+        if (!chunk || !chunk.data) continue;
+        if (budget-- <= 0) return;
+        caveChunksSeen.add(key);
+        for (const c of chunkWeaponCaches(worldSeed, gen, cx, cz)) {
+          if (!arsenal.has(c.weapon)) {
+            spawnPickup(c.weapon, c.x, c.y, c.z, "cave:" + key + ":" + c.x + "," + c.y + "," + c.z);
+          }
+        }
+      }
+    }
+    if (caveChunksSeen.size > 64) {
+      for (const key of Array.from(caveChunksSeen)) {
+        const p = key.split(",");
+        if (Math.max(Math.abs(+p[0] - pcx), Math.abs(+p[1] - pcz)) > 4) caveChunksSeen.delete(key);
+      }
+    }
+  }
   function selectSlot(i) {
     selectedSlot = i;
-    const slots = document.querySelectorAll("#hotbar .slot");
-    slots.forEach((s, idx) => s.classList.toggle("selected", idx === i));
+    refreshHotbarSelection();
     toast(blockName(HOTBAR[i]), 1100);
+  }
+  function rebuildHotbar() {
+    const bar = $("hotbar");
+    bar.innerHTML = "";
+    const makeSlot = (icon, i, onPick) => {
+      const slot = document.createElement("div");
+      slot.className = "slot" + (i === (hotbarMode === "blocks" ? selectedSlot : weaponSlot) ? " selected" : "");
+      icon.className = "icon";
+      slot.appendChild(icon);
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String((i + 1) % 10);
+      slot.appendChild(num);
+      slot.addEventListener("click", onPick);
+      bar.appendChild(slot);
+    };
+    if (hotbarMode === "blocks") {
+      const tileCanvas = (tile) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 16;
+        c.getContext("2d").drawImage(
+          atlasTexture.image,
+          tile % 16 * 16,
+          Math.floor(tile / 16) * 16,
+          16,
+          16,
+          0,
+          0,
+          16,
+          16
+        );
+        return c;
+      };
+      const tiles = [];
+      for (let t = 0; t < 19; t++) tiles[t] = tileCanvas(t);
+      HOTBAR.forEach((id, i) => makeSlot(blockIcon(id, tiles, 96), i, () => selectSlot(i)));
+    } else {
+      currentWeaponList().forEach((w, i) => makeSlot(weaponIcon(w.key, 96), i, () => selectWeaponSlot(i)));
+    }
+  }
+  function refreshHotbarSelection() {
+    const idx = hotbarMode === "blocks" ? selectedSlot : weaponSlot;
+    document.querySelectorAll("#hotbar .slot").forEach((s, i) => s.classList.toggle("selected", i === idx));
   }
   var toastTimer = 0;
   function toast(text, ms = 1600) {
@@ -26733,6 +28000,7 @@
     }
     gen = new WorldGen(worldSeed);
     creatureMgr = new CreatureManager(worldSeed, gen);
+    loadArsenal();
     try {
       initScene();
     } catch (e) {
@@ -26742,6 +28010,7 @@
     player = new Player(0, WORLD_HEIGHT - 6, 0);
     initInput();
     initUI();
+    updateViewModel();
     const spawn = findSpawn(gen);
     if (!pendingPlayer) playerSpawn = spawn;
     const scx = Math.floor(spawn.x / CHUNK_X);
@@ -26849,6 +28118,42 @@
       nearestCastle: (dist = 4096) => nearestCastle(worldSeed, gen, player.x, player.z, dist),
       nearestPort: (dist = 2048) => nearestPort(worldSeed, gen, player.x, player.z, dist),
       nearestDragon: (dist = 8192) => nearestDragon(worldSeed, gen, player.x, player.z, dist),
+      // weapons: the hooks the browser test (and devtools) drive
+      arsenal: () => Array.from(arsenal),
+      hotbarMode: () => hotbarMode,
+      toggleHotbar,
+      giveWeapon: (k) => {
+        if (!WEAPONS[k]) return;
+        arsenal.add(k);
+        saveArsenal();
+        rebuildHotbar();
+      },
+      selectWeapon: (i) => {
+        const list = currentWeaponList();
+        if (i >= 0 && i < list.length) selectWeaponSlot(i);
+      },
+      shoot: () => {
+        lastShotMs = 0;
+        doFire();
+      },
+      // the end of the world: state summary, and the trigger itself so the
+      // browser test (and a curious console) can start it without a dragon
+      apocalypse: () => apoc ? {
+        t: apoc.t,
+        dark: apocalypseDarken(apoc),
+        finished: apoc.finished,
+        spawns: apoc.nextSpawn,
+        impacts: apoc.nextImpact
+      } : null,
+      startApocalypse,
+      get projectiles() {
+        return projectiles.length;
+      },
+      get pickups() {
+        return pickups.map((p) => ({ key: p.key, x: p.x, y: p.y, z: p.z }));
+      },
+      spawnPickup,
+      viewModelKey: () => viewModel ? viewModel.key : null,
       // how many creatures actually have a rig in the scene, by kind: the
       // browser test uses this instead of walking the scene graph
       rigCount: () => {
@@ -26902,39 +28207,7 @@
   function initUI() {
     $("hotbar").style.display = "none";
     $("crosshair").style.display = "none";
-    const bar = $("hotbar");
-    bar.innerHTML = "";
-    const tileCanvas = (tile) => {
-      const c = document.createElement("canvas");
-      c.width = c.height = 16;
-      c.getContext("2d").drawImage(
-        atlasTexture.image,
-        tile % 16 * 16,
-        Math.floor(tile / 16) * 16,
-        16,
-        16,
-        0,
-        0,
-        16,
-        16
-      );
-      return c;
-    };
-    const tiles = [];
-    for (let t = 0; t < 19; t++) tiles[t] = tileCanvas(t);
-    HOTBAR.forEach((id, i) => {
-      const slot = document.createElement("div");
-      slot.className = "slot" + (i === selectedSlot ? " selected" : "");
-      const icon = blockIcon(id, tiles, 96);
-      icon.className = "icon";
-      slot.appendChild(icon);
-      const num = document.createElement("span");
-      num.className = "num";
-      num.textContent = String((i + 1) % 10);
-      slot.appendChild(num);
-      slot.addEventListener("click", () => selectSlot(i));
-      bar.appendChild(slot);
-    });
+    rebuildHotbar();
     $("btn-play").addEventListener("click", () => {
       initAudio();
       resumeAudio();
@@ -26990,14 +28263,21 @@
       player.update(input, getBlock, dt);
       if (player.inWater && !wasInWater && Math.abs(player.vy) > 4) sfx.splash();
       const nowMs = performance.now();
-      if (mouseDown.left && nowMs - lastAction > 240) {
-        doBreak();
-        lastAction = nowMs;
+      if (mouseDown.left) {
+        if (hotbarMode === "weapons") doFire();
+        else if (nowMs - lastAction > 240) {
+          doBreak();
+          lastAction = nowMs;
+        }
       }
-      if (mouseDown.right && nowMs - lastAction > 240) {
+      if (mouseDown.right && hotbarMode === "blocks" && nowMs - lastAction > 240) {
         doPlace();
         lastAction = nowMs;
       }
+      updateProjectiles(dt);
+      updatePickups(dt);
+      scanCaveCaches();
+      updateApocalypse(dt);
       if (player.onGround && (input.fwd || input.strafe) && !player.flying) {
         bobPhase += dt * 9;
         if (Math.sin(bobPhase) > 0.96) {
@@ -27070,10 +28350,24 @@
         playerSpawn.z + Math.sin(a) * r
       );
       camera.lookAt(playerSpawn.x, playerSpawn.y - 2, playerSpawn.z);
+      if (viewModel) viewModel.group.visible = false;
     } else {
       const bob = player.onGround && !player.flying && (input.fwd || input.strafe) ? Math.sin(bobPhase) * 0.045 : 0;
       camera.position.set(player.x, player.eyeY() + bob, player.z);
       camera.rotation.set(player.pitch, player.yaw, 0);
+      if (shake > 0) {
+        camera.position.x += (Math.random() - 0.5) * shake * 0.3;
+        camera.position.y += (Math.random() - 0.5) * shake * 0.3;
+        shake = Math.max(0, shake - dt * 2.2);
+      }
+      if (viewModel) {
+        viewModel.group.visible = true;
+        animateViewModel(viewModel, dt, {
+          moving: player.onGround && !player.flying && (input.fwd || input.strafe),
+          bobPhase,
+          sway: now * 1e-3
+        });
+      }
     }
     skyDome.position.copy(camera.position);
     clouds.position.x = camera.position.x;
@@ -27096,6 +28390,7 @@
         renderer.setClearColor(FOG_COLOR);
       }
     }
+    if (apoc) applyApocalypseSky();
     const hit = started && !paused ? raycast(getBlock, eyePosition(), player.lookDir(), REACH) : null;
     if (hit) {
       selectionBox.visible = true;
@@ -27114,6 +28409,84 @@
       $("debug").innerHTML = `FPS ${fpsEma.toFixed(0)}<br>XYZ ${player.x.toFixed(1)} / ${player.y.toFixed(1)} / ${player.z.toFixed(1)}<br>chunk ${pcx}, ${pcz} \xB7 loaded ${chunks.size}<br>mobs ${creatureMgr ? creatureMgr.creatures.size : 0}` + (pop.length ? ` (${pop.join(", ")})` : "") + `<br>tris ${renderer.info.render.triangles.toLocaleString()}<br>${player.flying ? "flying" : player.inWater ? "swimming" : player.onGround ? "ground" : "air"}<br>seed ${worldSeed}`;
     }
     renderer.render(scene, camera);
+  }
+  var METEOR_WEAPON = { key: "meteor", name: "Meteor", tier: 5, radius: METEOR_RADIUS };
+  function startApocalypse() {
+    if (apoc) return;
+    const seed = worldSeed ^ Math.floor(player.x) * 2654435769 ^ Math.floor(player.z) * 2246822507 | 0;
+    apoc = createApocalypse(seed, player.x, player.z);
+    toast("The dragon is dead. The sky turns black\u2026", 4200);
+    sfx.dragon();
+  }
+  function makeMeteorMesh() {
+    if (!meteorGeo) {
+      meteorGeo = new SphereGeometry(0.8, 8, 6);
+      meteorMat = new MeshBasicMaterial({ color: 16747066 });
+      meteorHaloMat = makeGlowMaterial(16738858);
+    }
+    const mesh = new Mesh(meteorGeo, meteorMat);
+    const halo = new Sprite(meteorHaloMat);
+    halo.scale.setScalar(3.4);
+    mesh.add(halo);
+    return mesh;
+  }
+  function columnTop(mx, mz) {
+    for (let y = WORLD_HEIGHT - 1; y > 1; y--) {
+      const id = getBlock(mx, y, mz);
+      if (id !== B.AIR && id !== B.WATER) return y;
+    }
+    return 1;
+  }
+  function updateApocalypse(dt) {
+    if (!apoc) return;
+    const ev = stepApocalypse(apoc, dt);
+    for (const m of ev.spawns) {
+      const mx = Math.floor(m.x);
+      const mz = Math.floor(m.z);
+      m.gy = columnTop(mx, mz);
+      m.vy = METEOR_APEX / METEOR_FALL_TIME;
+      m.key = "meteor";
+      m.y = m.gy + METEOR_APEX;
+      m.mesh = makeMeteorMesh();
+      m.mesh.position.set(m.x, m.gy + METEOR_APEX, m.z);
+      scene.add(m.mesh);
+      meteorFlying.push(m);
+    }
+    for (const m of ev.impacts) {
+      if (m.mesh) {
+        scene.remove(m.mesh);
+        m.mesh = null;
+      }
+      const dist = Math.hypot(m.x - player.x, m.z - player.z);
+      const near = Math.max(0.05, Math.min(1, 1.3 - dist / 90));
+      explode(m.x, m.gy, m.z, METEOR_WEAPON, { transient: true, shakeMul: near });
+    }
+    for (let i = meteorFlying.length - 1; i >= 0; i--) {
+      const m = meteorFlying[i];
+      if (!m.mesh) {
+        meteorFlying.splice(i, 1);
+        continue;
+      }
+      m.mesh.position.y -= m.vy * dt;
+      m.y = m.mesh.position.y;
+      spawnShellTrail(m);
+    }
+    if (ev.finished) toast("The rain stops. The world is quiet.", 5200);
+  }
+  function applyApocalypseSky() {
+    const k = apocalypseDarken(apoc);
+    const u = skyDome.material.uniforms;
+    u.uTop.value.copy(SKY_TOP).lerp(APOC_SKY_TOP, k);
+    u.uHorizon.value.copy(SKY_HORIZON).lerp(APOC_SKY_HORIZON, k);
+    u.uSunColor.value.copy(SUN_COLOR).lerp(APOC_SUN, k);
+    if (!underwater) {
+      scene.fog.color.copy(FOG_COLOR).lerp(APOC_FOG, k);
+      renderer.setClearColor(scene.fog.color);
+    }
+    hemiLight.intensity = 0.45 * (1 - 0.75 * k);
+    sunLight.intensity = 0.62 * (1 - 0.85 * k);
+    clouds.material.color.setScalar(1 - 0.75 * k);
+    clouds.material.opacity = 0.55 * (1 - 0.55 * k);
   }
   window.addEventListener("DOMContentLoaded", () => {
     showOverlay("start");

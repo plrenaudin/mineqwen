@@ -61,6 +61,8 @@ plain Node. Preserve that boundary.
 | `src/wrecks.js` | no | shipwrecks in deep water |
 | `src/sealife.js` | no | aquatic species, ocean spawning, 3D swim AI |
 | `src/birds.js` | no | bird flocks, dragon territories, kinematic flight model |
+| `src/weapons.js` | no | weapon table, explosion craters, cave caches, humanoid drop rolls |
+| `src/apocalypse.js` | no | the end of the world: meteor-rain schedule once a dragon dies |
 | `src/mesher.js` | no | voxel → geometry buckets (`solid`/`cutout`/`water`), face culling, AO |
 | `src/raycast.js` | no | Amanatides & Woo DDA grid traversal |
 | `src/player.js` | no | AABB physics, gravity, swim, fly, sneak/sprint |
@@ -373,6 +375,72 @@ Everything multi-storey is climbed, and `src/stamp.js` owns how.
 - `window.__mq.nearestSea(dist, minDepth)` finds water deep enough for sea life
   from the console — or from the browser test.
 
+## Weapons
+
+`src/weapons.js` is the pure logic; `main.js` owns the shooting. The shape:
+
+- **Two hotbars, one strip.** `V` swaps between the block palette and the
+  weapons you own; digits/scroll/click select within whichever is showing.
+  Left click breaks in block mode and fires in weapon mode; right click and
+  middle click are block-mode-only. The first-person **view model** (arm +
+  weapon, built in `mobmodels.js`, parented to the camera) shows a fist in
+  block mode and kicks back on every shot.
+- **The arsenal is one-of-each and persistent** — a `Set` of keys in
+  `localStorage` under `mineqwhen-arsenal-v1`, *not* in the v2 save (the save
+  shape must not change just because arms did). The player always owns the
+  handgun; everything else is found. Ammo is infinite — the only limit is the
+  weapon's `rate`.
+- **Hitscan vs projectile.** Gun/rifle/machine gun raycast `GUN_RANGE` and
+  break the block they hit (`breakBlockAt`, shared with the hand) or wound the
+  creature they hit (`Creature#hit` and friends take a damage parameter now).
+  Launchers lob a sub-stepped shell that detonates on the first solid block
+  or creature.
+- **Explosions** destroy every breakable cell of the sphere (`explosionCells`:
+  grenade r 4.5 ≈ a nine-block hole, rocket 7, mini nuke 16 — a mountain
+  leveller) and kill everything alive near the impact. Bedrock and water are
+  spared, and the hole is deliberately **not** flooded (a mini nuke would
+  otherwise flood ~20k cells in one go). Every crater cell goes through
+  `setBlock`, so craters persist as edits like any other destruction.
+- **Where weapons come from:** cave caches (`chunkWeaponCaches`, a memoised
+  pure function of the seed — the highest cave cell with a solid floor of a
+  candidate column, in mountain country only) scanned by `scanCaveCaches` a
+  few chunks per frame, and humanoid drops (`rollHumanoidDrop`: the better the
+  weapon, the rarer; a type already owned is never offered). Both become the
+  same spinning-box `pickups` entry; walking into one you don't own collects
+  it, one you do own stays on the ground.
+
+## The end of the world
+
+`src/apocalypse.js` is the pure logic; `main.js` owns the theatre. Killing a
+dragon (any path — hand, gun, explosion) runs `startApocalypse` from
+`killCreature`: once per world, the sky darkens linearly over **60 s** and
+**400 meteors** rain down, evenly spaced with a jitter, each one detonating
+with the **rocket launcher's crater** (`METEOR_RADIUS` 7). The schedule is a
+pure function of the seed and the player's position at the moment of the kill,
+so the same kill always rains the same rain; the spread is a uniform disc
+(`METEOR_SPREAD` 112, smaller than the loaded radius so every impact lands on
+a real surface, not fog-stone).
+
+- **Meteors are theatre, not physics**: a glowing sphere + halo appears
+  `METEOR_APEX` above its column and falls for `METEOR_FALL_TIME`, but the
+  *schedule* decides when it detonates — the mesh is removed on impact and the
+  blast goes through the shared `explode(..., opts)`.
+- **Meteor craters are transient**: `explode` takes `opts.transient` and uses
+  `setBlockTransient` (same as `setBlock` minus `edits.set`). Four hundred
+  rocket craters would be ~half a million edit rows — enough to blow the
+  localStorage quota *and* turn every future `applyEditsToChunk` into a
+  half-million-row parse. The apocalypse scars the world that exists; the
+  seed regrows it on the next load. Do not "fix" this by recording them.
+- **Shake scales with distance** (`opts.shakeMul`): a meteor landing on the
+  horizon is a rumble, one at your feet is an earthquake.
+- **The darkening** (`applyApocalypseSky`, every frame while `apoc` exists)
+  lerps the sky-dome uniforms, fog, clear color, both light intensities and
+  the cloud tint from the *constants* — the dome's uniform values are clones,
+  never `SKY_TOP` itself, or the per-frame lerp would eat into the palette.
+  The sky stays dark after the rain stops; the event is not undone.
+- Console/test hooks: `__mq.apocalypse()` (state summary) and
+  `__mq.startApocalypse()`.
+
 ## Testing conventions
 
 No test framework — both suites are hand-rolled scripts with a local
@@ -382,8 +450,8 @@ non-zero. Match that style when adding tests; don't introduce Jest/Vitest.
 - `test/smoke.mjs` — sections: `noise`, `blocks`, `worldgen`, `mesher`,
   `water flood`, `raycast`, `player`, `creatures`, `sea life`, `villages`,
   `sky`, `cities`, `castles`, `ports`, `wrecks`, `interiors`, `climbing`,
-  `save`. Currently ~309 assertions (~3 s). Trust the run output, not any number
-  in a doc. Two rules that cost time to learn:
+  `weapons`, `apocalypse`, `save`. Currently ~344 assertions (~3 s). Trust the run output,
+  not any number in a doc. Two rules that cost time to learn:
   - **Nothing in a test may read `Math.random`.** The creature wander check used
     to run the real RNG over 1800 frames and failed roughly one run in ten when
     the animal kept choosing "graze"; it now pins `Math.random` to a seeded
@@ -416,14 +484,14 @@ non-zero. Match that style when adding tests; don't introduce Jest/Vitest.
   whether a city would cover the site.
 - `test/browser.mjs` — boots `file://…/index.html?seed=424242` in headless
   Chrome with SwiftShader (`--enable-unsafe-swiftshader`, ~4 minutes).
-  Sections: `boot`, `gameplay`, `villages`, `sealife`, `cities`,
-  `castles and ports`, `sky`, `errors`. It asserts on screenshots via `pngjs`
-  (colour counts, accent-green title text, "glass is see-through") and drives
-  gameplay through the debug hook. Each settlement section teleports the player
-  there, sleeps long enough for the chunks to stream, then checks the voxels
-  (`__mq.B` names the blocks — never hard-code an id) and the NPCs, and writes
-  `/tmp/mq-city.png`, `/tmp/mq-castle.png`, `/tmp/mq-port.png`,
-  `/tmp/mq-dragon.png`.
+  Sections: `boot`, `gameplay`, `weapons`, `villages`, `sealife`, `cities`,
+  `castles and ports`, `sky`, `apocalypse`, `errors`. It asserts on screenshots
+  via `pngjs` (colour counts, accent-green title text, "glass is see-through")
+  and drives gameplay through the debug hook. Each settlement section teleports
+  the player there, sleeps long enough for the chunks to stream, then checks the
+  voxels (`__mq.B` names the blocks — never hard-code an id) and the NPCs, and
+  writes `/tmp/mq-city.png`, `/tmp/mq-castle.png`, `/tmp/mq-port.png`,
+  `/tmp/mq-dragon.png`, `/tmp/mq-apocalypse.png`.
 - **Sleep, don't poll.** Chunk streaming is budgeted, so a teleport needs
   3.5–7 s before the world around the player is real. `getBlock` reports an
   unloaded chunk as stone, which turns into silently wrong assertions rather
@@ -432,7 +500,10 @@ non-zero. Match that style when adding tests; don't introduce Jest/Vitest.
   (`player`, `chunks`, `creatures`, `manager`, `renderer`, `scene`, `camera`,
   `seed`, `fps`, `getBlock`, `setBlock`, `B`, `worldHeight`, `seaLevel`,
   `treeLine`, `save()`, `rigCount()`, `nearestVillage/City/Castle/Port/Sea/
-  Dragon`). Add getters rather than removing them. `manager` is the
+  Dragon`, `arsenal()`, `hotbarMode()`, `toggleHotbar()`, `giveWeapon()`,
+  `selectWeapon()`, `shoot()`, `spawnPickup()`, `viewModelKey()`,
+  `projectiles`, `pickups`, `apocalypse()`, `startApocalypse()`). Add getters
+  rather than removing them. `manager` is the
   `CreatureManager` itself — spawn bookkeeping lives there, so a failing sky
   assertion can report what the spawner actually saw.
 - The browser test's fixed seed `424242` is deliberate: the underwater/flooding

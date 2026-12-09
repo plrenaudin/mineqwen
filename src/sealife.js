@@ -500,10 +500,11 @@ export class Swimmer {
 
   /**
    * Take a hit from a player at (threatX, threatZ, threatY).
+   * @param dmg damage points (a blast wounds for far more than a hand)
    * @returns {'hit'|'died'}
    */
-  hit(threatX, threatZ, threatY) {
-    this.hp -= 1;
+  hit(threatX, threatZ, threatY, dmg = 1) {
+    this.hp -= dmg;
     this.hurtT = 0.35;
     if (this.hp <= 0) return 'died';
     this.state = 'panic';

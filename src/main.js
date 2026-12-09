@@ -14,8 +14,13 @@ import { nearestCity } from './city.js';
 import { nearestCastle } from './castle.js';
 import { nearestPort } from './port.js';
 import { nearestDragon } from './birds.js';
-import { buildCreatureRig, animateCreatureRig } from './mobmodels.js';
-import { buildTextures, blockIcon } from './textures.js';
+import { buildCreatureRig, animateCreatureRig, buildViewModel, animateViewModel } from './mobmodels.js';
+import { buildTextures, blockIcon, weaponIcon } from './textures.js';
+import { WEAPONS, WEAPON_LIST, explosionCells, chunkWeaponCaches, rollHumanoidDrop, HUMANOID_DROP_CHANCE } from './weapons.js';
+import {
+  createApocalypse, stepApocalypse, apocalypseDarken,
+  METEOR_RADIUS, METEOR_FALL_TIME,
+} from './apocalypse.js';
 import { initAudio, resumeAudio, sfx } from './audio.js';
 import { loadSave, writeSave, clearSave, parseEdits } from './save.js';
 
@@ -27,6 +32,10 @@ const GEN_BUDGET = 2;          // chunk generations per frame
 const MESH_BUDGET = 3;         // chunk (re)meshes per frame
 const REACH = 6;
 const SAVE_KEY_SEED = 'mineqwhen-seed';
+const GUN_RANGE = 64;   // weapon rays reach far beyond the building reach
+// Owned weapons live outside the save proper: the v2 save shape must not
+// change just because arms did.
+const ARSENAL_KEY = 'mineqwhen-arsenal-v1';
 
 const SKY_TOP = new THREE.Color(0.27, 0.47, 0.82);
 const SKY_HORIZON = new THREE.Color(0.76, 0.86, 0.95);
@@ -39,12 +48,21 @@ const FOG_NEAR = 36;
 const FOG_FAR = CHUNK_RADIUS * CHUNK_X + 8;
 const SUN_DIR = new THREE.Vector3(0.5, 0.8, 0.35).normalize();
 
+// The apocalypse palette: what the sky becomes once a dragon has died.
+const SUN_COLOR = new THREE.Color(1.0, 0.92, 0.72);
+const APOC_SKY_TOP = new THREE.Color(0.02, 0.02, 0.05);
+const APOC_SKY_HORIZON = new THREE.Color(0.16, 0.06, 0.04);
+const APOC_FOG = new THREE.Color(0.11, 0.05, 0.04);
+const APOC_SUN = new THREE.Color(0.4, 0.1, 0.04);
+const METEOR_APEX = 130;         // how high above the surface a meteor appears
+
 // ------------------------------------------------------------------- state
 const $ = (id) => document.getElementById(id);
 
 let renderer, scene, camera, atlasTexture;
 let solidMaterial, cutoutMaterial, waterMaterial;
 let skyDome, clouds, selectionBox;
+let hemiLight, sunLight;
 let gen, player;
 let creatureMgr = null;
 const creatureRigs = new Map();  // creature id -> { group, ... }
@@ -69,6 +87,25 @@ let lastSpaceTap = 0;
 let mouseDown = { left: false, right: false };
 let lastAction = 0;
 const keys = new Set();
+
+// weapons: two hotbars share one strip. V swaps between blocks and the
+// weapons you own; the arsenal is one-of-each and outlives the world edits.
+let hotbarMode = 'blocks';    // 'blocks' | 'weapons'
+let weaponSlot = 0;           // index into the owned-weapon list
+let lastShotMs = 0;
+let viewModel = null;         // first-person arm + weapon, child of the camera
+let viewModelWant = undefined;
+let shake = 0;                // camera shake, fed by explosions
+let apoc = null;              // the end of the world, once a dragon has died
+const meteorFlying = [];      // meteors currently in the air (visuals only)
+let meteorGeo = null, meteorMat = null, meteorHaloMat = null;
+const arsenal = new Set();    // owned weapon keys
+const projectiles = [];       // shells in flight
+const pickups = [];           // weapon pickups in the world
+let pickupSeq = 0;
+let pickupGeo = null;
+const pickupMats = new Map();
+const caveChunksSeen = new Set();
 
 // particles
 let particleGeo, particlePoints, particleData = [];
@@ -115,6 +152,29 @@ function setBlock(wx, wy, wz, id) {
   chunk.data[((wy * CHUNK_Z + lz) * CHUNK_X) + lx] = id;
   edits.set(wx + ',' + wy + ',' + wz, id);
   // mark self + 8 neighbours dirty (faces and AO can change)
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      const n = chunks.get(chunkKey(cx + dx, cz + dz));
+      if (n && n.data) n.dirty = true;
+    }
+  }
+  return true;
+}
+
+// Like setBlock, but the change is not recorded in `edits`. Meteor craters
+// use this: four hundred of them would be half a million rows — enough to
+// blow the localStorage quota and turn every future chunk generation into a
+// half-million-row parse. The apocalypse scars the world that exists; the
+// seed still regrows it.
+function setBlockTransient(wx, wy, wz, id) {
+  if (wy < 1 || wy >= WORLD_HEIGHT) return false;
+  const cx = wx >> 4;
+  const cz = wz >> 4;
+  const chunk = chunks.get(chunkKey(cx, cz));
+  if (!chunk || !chunk.data) return false;
+  const lx = wx & 15, lz = wz & 15;
+  chunk.data[((wy * CHUNK_Z + lz) * CHUNK_X) + lx] = id;
+  // mark self + 8 neighbours dirty, exactly like setBlock
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
       const n = chunks.get(chunkKey(cx + dx, cz + dz));
@@ -248,13 +308,14 @@ function initScene() {
 
   camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1500);
   camera.rotation.order = 'YXZ';
+  scene.add(camera); // the first-person view model hangs off the camera
 
   // lights
-  const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x9a8f76, 0.45);
-  scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe9c4, 0.62);
-  sun.position.copy(SUN_DIR).multiplyScalar(100);
-  scene.add(sun);
+  hemiLight = new THREE.HemisphereLight(0xcfe4ff, 0x9a8f76, 0.45);
+  scene.add(hemiLight);
+  sunLight = new THREE.DirectionalLight(0xffe9c4, 0.62);
+  sunLight.position.copy(SUN_DIR).multiplyScalar(100);
+  scene.add(sunLight);
 
   // textures & materials
   const tex = buildTextures();
@@ -281,10 +342,12 @@ function initScene() {
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      uTop: { value: SKY_TOP },
-      uHorizon: { value: SKY_HORIZON },
+      // clones, never the constants: the apocalypse darkening writes into
+      // these every frame and must not eat into SKY_TOP/SKY_HORIZON itself
+      uTop: { value: SKY_TOP.clone() },
+      uHorizon: { value: SKY_HORIZON.clone() },
       uSunDir: { value: SUN_DIR },
-      uSunColor: { value: new THREE.Color(1.0, 0.92, 0.72) },
+      uSunColor: { value: SUN_COLOR.clone() },
     },
     vertexShader: `
       varying vec3 vDir;
@@ -600,10 +663,13 @@ function initInput() {
       lastSpaceTap = now;
       if (player.flying) player.vy = 0;
     }
+    if (e.code === 'KeyV' && started && !paused) toggleHotbar();
     if (e.code.startsWith('Digit')) {
       const d = parseInt(e.code.slice(5), 10);
       const slot = d === 0 ? 9 : d - 1;
-      if (slot >= 0 && slot < HOTBAR.length) selectSlot(slot);
+      if (hotbarMode === 'weapons') {
+        if (slot >= 0 && slot < currentWeaponList().length) selectWeaponSlot(slot);
+      } else if (slot >= 0 && slot < HOTBAR.length) selectSlot(slot);
     }
     if (e.code === 'KeyB') {
       showDebug = !showDebug;
@@ -621,9 +687,19 @@ function initInput() {
 
   canvas.addEventListener('mousedown', (e) => {
     if (!started || paused) return;
-    if (e.button === 0) { mouseDown.left = true; doBreak(); lastAction = performance.now(); }
-    else if (e.button === 2) { mouseDown.right = true; doPlace(); lastAction = performance.now(); }
-    else if (e.button === 1) { e.preventDefault(); pickBlock(); }
+    if (e.button === 0) {
+      mouseDown.left = true;
+      if (hotbarMode === 'weapons') doFire();
+      else doBreak();
+      lastAction = performance.now();
+    } else if (e.button === 2) {
+      mouseDown.right = true;
+      if (hotbarMode === 'blocks') doPlace();
+      lastAction = performance.now();
+    } else if (e.button === 1) {
+      e.preventDefault();
+      if (hotbarMode === 'blocks') pickBlock();
+    }
   });
   document.addEventListener('mouseup', (e) => {
     if (e.button === 0) mouseDown.left = false;
@@ -642,7 +718,12 @@ function initInput() {
   document.addEventListener('wheel', (e) => {
     if (!started || paused) return;
     const dir = e.deltaY > 0 ? 1 : -1;
-    selectSlot((selectedSlot + dir + HOTBAR.length) % HOTBAR.length);
+    if (hotbarMode === 'weapons') {
+      const len = currentWeaponList().length;
+      if (len) selectWeaponSlot((weaponSlot + dir + len) % len);
+    } else {
+      selectSlot((selectedSlot + dir + HOTBAR.length) % HOTBAR.length);
+    }
   }, { passive: true });
 
   document.addEventListener('pointerlockchange', () => {
@@ -679,34 +760,42 @@ function doBreak() {
   if (creatureMgr) {
     const mobHit = raycastCreature(creatureMgr.creatures, eye, dir, REACH);
     if (mobHit && (!blockHit || mobHit.t < blockHitDistance(blockHit, eye))) {
-      if (mobHit.creature.hit(player.x, player.z) === 'died') killCreature(mobHit.creature);
+      if (mobHit.creature.hit(player.x, player.z) === 'died') killCreature(mobHit.creature, false);
       else sfx.hurt();
       return;
     }
   }
 
   if (!blockHit) return;
-  const id = getBlock(blockHit.x, blockHit.y, blockHit.z);
+  breakBlockAt(blockHit, true);
+}
+
+/**
+ * Destroy one block: the block itself, any plants resting on it, and the sea
+ * water that flows in behind it. Shared by the bare hand and hitscan weapons.
+ */
+function breakBlockAt(hit, announce) {
+  const id = getBlock(hit.x, hit.y, hit.z);
   if (!BLOCKS[id].breakable) {
-    toast('This block cannot be broken');
+    if (announce) toast('This block cannot be broken');
     return;
   }
-  setBlock(blockHit.x, blockHit.y, blockHit.z, B.AIR);
+  setBlock(hit.x, hit.y, hit.z, B.AIR);
 
   // plants resting on the broken block (flowers, tall grass) die with it
-  for (let ay = blockHit.y + 1; ay < WORLD_HEIGHT; ay++) {
-    const above = getBlock(blockHit.x, ay, blockHit.z);
+  for (let ay = hit.y + 1; ay < WORLD_HEIGHT; ay++) {
+    const above = getBlock(hit.x, ay, hit.z);
     if (!BLOCKS[above].plant) break;
-    setBlock(blockHit.x, ay, blockHit.z, B.AIR);
+    setBlock(hit.x, ay, hit.z, B.AIR);
   }
 
   // water from the sea flows into the hole instead of leaving a dry pocket
   // (whose water ceiling would render as a floating sheet of water)
-  for (const [fx, fy, fz] of floodWaterCells(getBlock, blockHit.x, blockHit.y, blockHit.z)) {
+  for (const [fx, fy, fz] of floodWaterCells(getBlock, hit.x, hit.y, hit.z)) {
     setBlock(fx, fy, fz, B.WATER);
   }
 
-  spawnBreakParticles(blockHit.x, blockHit.y, blockHit.z, id);
+  spawnBreakParticles(hit.x, hit.y, hit.z, id);
   sfx.breakBlock(BLOCKS[id].sound || 'soft');
 }
 
@@ -714,11 +803,19 @@ function blockHitDistance(hit, eye) {
   return Math.hypot(hit.x + 0.5 - eye.x, hit.y + 0.5 - eye.y, hit.z + 0.5 - eye.z);
 }
 
-function killCreature(mob) {
+function killCreature(mob, byWeapon) {
+  // the death of a dragon is the death of the world
+  if (mob.species.dragon) startApocalypse();
   sfx.poof();
   spawnPoofParticles(mob.x, mob.y, mob.z, speciesParticleColor(mob.species.key, mob.variant), 16);
   if (mob.species.aquatic) sfx.splash();
   creatureMgr.remove(mob.id);
+  // villagers and citizens sometimes drop their weapon: the better the
+  // weapon, the rarer the drop, and a type already carried is never offered
+  if (byWeapon && mob.species.humanoid && Math.random() < HUMANOID_DROP_CHANCE) {
+    const key = rollHumanoidDrop(Math.random(), arsenal);
+    if (key) spawnPickup(key, mob.x, mob.y + 0.4, mob.z, 'drop:' + (pickupSeq++));
+  }
 }
 
 function doPlace() {
@@ -753,12 +850,421 @@ function pickBlock() {
   if (slot >= 0) selectSlot(slot);
 }
 
+// ---------------------------------------------------------------- weapons
+// Two hotbars share one strip: blocks, and the weapons you own (one of each
+// type, found in cave caches or dropped by the people you meet). Ammo is
+// infinite — the only thing a weapon runs on is its rate.
+
+function currentWeaponList() {
+  return WEAPON_LIST.filter((w) => arsenal.has(w.key));
+}
+
+function currentWeapon() {
+  return currentWeaponList()[weaponSlot] || null;
+}
+
+function toggleHotbar() {
+  hotbarMode = hotbarMode === 'blocks' ? 'weapons' : 'blocks';
+  rebuildHotbar();
+  updateViewModel();
+  toast(hotbarMode === 'weapons' ? 'Weapons' : 'Blocks', 1100);
+}
+
+function selectWeaponSlot(i) {
+  weaponSlot = i;
+  refreshHotbarSelection();
+  const w = currentWeaponList()[i];
+  if (w) toast(w.name, 1100);
+  updateViewModel();
+}
+
+function saveArsenal() {
+  try { localStorage.setItem(ARSENAL_KEY, JSON.stringify(Array.from(arsenal))); } catch (e) { /* ignore */ }
+}
+
+function loadArsenal() {
+  arsenal.add('gun'); // everyone starts with a handgun
+  try {
+    const saved = JSON.parse(localStorage.getItem(ARSENAL_KEY));
+    if (Array.isArray(saved)) for (const k of saved) if (WEAPONS[k]) arsenal.add(k);
+  } catch (e) { /* corrupt arsenal: start with the gun only */ }
+}
+
+function acquireWeapon(key) {
+  arsenal.add(key);
+  saveArsenal();
+  sfx.pickup();
+  toast('Picked up: ' + WEAPONS[key].name + ' — press V to ready it', 2600);
+  rebuildHotbar();
+}
+
+// The first-person rig: a weapon in weapon mode, a bare fist in block mode.
+function updateViewModel() {
+  const w = hotbarMode === 'weapons' ? currentWeapon() : null;
+  const want = w ? w.key : null;
+  if (want === viewModelWant) return;
+  viewModelWant = want;
+  if (viewModel) camera.remove(viewModel.group);
+  viewModel = buildViewModel(want);
+  camera.add(viewModel.group);
+  viewModel.group.visible = started;
+}
+
+function doFire() {
+  const w = currentWeapon();
+  if (!w) return;
+  const now = performance.now();
+  if (now - lastShotMs < 1000 / w.rate) return;
+  lastShotMs = now;
+  if (viewModel) viewModel.kick = 1;
+
+  const eye = eyePosition();
+  const dir = player.lookDir();
+
+  if (w.mode === 'hitscan') {
+    sfx.shot(w.tier);
+    spawnPoofParticles(eye.x + dir.x, eye.y - 0.18 + dir.y, eye.z + dir.z, [1, 0.75, 0.3], 4);
+    // the closest thing wins: a creature in front of the wall takes the shot
+    const mobHit = raycastCreature(creatureMgr.creatures, eye, dir, GUN_RANGE);
+    const blockHit = raycast(getBlock, eye, dir, GUN_RANGE);
+    const blockDist = blockHit ? blockHitDistance(blockHit, eye) : Infinity;
+    if (mobHit && mobHit.t < blockDist) {
+      if (mobHit.creature.hit(player.x, player.z, w.damage) === 'died') killCreature(mobHit.creature, true);
+      else sfx.hurt();
+    } else if (blockHit) {
+      breakBlockAt(blockHit, false);
+    }
+  } else {
+    sfx.launch();
+    const shell = {
+      key: w.key,
+      x: eye.x + dir.x * 0.8,
+      y: eye.y - 0.15 + dir.y * 0.8,
+      z: eye.z + dir.z * 0.8,
+      vx: dir.x * w.speed,
+      vy: dir.y * w.speed,
+      vz: dir.z * w.speed,
+      t: 0,
+      mesh: null,
+    };
+    shell.mesh = makeShellMesh(w.key);
+    shell.mesh.position.set(shell.x, shell.y, shell.z);
+    scene.add(shell.mesh);
+    projectiles.push(shell);
+  }
+}
+
+// The shell itself has to be visible: a small emissive body wrapped in an
+// additive glow, so a nuke streaks across the sky as a glowing dart instead
+// of a puff of smoke you have to squint at. Geometry, material and halo are
+// cached per weapon; the glow is a sprite rather than a real light — adding
+// or removing a light recompiles every material in the scene, and the shot
+// that fires the shell is the worst possible moment for a stutter.
+const SHELL_VISUALS = {
+  grenade:  { size: [0.16, 0.16, 0.22], body: 0x3c4c30, glow: 0xffb347, halo: 0.9 },
+  rocket:   { size: [0.14, 0.14, 0.46], body: 0x8a2f22, glow: 0xff6a2a, halo: 1.5 },
+  mininuke: { size: [0.26, 0.26, 0.80], body: 0x555b63, glow: 0xffe04a, halo: 2.6 },
+  // not a weapon — the trail of a falling meteor reuses this visual table
+  meteor:   { size: [0.3, 0.3, 0.3], body: 0x33231a, glow: 0xff7a2a, halo: 2.4 },
+};
+const shellGeoms = new Map();
+const shellMats = new Map();
+const shellHalos = new Map();
+let glowTexture = null;
+
+function makeGlowMaterial(colorHex) {
+  if (!glowTexture) {
+    // soft radial falloff, shared by every glow in the game
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.5)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    glowTexture = new THREE.CanvasTexture(c);
+  }
+  return new THREE.SpriteMaterial({
+    map: glowTexture, color: colorHex, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+}
+
+function makeShellMesh(key) {
+  const v = SHELL_VISUALS[key];
+  if (!shellGeoms.has(key)) {
+    shellGeoms.set(key, new THREE.BoxGeometry(v.size[0], v.size[1], v.size[2]));
+    shellMats.set(key, new THREE.MeshLambertMaterial({ color: v.body, emissive: v.glow, emissiveIntensity: 0.85 }));
+    shellHalos.set(key, makeGlowMaterial(v.glow));
+  }
+  const mesh = new THREE.Mesh(shellGeoms.get(key), shellMats.get(key));
+  const halo = new THREE.Sprite(shellHalos.get(key));
+  halo.scale.setScalar(v.halo);
+  mesh.add(halo);
+  return mesh;
+}
+
+function removeShell(p) {
+  if (p.mesh) scene.remove(p.mesh);
+  p.mesh = null;
+}
+
+// A bright tracer dot per frame: the shell stays visible against the terrain,
+// and the trail glows in the weapon's colour instead of smudging grey.
+function spawnShellTrail(p) {
+  if (Math.random() > 0.55) return;
+  if (particleData.length >= MAX_PARTICLES) return;
+  const v = SHELL_VISUALS[p.key];
+  particleData.push({
+    x: p.x + (Math.random() - 0.5) * 0.12,
+    y: p.y + (Math.random() - 0.5) * 0.12,
+    z: p.z + (Math.random() - 0.5) * 0.12,
+    vx: (Math.random() - 0.5) * 0.5,
+    vy: (Math.random() - 0.5) * 0.5,
+    vz: (Math.random() - 0.5) * 0.5,
+    life: 0.28 + Math.random() * 0.22,
+    r: ((v.glow >> 16) & 255) / 255,
+    g: ((v.glow >> 8) & 255) / 255,
+    b: (v.glow & 255) / 255,
+  });
+}
+
+// Shells fly under gravity in sub-steps (a fast one must not tunnel through a
+// one-block wall) and detonate on the first solid block or creature they touch.
+function updateProjectiles(dt) {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    const w = WEAPONS[p.key];
+    p.t += dt;
+    if (p.t > 10 || p.y < -8) { removeShell(p); projectiles.splice(i, 1); continue; }
+    const speed = Math.hypot(p.vx, p.vy, p.vz);
+    const steps = Math.max(1, Math.ceil((speed * dt) / 0.4));
+    let hit = false;
+    for (let s = 0; s < steps && !hit; s++) {
+      const h = dt / steps;
+      p.vy -= w.gravity * h;
+      p.x += p.vx * h;
+      p.y += p.vy * h;
+      p.z += p.vz * h;
+      if (BLOCKS[getBlock(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))].solid) {
+        hit = true;
+        break;
+      }
+      for (const mob of creatureMgr.creatures.values()) {
+        const hw = mob.species.width / 2 + 0.25;
+        if (Math.abs(mob.x - p.x) <= hw && Math.abs(mob.z - p.z) <= hw &&
+            p.y >= mob.y - 0.25 && p.y <= mob.y + mob.species.height + 0.25) {
+          hit = true;
+          break;
+        }
+      }
+    }
+    if (hit) {
+      projectiles.splice(i, 1);
+      removeShell(p);
+      explode(p.x, p.y, p.z, w);
+    } else if (p.mesh) {
+      // keep the visible shell on its simulated position, nose first
+      p.mesh.position.set(p.x, p.y, p.z);
+      p.mesh.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
+      spawnShellTrail(p);
+    }
+  }
+}
+
+// A detonation: every breakable cell of the sphere goes, everything alive
+// near the impact dies with it. The hole is deliberately *not* flooded — a
+// mini nuke would otherwise try to flood twenty thousand cells in one go.
+// opts.transient: the crater does not go into `edits` (meteors from the sky).
+// opts.shakeMul: camera-shake multiplier — a meteor landing far away is a
+// rumble on the horizon, not an earthquake underfoot.
+function explode(x, y, z, w, opts = {}) {
+  const put = opts.transient ? setBlockTransient : setBlock;
+  for (const [cx, cy, cz] of explosionCells(x, y, z, w.radius)) {
+    const id = getBlock(cx, cy, cz);
+    if (id === B.AIR || id === B.WATER || !BLOCKS[id].breakable) continue;
+    put(cx, cy, cz, B.AIR);
+  }
+
+  const killR = w.radius + 1.5;
+  for (const mob of [...creatureMgr.creatures.values()]) {
+    const dx = mob.x - x;
+    const dy = mob.y + mob.species.height / 2 - y;
+    const dz = mob.z - z;
+    if (dx * dx + dy * dy + dz * dz > killR * killR) continue;
+    // swimmers take their threat from three axes; everything else from two
+    const res = mob.species.aquatic ? mob.hit(x, z, y, 999) : mob.hit(x, z, 999);
+    if (res === 'died') killCreature(mob, true);
+  }
+
+  spawnExplosionParticles(x, y, z, w.radius);
+  sfx.explosion(w.tier);
+  shake = Math.min(1.4, (0.25 + w.radius * 0.06) * (opts.shakeMul !== undefined ? opts.shakeMul : 1));
+  if (w.key === 'mininuke') toast('The mountain is gone', 2600);
+}
+
+function spawnExplosionParticles(x, y, z, radius) {
+  const n = Math.min(180, 26 + Math.round(radius * radius * 0.55));
+  for (let i = 0; i < n; i++) {
+    if (particleData.length >= MAX_PARTICLES) break;
+    const a = Math.random() * Math.PI * 2;
+    const b = Math.random() * Math.PI - Math.PI / 2;
+    const rr = Math.cbrt(Math.random()) * radius * 0.75;
+    const px = x + Math.cos(a) * Math.cos(b) * rr;
+    const py = y + Math.sin(b) * rr * 0.8 + 0.3;
+    const pz = z + Math.sin(a) * Math.cos(b) * rr;
+    const fire = Math.random() < 0.45;
+    particleData.push({
+      x: px, y: py, z: pz,
+      vx: (px - x) * 1.6 + (Math.random() - 0.5) * 2,
+      vy: 2 + Math.random() * 5,
+      vz: (pz - z) * 1.6 + (Math.random() - 0.5) * 2,
+      life: 0.4 + Math.random() * 0.5,
+      r: fire ? 1 : 0.4, g: fire ? 0.55 : 0.38, b: fire ? 0.15 : 0.36,
+    });
+  }
+}
+
+// -------------------------------------------------------------- pickups
+// Cave caches and humanoid drops are the same thing on the ground: a small
+// spinning box you walk into. One of each type — a weapon you already carry
+// stays on the ground.
+
+function pickupMaterial(key) {
+  let m = pickupMats.get(key);
+  if (!m) {
+    const col = WEAPONS[key].color;
+    m = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.35 });
+    pickupMats.set(key, m);
+  }
+  return m;
+}
+
+function spawnPickup(key, x, y, z, id) {
+  if (!WEAPONS[key]) return;
+  if (pickups.some((p) => p.id === id)) return;
+  if (!pickupGeo) pickupGeo = new THREE.BoxGeometry(0.42, 0.42, 0.42);
+  const mesh = new THREE.Mesh(pickupGeo, pickupMaterial(key));
+  mesh.position.set(x, y + 0.4, z);
+  scene.add(mesh);
+  pickups.push({ id, key, x, y, z, mesh, t: Math.random() * 10, tauntT: 0, drop: id.indexOf('drop:') === 0 });
+}
+
+function removePickup(i) {
+  scene.remove(pickups[i].mesh);
+  pickups.splice(i, 1);
+}
+
+function updatePickups(dt) {
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    p.t += dt;
+    p.mesh.rotation.y = p.t * 1.7;
+    p.mesh.position.y = p.y + 0.4 + Math.sin(p.t * 2.3) * 0.12;
+    const dx = p.x - player.x;
+    const dy = p.y - player.y;
+    const dz = p.z - player.z;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    // drops wander off after a while; cave caches stay where they were found
+    if (p.drop && d2 > 48400) { removePickup(i); continue; }
+    if (d2 < 2.9) { // within ~1.7 blocks
+      if (arsenal.has(p.key)) {
+        p.tauntT -= dt;
+        if (p.tauntT <= 0 && d2 < 5) {
+          p.tauntT = 4;
+          toast('You already carry a ' + WEAPONS[p.key].name, 1600);
+        }
+      } else {
+        acquireWeapon(p.key);
+        removePickup(i);
+      }
+    }
+  }
+}
+
+// Cave caches are a pure function of the seed, like every other settlement
+// probe: scan the chunks around the player (a few per frame, they are cheap)
+// and drop the caches they hold into the world.
+function scanCaveCaches() {
+  const pcx = Math.floor(player.x / CHUNK_X);
+  const pcz = Math.floor(player.z / CHUNK_Z);
+  let budget = 4;
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const cx = pcx + dx;
+      const cz = pcz + dz;
+      const key = chunkKey(cx, cz);
+      if (caveChunksSeen.has(key)) continue;
+      const chunk = chunks.get(key);
+      if (!chunk || !chunk.data) continue; // the chunk is not ready yet
+      if (budget-- <= 0) return;           // the rest next frame
+      caveChunksSeen.add(key);
+      for (const c of chunkWeaponCaches(worldSeed, gen, cx, cz)) {
+        if (!arsenal.has(c.weapon)) {
+          spawnPickup(c.weapon, c.x, c.y, c.z, 'cave:' + key + ':' + c.x + ',' + c.y + ',' + c.z);
+        }
+      }
+    }
+  }
+  // forget far chunks so a cache left unclaimed comes back on a later visit
+  if (caveChunksSeen.size > 64) {
+    for (const key of Array.from(caveChunksSeen)) {
+      const p = key.split(',');
+      if (Math.max(Math.abs(+p[0] - pcx), Math.abs(+p[1] - pcz)) > 4) caveChunksSeen.delete(key);
+    }
+  }
+}
+
 // -------------------------------------------------------------------- HUD
 function selectSlot(i) {
   selectedSlot = i;
-  const slots = document.querySelectorAll('#hotbar .slot');
-  slots.forEach((s, idx) => s.classList.toggle('selected', idx === i));
+  refreshHotbarSelection();
   toast(blockName(HOTBAR[i]), 1100);
+}
+
+// The hotbar strip shows either the block palette or the owned weapons,
+// depending on the mode; V swaps. Icons: isometric block tiles from the atlas,
+// flat pixel-art guns for the weapons.
+function rebuildHotbar() {
+  const bar = $('hotbar');
+  bar.innerHTML = '';
+  const makeSlot = (icon, i, onPick) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (i === (hotbarMode === 'blocks' ? selectedSlot : weaponSlot) ? ' selected' : '');
+    icon.className = 'icon';
+    slot.appendChild(icon);
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String((i + 1) % 10);
+    slot.appendChild(num);
+    slot.addEventListener('click', onPick);
+    bar.appendChild(slot);
+  };
+
+  if (hotbarMode === 'blocks') {
+    const tileCanvas = (tile) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 16;
+      c.getContext('2d').drawImage(
+        atlasTexture.image,
+        (tile % 16) * 16, Math.floor(tile / 16) * 16, 16, 16,
+        0, 0, 16, 16
+      );
+      return c;
+    };
+    const tiles = [];
+    for (let t = 0; t < 19; t++) tiles[t] = tileCanvas(t);
+    HOTBAR.forEach((id, i) => makeSlot(blockIcon(id, tiles, 96), i, () => selectSlot(i)));
+  } else {
+    currentWeaponList().forEach((w, i) => makeSlot(weaponIcon(w.key, 96), i, () => selectWeaponSlot(i)));
+  }
+}
+
+function refreshHotbarSelection() {
+  const idx = hotbarMode === 'blocks' ? selectedSlot : weaponSlot;
+  document.querySelectorAll('#hotbar .slot').forEach((s, i) => s.classList.toggle('selected', i === idx));
 }
 
 let toastTimer = 0;
@@ -840,6 +1346,7 @@ async function boot() {
 
   gen = new WorldGen(worldSeed);
   creatureMgr = new CreatureManager(worldSeed, gen);
+  loadArsenal();
 
   try {
     initScene();
@@ -851,6 +1358,7 @@ async function boot() {
   player = new Player(0, WORLD_HEIGHT - 6, 0);
   initInput();
   initUI();
+  updateViewModel();
 
   // preload chunks around the player's landing spot with a progress bar
   // (the saved position when returning to a world, otherwise the spawn)
@@ -946,6 +1454,32 @@ async function boot() {
     nearestCastle: (dist = 4096) => nearestCastle(worldSeed, gen, player.x, player.z, dist),
     nearestPort: (dist = 2048) => nearestPort(worldSeed, gen, player.x, player.z, dist),
     nearestDragon: (dist = 8192) => nearestDragon(worldSeed, gen, player.x, player.z, dist),
+    // weapons: the hooks the browser test (and devtools) drive
+    arsenal: () => Array.from(arsenal),
+    hotbarMode: () => hotbarMode,
+    toggleHotbar,
+    giveWeapon: (k) => {
+      if (!WEAPONS[k]) return;
+      arsenal.add(k);
+      saveArsenal();
+      rebuildHotbar();
+    },
+    selectWeapon: (i) => {
+      const list = currentWeaponList();
+      if (i >= 0 && i < list.length) selectWeaponSlot(i);
+    },
+    shoot: () => { lastShotMs = 0; doFire(); },
+    // the end of the world: state summary, and the trigger itself so the
+    // browser test (and a curious console) can start it without a dragon
+    apocalypse: () => (apoc ? {
+      t: apoc.t, dark: apocalypseDarken(apoc), finished: apoc.finished,
+      spawns: apoc.nextSpawn, impacts: apoc.nextImpact,
+    } : null),
+    startApocalypse,
+    get projectiles() { return projectiles.length; },
+    get pickups() { return pickups.map((p) => ({ key: p.key, x: p.x, y: p.y, z: p.z })); },
+    spawnPickup,
+    viewModelKey: () => (viewModel ? viewModel.key : null),
     // how many creatures actually have a rig in the scene, by kind: the
     // browser test uses this instead of walking the scene graph
     rigCount: () => {
@@ -995,35 +1529,7 @@ function initUI() {
   $('hotbar').style.display = 'none';
   $('crosshair').style.display = 'none';
 
-  // Hotbar icons are drawn from tiles sliced out of the atlas canvas.
-  const bar = $('hotbar');
-  bar.innerHTML = '';
-  const tileCanvas = (tile) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    c.getContext('2d').drawImage(
-      atlasTexture.image,
-      (tile % 16) * 16, Math.floor(tile / 16) * 16, 16, 16,
-      0, 0, 16, 16
-    );
-    return c;
-  };
-  const tiles = [];
-  for (let t = 0; t < 19; t++) tiles[t] = tileCanvas(t);
-
-  HOTBAR.forEach((id, i) => {
-    const slot = document.createElement('div');
-    slot.className = 'slot' + (i === selectedSlot ? ' selected' : '');
-    const icon = blockIcon(id, tiles, 96);
-    icon.className = 'icon';
-    slot.appendChild(icon);
-    const num = document.createElement('span');
-    num.className = 'num';
-    num.textContent = String((i + 1) % 10);
-    slot.appendChild(num);
-    slot.addEventListener('click', () => selectSlot(i));
-    bar.appendChild(slot);
-  });
+  rebuildHotbar();
 
   $('btn-play').addEventListener('click', () => {
     initAudio();
@@ -1089,10 +1595,21 @@ function frame(now) {
     player.update(input, getBlock, dt);
     if (player.inWater && !wasInWater && Math.abs(player.vy) > 4) sfx.splash();
 
-    // hold-to-repeat actions
+    // hold-to-repeat actions: weapons fire on their own rate (the machine gun
+    // is automatic, everything else is rate-limited inside doFire), blocks on
+    // a fixed cadence
     const nowMs = performance.now();
-    if (mouseDown.left && nowMs - lastAction > 240) { doBreak(); lastAction = nowMs; }
-    if (mouseDown.right && nowMs - lastAction > 240) { doPlace(); lastAction = nowMs; }
+    if (mouseDown.left) {
+      if (hotbarMode === 'weapons') doFire();
+      else if (nowMs - lastAction > 240) { doBreak(); lastAction = nowMs; }
+    }
+    if (mouseDown.right && hotbarMode === 'blocks' && nowMs - lastAction > 240) { doPlace(); lastAction = nowMs; }
+
+    // weapons in flight and weapons on the ground
+    updateProjectiles(dt);
+    updatePickups(dt);
+    scanCaveCaches();
+    updateApocalypse(dt);
 
     // footsteps
     if (player.onGround && (input.fwd || input.strafe) && !player.flying) {
@@ -1177,11 +1694,26 @@ function frame(now) {
       playerSpawn.z + Math.sin(a) * r
     );
     camera.lookAt(playerSpawn.x, playerSpawn.y - 2, playerSpawn.z);
+    if (viewModel) viewModel.group.visible = false;
   } else {
     const bob = (player.onGround && !player.flying && (input.fwd || input.strafe))
       ? Math.sin(bobPhase) * 0.045 : 0;
     camera.position.set(player.x, player.eyeY() + bob, player.z);
     camera.rotation.set(player.pitch, player.yaw, 0);
+    // explosions shake the camera; the view model rides along
+    if (shake > 0) {
+      camera.position.x += (Math.random() - 0.5) * shake * 0.3;
+      camera.position.y += (Math.random() - 0.5) * shake * 0.3;
+      shake = Math.max(0, shake - dt * 2.2);
+    }
+    if (viewModel) {
+      viewModel.group.visible = true;
+      animateViewModel(viewModel, dt, {
+        moving: player.onGround && !player.flying && (input.fwd || input.strafe),
+        bobPhase,
+        sway: now * 0.001,
+      });
+    }
   }
 
   // sky & clouds follow camera
@@ -1208,6 +1740,10 @@ function frame(now) {
       renderer.setClearColor(FOG_COLOR);
     }
   }
+
+  // the apocalypse repaints the sky on top of everything above (including the
+  // underwater restore, which runs only on the transition)
+  if (apoc) applyApocalypseSky();
 
   // selection outline
   const hit = (started && !paused)
@@ -1242,6 +1778,104 @@ function frame(now) {
   }
 
   renderer.render(scene, camera);
+}
+
+// ---------------------------------------------------------------- apocalypse
+// The dragon is dead: the sky goes out over a minute and four hundred
+// meteors rain down, each one a rocket-sized crater. The schedule is pure
+// logic (apocalypse.js); this is the theatre around it — falling rocks, fire
+// trails, and the sky darkening while they fall.
+
+const METEOR_WEAPON = { key: 'meteor', name: 'Meteor', tier: 5, radius: METEOR_RADIUS };
+
+function startApocalypse() {
+  if (apoc) return;
+  // Seeded by the world and where you stood when it happened: the same kill
+  // in the same place always rains the same rain.
+  const seed = (worldSeed ^ (Math.floor(player.x) * 0x9e3779b9) ^ (Math.floor(player.z) * 0x85ebca6b)) | 0;
+  apoc = createApocalypse(seed, player.x, player.z);
+  toast('The dragon is dead. The sky turns black…', 4200);
+  sfx.dragon();
+}
+
+function makeMeteorMesh() {
+  if (!meteorGeo) {
+    meteorGeo = new THREE.SphereGeometry(0.8, 8, 6);
+    meteorMat = new THREE.MeshBasicMaterial({ color: 0xff8a3a });
+    meteorHaloMat = makeGlowMaterial(0xff6a2a);
+  }
+  const mesh = new THREE.Mesh(meteorGeo, meteorMat);
+  const halo = new THREE.Sprite(meteorHaloMat);
+  halo.scale.setScalar(3.4);
+  mesh.add(halo);
+  return mesh;
+}
+
+// The block a meteor lands on: the first one the sky sees from the top down.
+// The spread is smaller than the loaded radius, so by the time anything
+// falls this is a real surface, not the stone of an unloaded chunk.
+function columnTop(mx, mz) {
+  for (let y = WORLD_HEIGHT - 1; y > 1; y--) {
+    const id = getBlock(mx, y, mz);
+    if (id !== B.AIR && id !== B.WATER) return y;
+  }
+  return 1;
+}
+
+function updateApocalypse(dt) {
+  if (!apoc) return;
+  const ev = stepApocalypse(apoc, dt);
+
+  // rocks appear high above the column they are about to erase
+  for (const m of ev.spawns) {
+    const mx = Math.floor(m.x);
+    const mz = Math.floor(m.z);
+    m.gy = columnTop(mx, mz);
+    m.vy = METEOR_APEX / METEOR_FALL_TIME;
+    m.key = 'meteor'; // for the shared shell-trail visuals
+    m.y = m.gy + METEOR_APEX; // the trail reads m.x/m.y/m.z like any shell
+    m.mesh = makeMeteorMesh();
+    m.mesh.position.set(m.x, m.gy + METEOR_APEX, m.z);
+    scene.add(m.mesh);
+    meteorFlying.push(m);
+  }
+
+  // the schedule, not the mesh, decides when a meteor detonates: the blast
+  // is a rocket's, the crater is transient, and the shake fades with distance
+  for (const m of ev.impacts) {
+    if (m.mesh) { scene.remove(m.mesh); m.mesh = null; }
+    const dist = Math.hypot(m.x - player.x, m.z - player.z);
+    const near = Math.max(0.05, Math.min(1, 1.3 - dist / 90));
+    explode(m.x, m.gy, m.z, METEOR_WEAPON, { transient: true, shakeMul: near });
+  }
+
+  for (let i = meteorFlying.length - 1; i >= 0; i--) {
+    const m = meteorFlying[i];
+    if (!m.mesh) { meteorFlying.splice(i, 1); continue; }
+    m.mesh.position.y -= m.vy * dt;
+    m.y = m.mesh.position.y;
+    spawnShellTrail(m);
+  }
+
+  if (ev.finished) toast('The rain stops. The world is quiet.', 5200);
+}
+
+// The sky going out: lerped every frame from the constants (never from the
+// uniforms, which are clones now) so the darkening is stable at any rate.
+function applyApocalypseSky() {
+  const k = apocalypseDarken(apoc);
+  const u = skyDome.material.uniforms;
+  u.uTop.value.copy(SKY_TOP).lerp(APOC_SKY_TOP, k);
+  u.uHorizon.value.copy(SKY_HORIZON).lerp(APOC_SKY_HORIZON, k);
+  u.uSunColor.value.copy(SUN_COLOR).lerp(APOC_SUN, k);
+  if (!underwater) {
+    scene.fog.color.copy(FOG_COLOR).lerp(APOC_FOG, k);
+    renderer.setClearColor(scene.fog.color);
+  }
+  hemiLight.intensity = 0.45 * (1 - 0.75 * k);
+  sunLight.intensity = 0.62 * (1 - 0.85 * k);
+  clouds.material.color.setScalar(1 - 0.75 * k);
+  clouds.material.opacity = 0.55 * (1 - 0.55 * k);
 }
 
 // ------------------------------------------------------------------- start

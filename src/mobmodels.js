@@ -827,3 +827,144 @@ function animateFlyerRig(rig, f, dt) {
     for (const mesh of rig.meshes) mesh.material = m;
   }
 }
+
+// ------------------------------------------------------------- view model
+// The first-person arm + weapon, parented to the camera by main.js. Boxy and
+// flat-coloured like the creatures: the forearm reaches up from the bottom of
+// the screen to the grip, long weapons get a second (left) arm on the fore-end,
+// and the whole rig kicks back when a shot goes off. `weaponKey` null draws a
+// bare fist, which is what the hand holds in block mode.
+
+const SKIN = 0xd7a276;
+const SLEEVE = 0x3f4a5a;
+
+// Per-weapon anchor on the camera: the big tubes sit lower and further out so
+// they never swallow the crosshair.
+const VM_ANCHOR = {
+  gun: [0.30, -0.30, -0.42],
+  rifle: [0.28, -0.32, -0.40],
+  machinegun: [0.28, -0.34, -0.38],
+  grenade: [0.26, -0.34, -0.38],
+  rocket: [0.24, -0.38, -0.34],
+  mininuke: [0.20, -0.44, -0.30],
+};
+
+function buildArmMesh(mat) {
+  // one arm: sleeve running back towards the camera, hand at the far end
+  const g = new THREE.Group();
+  const sleeve = new THREE.Mesh(boxGeom(0.10, 0.10, 0.42, SLEEVE, 0, 0, 0.21), mat);
+  const hand = new THREE.Mesh(boxGeom(0.12, 0.12, 0.12, SKIN, 0, 0, -0.05), mat);
+  g.add(sleeve, hand);
+  return g;
+}
+
+function buildWeaponGeom(key) {
+  const dark = 0x2b2f34;
+  const mid = 0x4a5058;
+  const wood = 0x6d4a2f;
+  switch (key) {
+    case 'gun':
+      return mergeGeoms([
+        boxGeom(0.07, 0.10, 0.36, dark, 0, 0.03, -0.12),      // slide
+        boxGeom(0.07, 0.16, 0.10, mid, 0, -0.09, 0.03),       // grip
+        boxGeom(0.075, 0.03, 0.05, 0xb8bec8, 0, 0.03, -0.31), // muzzle
+      ]);
+    case 'rifle':
+      return mergeGeoms([
+        boxGeom(0.06, 0.09, 0.66, dark, 0, 0.01, -0.20),      // body
+        boxGeom(0.06, 0.13, 0.20, wood, 0, -0.04, 0.22),      // stock
+        boxGeom(0.05, 0.18, 0.10, 0x22262b, 0, -0.12, -0.10), // magazine
+        boxGeom(0.035, 0.035, 0.24, 0x22262b, 0, 0.03, -0.60), // barrel
+      ]);
+    case 'machinegun':
+      return mergeGeoms([
+        boxGeom(0.10, 0.11, 0.52, 0x33373d, 0, 0, -0.16),     // body
+        boxGeom(0.05, 0.05, 0.40, 0x22262b, 0, 0.03, -0.58),  // barrel
+        boxGeom(0.07, 0.16, 0.16, mid, 0, -0.12, -0.14),      // magazine box
+        boxGeom(0.07, 0.14, 0.09, wood, 0, -0.10, 0.05),      // grip
+        boxGeom(0.04, 0.05, 0.16, 0x22262b, 0, 0.09, -0.05),  // carry handle
+      ]);
+    case 'grenade':
+      return mergeGeoms([
+        boxGeom(0.12, 0.12, 0.46, 0x4a5d3a, 0, 0.01, -0.16),  // tube
+        boxGeom(0.20, 0.20, 0.10, 0x3c4c30, 0, -0.02, -0.02), // drum
+        boxGeom(0.15, 0.15, 0.05, 0x2b2f34, 0, 0.01, -0.40),  // muzzle ring
+        boxGeom(0.07, 0.15, 0.09, 0x2b2f34, 0, -0.12, 0.06),  // grip
+      ]);
+    case 'rocket':
+      return mergeGeoms([
+        boxGeom(0.15, 0.15, 0.95, 0x4c5b33, 0, 0.03, -0.28),  // tube
+        boxGeom(0.19, 0.19, 0.12, 0x3c4828, 0, 0.03, 0.22),   // rear bell
+        boxGeom(0.10, 0.10, 0.18, 0xb03030, 0, 0.03, -0.80),  // warhead
+        boxGeom(0.04, 0.08, 0.10, 0x22262b, 0, 0.15, -0.10),  // sight
+      ]);
+    case 'mininuke':
+      return mergeGeoms([
+        boxGeom(0.22, 0.22, 1.15, 0x555b63, 0, 0.06, -0.32),  // tube
+        boxGeom(0.24, 0.24, 0.10, 0xd8b23c, 0, 0.06, -0.10),  // hazard stripes
+        boxGeom(0.24, 0.24, 0.10, 0xd8b23c, 0, 0.06, -0.55),
+        boxGeom(0.16, 0.16, 0.22, 0xb03030, 0, 0.06, -0.95),  // the warhead
+        boxGeom(0.26, 0.26, 0.10, 0x3c4048, 0, 0.06, 0.30),   // rear cap
+      ]);
+    default:
+      return null;
+  }
+}
+
+const TWO_HANDED = new Set(['rifle', 'machinegun', 'grenade', 'rocket', 'mininuke']);
+
+/**
+ * Build the first-person rig for a weapon (or a bare fist when `weaponKey`
+ * is null). The caller parents `group` to the camera and poses it with
+ * animateViewModel().
+ */
+export function buildViewModel(weaponKey) {
+  const mat = getCreatureMaterial();
+  const group = new THREE.Group();
+  const anchor = VM_ANCHOR[weaponKey] || VM_ANCHOR.gun;
+
+  // right arm: from the bottom-right of the screen up to the grip
+  const right = buildArmMesh(mat);
+  right.position.set(0.16, -0.22, 0.34);
+  right.rotation.set(-0.62, -0.12, 0);
+  group.add(right);
+
+  if (weaponKey && TWO_HANDED.has(weaponKey)) {
+    // left arm reaches across to the fore-end
+    const left = buildArmMesh(mat);
+    left.position.set(-0.20, -0.26, 0.26);
+    left.rotation.set(-0.95, 0.5, 0.15);
+    group.add(left);
+  }
+
+  if (weaponKey) {
+    const geom = buildWeaponGeom(weaponKey);
+    if (geom) {
+      const mesh = new THREE.Mesh(geom, mat);
+      group.add(mesh);
+    }
+  }
+
+  group.traverse((o) => { o.frustumCulled = false; });
+  return { group, key: weaponKey || 'fist', kick: 0, base: anchor };
+}
+
+/**
+ * Pose the view model: walk bob, idle sway and the shot kick.
+ * @param opts { moving, bobPhase, sway }
+ */
+export function animateViewModel(rig, dt, opts = {}) {
+  rig.kick = Math.max(0, rig.kick - dt * 5.5);
+  const kick = rig.kick * rig.kick;
+  const moving = !!opts.moving;
+  const phase = opts.bobPhase || 0;
+  const bobY = moving ? Math.sin(phase) * 0.022 : Math.sin((opts.sway || 0) * 1.3) * 0.004;
+  const bobX = moving ? Math.cos(phase * 0.5) * 0.012 : 0;
+  rig.group.position.set(
+    rig.base[0] + bobX,
+    rig.base[1] + bobY - kick * 0.02,
+    rig.base[2] + kick * 0.10
+  );
+  rig.group.rotation.x = kick * 0.24;
+  rig.group.rotation.z = moving ? Math.cos(phase * 0.5) * 0.02 : 0;
+}

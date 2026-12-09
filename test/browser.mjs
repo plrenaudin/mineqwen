@@ -458,6 +458,143 @@ try {
   check('glass pane is see-through (not opaque black)', bright / total > 0.5,
     `${bright}/${total} bright px`);
 
+  // weapons: the player starts with a handgun, V swaps the hotbar between
+  // blocks and weapons, hitscan shots break what they hit and shells dig
+  // craters. Pickups follow the one-of-each rule.
+  console.log('weapons:');
+  {
+    const start = await page.evaluate(() => {
+      const mq = window.__mq;
+      return { arsenal: mq.arsenal(), mode: mq.hotbarMode(), vm: mq.viewModelKey() };
+    });
+    check('player starts with a gun', start.arsenal.includes('gun'), JSON.stringify(start));
+    check('block mode shows the bare fist', start.mode === 'blocks' && start.vm === 'fist', JSON.stringify(start));
+
+    // V swaps to the weapon hotbar: the arm and the gun ride the camera
+    await page.keyboard.press('KeyV');
+    await sleep(200);
+    const swapped = await page.evaluate(() => {
+      const mq = window.__mq;
+      return {
+        mode: mq.hotbarMode(),
+        vm: mq.viewModelKey(),
+        slots: document.querySelectorAll('#hotbar .slot').length,
+        onCamera: mq.camera.children.length > 0,
+      };
+    });
+    check('V swaps to the weapon hotbar', swapped.mode === 'weapons', JSON.stringify(swapped));
+    check('the arm and the gun are on the camera', swapped.vm === 'gun' && swapped.onCamera, JSON.stringify(swapped));
+    check('weapon hotbar shows one slot per weapon', swapped.slots === 1, `slots=${swapped.slots}`);
+
+    // hitscan: the handgun breaks the block it hits
+    await page.evaluate(() => { window.__mq.player.pitch = -1.2; });
+    await sleep(200);
+    const gunTarget = await page.evaluate(() => {
+      const mq = window.__mq;
+      const dir = mq.player.lookDir();
+      const o = { x: mq.player.x, y: mq.player.eyeY(), z: mq.player.z };
+      for (let t = 0; t < 8; t += 0.05) {
+        const x = Math.floor(o.x + dir.x * t);
+        const y = Math.floor(o.y + dir.y * t);
+        const z = Math.floor(o.z + dir.z * t);
+        const id = mq.getBlock(x, y, z);
+        if (id !== 0 && id !== 10) return { x, y, z, id };
+      }
+      return null;
+    });
+    check('the gun has a target', gunTarget !== null, JSON.stringify(gunTarget));
+    if (gunTarget) {
+      await page.evaluate(() => window.__mq.shoot());
+      await sleep(300);
+      const gunAfter = await page.evaluate((b) => window.__mq.getBlock(b.x, b.y, b.z), gunTarget);
+      check('the handgun breaks the block it hits', gunAfter === 0,
+        `was ${gunTarget.id} now ${gunAfter}`);
+    }
+
+    // explosive: the rocket launcher digs a crater around the impact
+    const impact = await page.evaluate(() => {
+      const mq = window.__mq;
+      mq.giveWeapon('rocket');
+      mq.selectWeapon(1); // arsenal is [gun, rocket] in tier order
+      mq.player.pitch = -1.3;
+      const slots = document.querySelectorAll('#hotbar .slot').length;
+      const dir = mq.player.lookDir();
+      const o = { x: mq.player.x, y: mq.player.eyeY(), z: mq.player.z };
+      for (let t = 0; t < 20; t += 0.05) {
+        const x = Math.floor(o.x + dir.x * t);
+        const y = Math.floor(o.y + dir.y * t);
+        const z = Math.floor(o.z + dir.z * t);
+        const id = mq.getBlock(x, y, z);
+        if (id !== 0 && id !== 10) {
+          // count the solid blocks in the future crater box before the blast
+          let solid = 0;
+          for (let dy = -8; dy <= 8; dy++) {
+            for (let dz = -8; dz <= 8; dz++) {
+              for (let dx = -8; dx <= 8; dx++) {
+                const b = mq.getBlock(x + dx, y + dy, z + dz);
+                if (b !== 0 && b !== 10) solid++;
+              }
+            }
+          }
+          return { x, y, z, solid, slots };
+        }
+      }
+      return null;
+    });
+    check('the rocket launcher joins the hotbar', impact !== null && impact.slots === 2,
+      JSON.stringify(impact));
+    check('the ray finds the impact point', impact !== null);
+    if (impact) {
+      await page.evaluate(() => window.__mq.shoot());
+      await sleep(500); // flight is a fraction of a second; give it room
+      const shells = await page.evaluate(() => window.__mq.projectiles);
+      check('the shell detonated', shells === 0, `projectiles=${shells}`);
+      const crater = await page.evaluate((b) => {
+        const mq = window.__mq;
+        let solid = 0;
+        for (let dy = -8; dy <= 8; dy++) {
+          for (let dz = -8; dz <= 8; dz++) {
+            for (let dx = -8; dx <= 8; dx++) {
+              const id = mq.getBlock(b.x + dx, b.y + dy, b.z + dz);
+              if (id !== 0 && id !== 10) solid++;
+            }
+          }
+        }
+        return { solid, removed: b.solid - solid };
+      }, impact);
+      check('the rocket digs a crater', crater.removed > 150, JSON.stringify(crater));
+    }
+
+    // pickups: one of each type — a new weapon is collected, a duplicate stays
+    const spawned = await page.evaluate(() => {
+      const mq = window.__mq;
+      const p = mq.player;
+      mq.spawnPickup('gun', p.x, p.y, p.z, 'test:gun');
+      mq.spawnPickup('rifle', p.x, p.y, p.z, 'test:rifle');
+      return mq.pickups.length;
+    });
+    check('pickups spawn', spawned === 2, `pickups=${spawned}`);
+    await sleep(400);
+    const afterPickup = await page.evaluate(() => {
+      const mq = window.__mq;
+      return { arsenal: mq.arsenal(), pickups: mq.pickups.map((p) => p.key) };
+    });
+    check('a new weapon is picked up on contact', afterPickup.arsenal.includes('rifle'),
+      JSON.stringify(afterPickup));
+    check('a duplicate type stays on the ground',
+      afterPickup.pickups.includes('gun') && !afterPickup.pickups.includes('rifle'),
+      JSON.stringify(afterPickup));
+
+    // V swaps back: the fist returns
+    await page.keyboard.press('KeyV');
+    await sleep(200);
+    const back = await page.evaluate(() => {
+      const mq = window.__mq;
+      return { mode: mq.hotbarMode(), vm: mq.viewModelKey() };
+    });
+    check('V swaps back to blocks', back.mode === 'blocks' && back.vm === 'fist', JSON.stringify(back));
+  }
+
   // villages: they are seeded, so the same world always holds the same one.
   // Jump to the nearest, then check the buildings, the roads and the herd.
   console.log('villages:');
@@ -979,6 +1116,25 @@ try {
   );
   check('block edits survive quit & reopen', post.block === 8, JSON.stringify(post));
   check('world seed restored from save', post.seed === pre.seed, `${pre.seed} -> ${post.seed}`);
+
+  console.log('apocalypse:');
+  {
+    // the reload above left us on the title screen: the sim only runs in game
+    await page.click('#btn-play');
+    await sleep(4000); // let the chunks stream back in around the player
+    const before = await page.evaluate(() => window.__mq.apocalypse());
+    check('the world is not over yet', before === null, JSON.stringify(before));
+    const fogBefore = await page.evaluate(() => window.__mq.scene.fog.color.getHex());
+    await page.evaluate(() => window.__mq.startApocalypse());
+    await sleep(3000);
+    const mid = await page.evaluate(() => window.__mq.apocalypse());
+    check('the apocalypse starts', mid !== null && mid.t > 0 && mid.dark > 0, JSON.stringify(mid));
+    // ~6.7 meteors per second: three seconds in, a couple of dozen must be down
+    check('meteors are falling', mid.impacts > 10, JSON.stringify(mid));
+    const fog = await page.evaluate(() => window.__mq.scene.fog.color.getHex());
+    check('the sky is already dimming', fog !== fogBefore, `fog #${fogBefore.toString(16)} -> #${fog.toString(16)}`);
+    await page.screenshot({ path: '/tmp/mq-apocalypse.png' });
+  }
 
   console.log('errors:');
   const realErrors = errors.filter(

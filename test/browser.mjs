@@ -308,10 +308,16 @@ try {
     });
     check('ray hits the sea floor', seaHit !== null, JSON.stringify(seaHit));
     if (seaHit) {
-      await page.mouse.down({ button: 'left' });
-      await page.mouse.up({ button: 'left' });
-      await sleep(300);
-      const flooded = await page.evaluate((h) => window.__mq.getBlock(h.x, h.y, h.z), seaHit);
+      // click until the hole floods: a wandering fish can take the click
+      // instead of the block (creatures win the ray when they are closer),
+      // and creature wander is not deterministic — one click is a flaky test
+      let flooded = -1;
+      for (let attempt = 0; attempt < 4 && flooded !== 10; attempt++) {
+        await page.mouse.down({ button: 'left' });
+        await page.mouse.up({ button: 'left' });
+        await sleep(300);
+        flooded = await page.evaluate((h) => window.__mq.getBlock(h.x, h.y, h.z), seaHit);
+      }
       check('water floods into the broken hole', flooded === 10, `hole is now ${flooded}`);
       await page.screenshot({ path: '/tmp/mq-underwater-flood.png' });
     }

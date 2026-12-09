@@ -427,6 +427,14 @@ console.log('player:');
   for (let i = 0; i < 60; i++) p4.update({ ...input, jump: true }, getBlock, 1 / 60);
   check('fly up works', p4.y > 24, `y=${p4.y.toFixed(2)}`);
 
+  // flying covers FLY_SPEED blocks per second horizontally
+  const pFly = new Player(0.5, 20, 0.5);
+  pFly.flying = true;
+  for (let i = 0; i < 60; i++) pFly.update({ ...input, fwd: 1 }, getBlock, 1 / 60);
+  const flyDist = Math.abs(pFly.z - 0.5);
+  check('fly mode covers FLY_SPEED blocks a second', flyDist > 21 && flyDist < 23,
+    `d=${flyDist.toFixed(2)}`);
+
   // placement overlap check
   const p5 = new Player(5.5, 11, 5.5);
   check('block at feet overlaps player', blockIntersectsPlayer(5, 11, 5, p5));

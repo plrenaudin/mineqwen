@@ -23486,7 +23486,7 @@
     JUMP_VEL: 8.6,
     WALK_SPEED: 4.4,
     SNEAK_SPEED: 1.6,
-    FLY_SPEED: 11,
+    FLY_SPEED: 22,
     SWIM_SPEED: 3,
     SWIM_UP: 4.2,
     SWIM_CLIMB: 9.8,

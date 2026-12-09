@@ -1214,9 +1214,16 @@ try {
     check('the sky is already dimming', fogMid !== fogBefore,
       `fog #${fogBefore.toString(16)} -> #${fogMid.toString(16)}`);
 
-    await sleep(11000); // through the darkening and into the rain
-    const ap2 = await page.evaluate(() => window.__mq.apocalypse());
-    check('the meteors fall once it is dark', ap2.dark === 1 && ap2.impacts > 0, JSON.stringify(ap2));
+    // through the darkening and into the rain. Wait rather than sleep a
+    // fixed span: the sim clock accumulates clamped frame deltas, so on a
+    // slow software renderer the rain can start later than wall clock.
+    let ap2 = null;
+    for (let w = 0; w < 80; w++) {
+      await sleep(500);
+      ap2 = await page.evaluate(() => window.__mq.apocalypse());
+      if (ap2 && ap2.dark === 1 && ap2.impacts > 0) break;
+    }
+    check('the meteors fall once it is dark', ap2 && ap2.dark === 1 && ap2.impacts > 0, JSON.stringify(ap2));
     const live = await page.evaluate(() => {
       let n = 0;
       for (const c of window.__mq.creatures.values()) if (c.species.dragon && c.hp > 0) n++;

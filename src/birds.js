@@ -31,12 +31,12 @@ export const BIRD_SPECIES = {
 // wild animal instead of a weather vane (see `Flyer#update`).
 export const DRAGON = {
   key: 'dragon', name: 'Dragon', aquatic: false, flying: true, dragon: true,
-  weight: 0, hp: 24, width: 6.4, height: 3.6, speed: 15, callRate: 0.35,
+  weight: 0, hp: 24, width: 25.6, height: 14.4, speed: 15, callRate: 0.35,
   alt: 96, altSpread: 16, radius: 52, flock: 1, flap: 3.2,
   wander: 10,        // blocks it weaves off its circle
   wanderRate: 0.4,   // how fast that weave evolves
   jink: [1.1, 4.0],  // seconds between jinks: a hard change of plan
-  breath: 4.6,       // how far in front of the snout the fire comes out
+  breath: 16,        // how far in front of the snout the fire comes out
 };
 
 export const SPECIES_AIR = { ...BIRD_SPECIES, [DRAGON.key]: DRAGON };
@@ -305,7 +305,10 @@ export class Flyer {
       this.bank += (0 - this.bank) * Math.min(1, 2 * dt);
       const floor = this.groundBelow(getBlock);
       if (this.y <= floor) {
-        this.y = floor;
+        // the rig hangs its body ~7 blocks above this point (the dragon is
+        // drawn four times life-size), so drop a little lower and the feet
+        // meet the ground instead of hovering over it
+        this.y = floor - 1;
         this.state = 'corpse';
         this.landed = true;
       }

@@ -225,12 +225,21 @@ function buildFlyerGeoms(key, variant) {
       ]),
       headPos: [0, 0.34, -1.80],
       jawPos: [0, -0.16, 0.10],
-      // wings: an arm out to the shoulder, then a big membrane hanging off it
+      // Wings in two segments a side: the shoulder segment beats from the
+      // body, and the wrist segment hangs off its tip as its own group, so a
+      // flap ripples down the wing instead of swinging like a plank.
       wingGeoms: [-1, 1].map((side) => mergeGeoms([
-        boxGeom(0.90, 0.16, 0.50, pal.body, side * 0.55, 0.02, 0),    // arm
-        boxGeom(1.80, 0.06, 1.60, pal.wing, side * 1.60, -0.06, 0.30), // membrane
-        boxGeom(0.12, 0.12, 1.70, pal.horn, side * 2.40, 0.04, 0.30),  // leading edge
-        boxGeom(0.10, 0.10, 0.30, pal.horn, side * 2.40, 0.04, -0.60),
+        boxGeom(0.50, 0.30, 0.70, pal.body, side * 0.20, 0.04, 0),     // shoulder
+        boxGeom(1.30, 0.16, 0.50, pal.body, side * 0.85, 0.02, 0),     // arm
+        boxGeom(1.30, 0.06, 1.10, pal.wing, side * 0.80, -0.05, 0.30), // inner membrane
+        boxGeom(1.30, 0.12, 0.12, pal.horn, side * 0.80, 0.05, -0.28), // leading edge
+      ])),
+      wingElbow: [1.50, 0.02, 0.05],
+      wingOuterGeoms: [-1, 1].map((side) => mergeGeoms([
+        boxGeom(1.10, 0.05, 1.40, pal.wing, side * 0.55, -0.04, 0.35),  // outer membrane
+        boxGeom(1.10, 0.12, 0.12, pal.horn, side * 0.55, 0.04, -0.32),  // leading edge
+        boxGeom(0.10, 0.10, 0.34, pal.horn, side * 1.08, 0.04, -0.42),  // wrist claw
+        boxGeom(0.45, 0.05, 0.40, pal.wing, side * 0.75, -0.04, 1.15),  // trailing point
       ])),
       wingPos: [0, 0.42, -0.25],
       tailGeoms: [
@@ -244,7 +253,7 @@ function buildFlyerGeoms(key, variant) {
       // A dragon is the biggest thing in the sky: the rig is scaled up here
       // (the outer group keeps the per-animal variety scale in main.js), and
       // DRAGON.width/height in birds.js match the wingspan this draws.
-      scale: 2,
+      scale: 8,
     };
   } else {
     const gull = key === 'gull';
@@ -525,14 +534,28 @@ function buildFlyerRig(key, variant) {
   const meshes = [body];
 
   const wings = [];
-  for (const wg of g.wingGeoms) {
+  const wingOuters = [];
+  for (let i = 0; i < g.wingGeoms.length; i++) {
+    const side = i === 0 ? -1 : 1;   // the geoms are built on -x first
     const grp = new THREE.Group();
     grp.position.fromArray(g.wingPos);
-    const m = new THREE.Mesh(wg, mat);
+    const m = new THREE.Mesh(g.wingGeoms[i], mat);
     grp.add(m);
     pivot.add(grp);
     wings.push(grp);
     meshes.push(m);
+    // A two-segment wing hangs its outer half off the elbow of the inner
+    // one, so the wrist can lag the shoulder by a beat (see animateFlyerRig).
+    let outer = null;
+    if (g.wingOuterGeoms) {
+      outer = new THREE.Group();
+      outer.position.set(side * g.wingElbow[0], g.wingElbow[1], g.wingElbow[2]);
+      const om = new THREE.Mesh(g.wingOuterGeoms[i], mat);
+      outer.add(om);
+      grp.add(outer);
+      meshes.push(om);
+    }
+    wingOuters.push(outer);
   }
 
   let head = null;
@@ -576,6 +599,7 @@ function buildFlyerRig(key, variant) {
     group,
     pivot,
     wings,
+    wingOuters,
     head,
     jaw,
     tails,
@@ -792,15 +816,43 @@ function animateFlyerRig(rig, f, dt) {
   rig.group.rotation.z = f.bank || 0;
   rig.pivot.rotation.x += ((f.pitch || 0) - rig.pivot.rotation.x) * Math.min(1, dt * 6);
 
-  // ---- wings: a slow glide when cruising, a hard beat when climbing away
+  // ---- wings: a slow glide when cruising, a hard beat when climbing away.
+  // The dragon's wing has a second joint: the shoulder drives the beat, the
+  // wrist lags it by a fraction of a cycle and folds on the upstroke, so the
+  // flap ripples down the wing instead of swinging like a plank. A roaring
+  // dragon spreads wide; a diving one tucks; a dead one trails like a cloak.
   const busy = f.state === 'dive' || f.state === 'startle';
+  const falling = f.state === 'falling' || f.state === 'corpse';
   const amp = busy ? 1.05 : 0.62;
   const base = sp.dragon ? -0.08 : -0.1;
   const beat = Math.sin(f.flap) * amp + base;
   for (let i = 0; i < rig.wings.length; i++) {
     const side = i === 0 ? 1 : -1;   // the first wing is built on -x
-    rig.wings[i].rotation.z += (beat * side - rig.wings[i].rotation.z) * Math.min(1, dt * 22);
-    rig.wings[i].rotation.y += ((busy ? 0.18 : 0) * side - rig.wings[i].rotation.y) * Math.min(1, dt * 6);
+    const w = rig.wings[i];
+    const o = rig.wingOuters[i];
+    if (sp.dragon && !falling) {
+      const roaring = f.roarT > 0;
+      const dAmp = roaring ? 0.22 : busy ? 0.95 : 0.66;
+      const dBeat = Math.sin(f.flap) * dAmp - (roaring ? 0.12 : 0.06);
+      const lag = Math.sin(f.flap - 0.85) * dAmp;    // the wrist follows…
+      const fold = Math.max(0, -dBeat) * 0.55;       // …and folds on the rise
+      w.rotation.z += (dBeat * side - w.rotation.z) * Math.min(1, dt * 20);
+      w.rotation.y += ((busy ? 0.28 : 0.05) * side - w.rotation.y) * Math.min(1, dt * 8);
+      if (o) {
+        o.rotation.z += ((lag * 0.8 - fold) * side - o.rotation.z) * Math.min(1, dt * 26);
+        o.rotation.y += ((busy ? -0.4 : -0.1) * side - o.rotation.y) * Math.min(1, dt * 10);
+      }
+    } else if (falling) {
+      w.rotation.z += (side * 0.5 - w.rotation.z) * Math.min(1, dt * 4);
+      w.rotation.y += (side * 0.2 - w.rotation.y) * Math.min(1, dt * 4);
+      if (o) {
+        o.rotation.z += (side * 0.7 - o.rotation.z) * Math.min(1, dt * 4);
+        o.rotation.y += (side * 0.3 - o.rotation.y) * Math.min(1, dt * 4);
+      }
+    } else {
+      w.rotation.z += (beat * side - w.rotation.z) * Math.min(1, dt * 22);
+      w.rotation.y += ((busy ? 0.18 : 0) * side - w.rotation.y) * Math.min(1, dt * 6);
+    }
   }
 
   // ---- tail: ripples down the chain
@@ -810,9 +862,11 @@ function animateFlyerRig(rig, f, dt) {
     if (sp.dragon) rig.tails[i].rotation.x += (Math.sin(f.flap * 0.3 + i) * 0.06 - rig.tails[i].rotation.x) * Math.min(1, dt * 4);
   }
 
-  // ---- head: level in flight, up when it roars
+  // ---- head: level in flight, up when it roars, and a little bob with the
+  // beat so the whole animal moves as one thing
   if (rig.head) {
-    const want = f.roarT > 0 ? -0.5 : Math.sin(rig.time * 0.9 + rig.seedOffset) * 0.12;
+    const bob = sp.dragon && !falling ? Math.sin(f.flap + 1.2) * 0.08 : 0;
+    const want = f.roarT > 0 ? -0.5 : Math.sin(rig.time * 0.9 + rig.seedOffset) * 0.12 + bob;
     rig.head.rotation.x += (want - rig.head.rotation.x) * Math.min(1, dt * 5);
   }
   if (rig.jaw) {

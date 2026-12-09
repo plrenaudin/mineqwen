@@ -345,10 +345,14 @@ Everything multi-storey is climbed, and `src/stamp.js` owns how.
   `DRAGON_CHANCE` 0.3, and `nearestDragon` finds one. Hitting one does not kill
   it: `hit()` re-aims `homeGoal` 30 blocks away and up, and `home` *eases*
   towards it, so it swoops away fleeing instead of teleporting its whole orbit
-  across the sky; only `MAX_DRAGONS` (2) may be aloft. They are also twice the
-  hit box of a bird (6.4×3.6, drawn at `scale: 2` in `mobmodels.js` — the rig
-  reads `baseScale` off the geometry, `main.js` multiplies it by the
-  per-creature jitter) and they do not trace clean circles: `Flyer#drift` weaves
+  across the sky; only `MAX_DRAGONS` (2) may be aloft. They are also the
+  biggest thing in the sky — four times the hit box of a bird (25.6×14.4,
+  drawn at `scale: 8` in `mobmodels.js`, the rig reads `baseScale` off the
+  geometry, `main.js` multiplies it by the per-creature jitter) — and their
+  wings are **two segments a side**: a shoulder group beats from the body and
+  a wrist group hangs off its elbow as a child, lagging the shoulder by a
+  beat and folding on the upstroke (`animateFlyerRig`), so the flap ripples
+  down the wing. They do not trace clean circles: `Flyer#drift` weaves
   two incommensurate sines per axis (`wander`/`wanderRate`), a jink re-rolls the
   speed `throttle` (eased, so a surge is a lurch not a teleport), reverses the
   orbit a third of the time and sometimes forces a dive. **Nothing about a

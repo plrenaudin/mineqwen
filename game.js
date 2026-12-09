@@ -24224,8 +24224,8 @@
     dragon: true,
     weight: 0,
     hp: 24,
-    width: 6.4,
-    height: 3.6,
+    width: 25.6,
+    height: 14.4,
     speed: 15,
     callRate: 0.35,
     alt: 96,
@@ -24239,7 +24239,7 @@
     // how fast that weave evolves
     jink: [1.1, 4],
     // seconds between jinks: a hard change of plan
-    breath: 4.6
+    breath: 16
     // how far in front of the snout the fire comes out
   };
   var SPECIES_AIR = { ...BIRD_SPECIES, [DRAGON.key]: DRAGON };
@@ -24458,7 +24458,7 @@
         this.bank += (0 - this.bank) * Math.min(1, 2 * dt);
         const floor2 = this.groundBelow(getBlock2);
         if (this.y <= floor2) {
-          this.y = floor2;
+          this.y = floor2 - 1;
           this.state = "corpse";
           this.landed = true;
         }
@@ -25634,15 +25634,29 @@
         ]),
         headPos: [0, 0.34, -1.8],
         jawPos: [0, -0.16, 0.1],
-        // wings: an arm out to the shoulder, then a big membrane hanging off it
+        // Wings in two segments a side: the shoulder segment beats from the
+        // body, and the wrist segment hangs off its tip as its own group, so a
+        // flap ripples down the wing instead of swinging like a plank.
         wingGeoms: [-1, 1].map((side) => mergeGeoms([
-          boxGeom(0.9, 0.16, 0.5, pal.body, side * 0.55, 0.02, 0),
+          boxGeom(0.5, 0.3, 0.7, pal.body, side * 0.2, 0.04, 0),
+          // shoulder
+          boxGeom(1.3, 0.16, 0.5, pal.body, side * 0.85, 0.02, 0),
           // arm
-          boxGeom(1.8, 0.06, 1.6, pal.wing, side * 1.6, -0.06, 0.3),
-          // membrane
-          boxGeom(0.12, 0.12, 1.7, pal.horn, side * 2.4, 0.04, 0.3),
+          boxGeom(1.3, 0.06, 1.1, pal.wing, side * 0.8, -0.05, 0.3),
+          // inner membrane
+          boxGeom(1.3, 0.12, 0.12, pal.horn, side * 0.8, 0.05, -0.28)
           // leading edge
-          boxGeom(0.1, 0.1, 0.3, pal.horn, side * 2.4, 0.04, -0.6)
+        ])),
+        wingElbow: [1.5, 0.02, 0.05],
+        wingOuterGeoms: [-1, 1].map((side) => mergeGeoms([
+          boxGeom(1.1, 0.05, 1.4, pal.wing, side * 0.55, -0.04, 0.35),
+          // outer membrane
+          boxGeom(1.1, 0.12, 0.12, pal.horn, side * 0.55, 0.04, -0.32),
+          // leading edge
+          boxGeom(0.1, 0.1, 0.34, pal.horn, side * 1.08, 0.04, -0.42),
+          // wrist claw
+          boxGeom(0.45, 0.05, 0.4, pal.wing, side * 0.75, -0.04, 1.15)
+          // trailing point
         ])),
         wingPos: [0, 0.42, -0.25],
         tailGeoms: [
@@ -25660,7 +25674,7 @@
         // A dragon is the biggest thing in the sky: the rig is scaled up here
         // (the outer group keeps the per-animal variety scale in main.js), and
         // DRAGON.width/height in birds.js match the wingspan this draws.
-        scale: 2
+        scale: 8
       };
     } else {
       const gull = key === "gull";
@@ -25961,14 +25975,26 @@
     pivot.add(body);
     const meshes = [body];
     const wings = [];
-    for (const wg of g.wingGeoms) {
+    const wingOuters = [];
+    for (let i = 0; i < g.wingGeoms.length; i++) {
+      const side = i === 0 ? -1 : 1;
       const grp = new Group();
       grp.position.fromArray(g.wingPos);
-      const m = new Mesh(wg, mat);
+      const m = new Mesh(g.wingGeoms[i], mat);
       grp.add(m);
       pivot.add(grp);
       wings.push(grp);
       meshes.push(m);
+      let outer = null;
+      if (g.wingOuterGeoms) {
+        outer = new Group();
+        outer.position.set(side * g.wingElbow[0], g.wingElbow[1], g.wingElbow[2]);
+        const om = new Mesh(g.wingOuterGeoms[i], mat);
+        outer.add(om);
+        grp.add(outer);
+        meshes.push(om);
+      }
+      wingOuters.push(outer);
     }
     let head = null;
     let jaw = null;
@@ -26008,6 +26034,7 @@
       group,
       pivot,
       wings,
+      wingOuters,
       head,
       jaw,
       tails,
@@ -26179,13 +26206,37 @@
     rig.group.rotation.z = f.bank || 0;
     rig.pivot.rotation.x += ((f.pitch || 0) - rig.pivot.rotation.x) * Math.min(1, dt * 6);
     const busy = f.state === "dive" || f.state === "startle";
+    const falling = f.state === "falling" || f.state === "corpse";
     const amp = busy ? 1.05 : 0.62;
     const base = sp.dragon ? -0.08 : -0.1;
     const beat = Math.sin(f.flap) * amp + base;
     for (let i = 0; i < rig.wings.length; i++) {
       const side = i === 0 ? 1 : -1;
-      rig.wings[i].rotation.z += (beat * side - rig.wings[i].rotation.z) * Math.min(1, dt * 22);
-      rig.wings[i].rotation.y += ((busy ? 0.18 : 0) * side - rig.wings[i].rotation.y) * Math.min(1, dt * 6);
+      const w = rig.wings[i];
+      const o = rig.wingOuters[i];
+      if (sp.dragon && !falling) {
+        const roaring = f.roarT > 0;
+        const dAmp = roaring ? 0.22 : busy ? 0.95 : 0.66;
+        const dBeat = Math.sin(f.flap) * dAmp - (roaring ? 0.12 : 0.06);
+        const lag = Math.sin(f.flap - 0.85) * dAmp;
+        const fold = Math.max(0, -dBeat) * 0.55;
+        w.rotation.z += (dBeat * side - w.rotation.z) * Math.min(1, dt * 20);
+        w.rotation.y += ((busy ? 0.28 : 0.05) * side - w.rotation.y) * Math.min(1, dt * 8);
+        if (o) {
+          o.rotation.z += ((lag * 0.8 - fold) * side - o.rotation.z) * Math.min(1, dt * 26);
+          o.rotation.y += ((busy ? -0.4 : -0.1) * side - o.rotation.y) * Math.min(1, dt * 10);
+        }
+      } else if (falling) {
+        w.rotation.z += (side * 0.5 - w.rotation.z) * Math.min(1, dt * 4);
+        w.rotation.y += (side * 0.2 - w.rotation.y) * Math.min(1, dt * 4);
+        if (o) {
+          o.rotation.z += (side * 0.7 - o.rotation.z) * Math.min(1, dt * 4);
+          o.rotation.y += (side * 0.3 - o.rotation.y) * Math.min(1, dt * 4);
+        }
+      } else {
+        w.rotation.z += (beat * side - w.rotation.z) * Math.min(1, dt * 22);
+        w.rotation.y += ((busy ? 0.18 : 0) * side - w.rotation.y) * Math.min(1, dt * 6);
+      }
     }
     for (let i = 0; i < rig.tails.length; i++) {
       const sway = Math.sin(f.flap * 0.5 + i * 0.9 + rig.seedOffset) * (sp.dragon ? 0.16 : 0.08);
@@ -26193,7 +26244,8 @@
       if (sp.dragon) rig.tails[i].rotation.x += (Math.sin(f.flap * 0.3 + i) * 0.06 - rig.tails[i].rotation.x) * Math.min(1, dt * 4);
     }
     if (rig.head) {
-      const want = f.roarT > 0 ? -0.5 : Math.sin(rig.time * 0.9 + rig.seedOffset) * 0.12;
+      const bob = sp.dragon && !falling ? Math.sin(f.flap + 1.2) * 0.08 : 0;
+      const want = f.roarT > 0 ? -0.5 : Math.sin(rig.time * 0.9 + rig.seedOffset) * 0.12 + bob;
       rig.head.rotation.x += (want - rig.head.rotation.x) * Math.min(1, dt * 5);
     }
     if (rig.jaw) {

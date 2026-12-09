@@ -17,7 +17,7 @@ import { nearestLandmark } from './landmarks.js';
 import { nearestDragon } from './birds.js';
 import { buildCreatureRig, animateCreatureRig, buildViewModel, animateViewModel } from './mobmodels.js';
 import { buildTextures, blockIcon, weaponIcon } from './textures.js';
-import { WEAPONS, WEAPON_LIST, explosionCells, chunkWeaponCaches, rollHumanoidDrop, HUMANOID_DROP_CHANCE } from './weapons.js';
+import { WEAPONS, WEAPON_LIST, explosionCells, floodCrater, chunkWeaponCaches, rollHumanoidDrop, HUMANOID_DROP_CHANCE } from './weapons.js';
 import {
   createApocalypse, stepApocalypse, apocalypseDarken,
   METEOR_RADIUS, METEOR_FALL_TIME,
@@ -1091,17 +1091,25 @@ function updateProjectiles(dt) {
 }
 
 // A detonation: every breakable cell of the sphere goes, everything alive
-// near the impact dies with it. The hole is deliberately *not* flooded — a
-// mini nuke would otherwise try to flood twenty thousand cells in one go.
+// near the impact dies with it, and the sea flows into the crater — but only
+// as far as the sphere (a general flood would drain a whole cave system with
+// one underwater mini nuke).
 // opts.transient: the crater does not go into `edits` (meteors from the sky).
 // opts.shakeMul: camera-shake multiplier — a meteor landing far away is a
 // rumble on the horizon, not an earthquake underfoot.
 function explode(x, y, z, w, opts = {}) {
   const put = opts.transient ? setBlockTransient : setBlock;
-  for (const [cx, cy, cz] of explosionCells(x, y, z, w.radius)) {
+  const crater = explosionCells(x, y, z, w.radius);
+  for (const [cx, cy, cz] of crater) {
     const id = getBlock(cx, cy, cz);
     if (id === B.AIR || id === B.WATER || !BLOCKS[id].breakable) continue;
     put(cx, cy, cz, B.AIR);
+  }
+
+  // water floods the crater instead of leaving a dry pocket with a floating
+  // sheet of water on top; nothing outside the sphere is touched
+  for (const [fx, fy, fz] of floodCrater(getBlock, crater)) {
+    put(fx, fy, fz, B.WATER);
   }
 
   const killR = w.radius + 1.5;

@@ -446,8 +446,10 @@ Everything multi-storey is climbed, and `src/stamp.js` owns how.
 - **Explosions** destroy every breakable cell of the sphere (`explosionCells`:
   grenade r 4.5 ≈ a nine-block hole, rocket 7, mini nuke 16 — a mountain
   leveller) and kill everything alive near the impact. Bedrock and water are
-  spared, and the hole is deliberately **not** flooded (a mini nuke would
-  otherwise flood ~20k cells in one go). Every crater cell goes through
+  spared, and the sea flows back into the crater via `floodCrater`
+  (`weapons.js`) — but only *inside* the sphere, so an underwater mini nuke
+  floods its own crater and nothing else (the general `floodWaterCells` would
+  drain a whole cave system with one shot). Every crater cell goes through
   `setBlock`, so craters persist as edits like any other destruction.
 - **Where weapons come from:** cave caches (`chunkWeaponCaches`, a memoised
   pure function of the seed — the highest cave cell with a solid floor of a

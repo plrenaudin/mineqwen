@@ -27233,6 +27233,47 @@
     }
     return out;
   }
+  function floodCrater(getBlock2, cells, max = 2e4) {
+    const key = (x, y, z) => x + "," + y + "," + z;
+    const inside = /* @__PURE__ */ new Set();
+    for (const [x, y, z] of cells) inside.add(key(x, y, z));
+    const seen = /* @__PURE__ */ new Set();
+    const queue = [];
+    const out = [];
+    let touchesWater = false;
+    for (const [x, y, z] of cells) {
+      if (y < 0 || y > SEA_LEVEL) continue;
+      const k = key(x, y, z);
+      if (seen.has(k) || getBlock2(x, y, z) !== B.AIR) continue;
+      seen.add(k);
+      queue.push([x, y, z]);
+    }
+    while (queue.length > 0 && out.length < max) {
+      const [x, y, z] = queue.shift();
+      out.push([x, y, z]);
+      const nb = [
+        [x + 1, y, z],
+        [x - 1, y, z],
+        [x, y + 1, z],
+        [x, y - 1, z],
+        [x, y, z + 1],
+        [x, y, z - 1]
+      ];
+      for (const [nx, ny, nz] of nb) {
+        if (ny < 0 || ny > SEA_LEVEL) continue;
+        const id = getBlock2(nx, ny, nz);
+        if (id === B.WATER) {
+          touchesWater = true;
+        } else if (id === B.AIR) {
+          const k = key(nx, ny, nz);
+          if (!inside.has(k) || seen.has(k)) continue;
+          seen.add(k);
+          queue.push([nx, ny, nz]);
+        }
+      }
+    }
+    return touchesWater ? out : [];
+  }
   var CAVE_CACHE_CHANCE = 0.16;
   var CAVE_WEIGHTS = [
     ["gun", 30],
@@ -28578,10 +28619,14 @@
   }
   function explode(x, y, z, w, opts = {}) {
     const put = opts.transient ? setBlockTransient : setBlock;
-    for (const [cx, cy, cz] of explosionCells(x, y, z, w.radius)) {
+    const crater = explosionCells(x, y, z, w.radius);
+    for (const [cx, cy, cz] of crater) {
       const id = getBlock(cx, cy, cz);
       if (id === B.AIR || id === B.WATER || !BLOCKS[id].breakable) continue;
       put(cx, cy, cz, B.AIR);
+    }
+    for (const [fx, fy, fz] of floodCrater(getBlock, crater)) {
+      put(fx, fy, fz, B.WATER);
     }
     const killR = w.radius + 1.5;
     for (const mob of [...creatureMgr.creatures.values()]) {

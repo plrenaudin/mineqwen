@@ -8,7 +8,8 @@
 // a grenade digs a hole about nine blocks wide, a mini nuke levels a mountain.
 
 import { hash2, clamp } from './noise.js';
-import { CHUNK_X, CHUNK_Z, CAVE_LINE } from './worldgen.js';
+import { CHUNK_X, CHUNK_Z, CAVE_LINE, SEA_LEVEL } from './worldgen.js';
+import { B } from './blocks.js';
 
 export const WEAPONS = {
   gun:        { key: 'gun',        name: 'Handgun',          tier: 1, mode: 'hitscan',     damage: 3, rate: 4,    auto: false, color: 0x9aa0a8 },
@@ -43,6 +44,61 @@ export function explosionCells(x, y, z, radius) {
     }
   }
   return out;
+}
+
+/**
+ * Cells that water would flow into inside a blast crater.
+ *
+ * Without this, a rocket or a mini nuke fired over (or under) the sea leaves
+ * a dry crater with a floating sheet of water for a ceiling. The general
+ * flood (`floodWaterCells` in worldgen) is too greedy here — one underwater
+ * shot would drain the whole connected cave system — so the flood is bounded
+ * by the crater sphere itself: only air cells *inside* `cells` that connect
+ * (through air) to water are returned, at or below sea level like everywhere
+ * else. Water is never destroyed, so anything adjacent to the sphere can
+ * feed it. Pure logic: returns the list of [x,y,z] cells to turn into water.
+ */
+export function floodCrater(getBlock, cells, max = 20000) {
+  const key = (x, y, z) => x + ',' + y + ',' + z;
+  const inside = new Set();
+  for (const [x, y, z] of cells) inside.add(key(x, y, z));
+
+  const seen = new Set();
+  const queue = [];
+  const out = [];
+  let touchesWater = false;
+
+  for (const [x, y, z] of cells) {
+    if (y < 0 || y > SEA_LEVEL) continue; // never flood the open sky
+    const k = key(x, y, z);
+    if (seen.has(k) || getBlock(x, y, z) !== B.AIR) continue;
+    seen.add(k);
+    queue.push([x, y, z]);
+  }
+
+  while (queue.length > 0 && out.length < max) {
+    const [x, y, z] = queue.shift();
+    out.push([x, y, z]);
+    const nb = [
+      [x + 1, y, z], [x - 1, y, z],
+      [x, y + 1, z], [x, y - 1, z],
+      [x, y, z + 1], [x, y, z - 1],
+    ];
+    for (const [nx, ny, nz] of nb) {
+      if (ny < 0 || ny > SEA_LEVEL) continue;
+      const id = getBlock(nx, ny, nz);
+      if (id === B.WATER) {
+        touchesWater = true;
+      } else if (id === B.AIR) {
+        const k = key(nx, ny, nz);
+        if (!inside.has(k) || seen.has(k)) continue; // the crater is the boundary
+        seen.add(k);
+        queue.push([nx, ny, nz]);
+      }
+    }
+  }
+
+  return touchesWater ? out : [];
 }
 
 // ------------------------------------------------------------ cave caches

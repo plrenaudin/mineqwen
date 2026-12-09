@@ -37,7 +37,7 @@ import { nearestPort, portAtCell, PORT_DEPTH } from '../src/port.js';
 import { landmarkAt, nearestLandmark, landmarkBlockedColumns, LANDMARK_COUNT } from '../src/landmarks.js';
 import { chunkWrecks, WRECK_MIN_DEPTH, WRECK_CHANCE } from '../src/wrecks.js';
 import {
-  WEAPONS, WEAPON_LIST, explosionCells, chunkWeaponCaches, rollHumanoidDrop,
+  WEAPONS, WEAPON_LIST, explosionCells, floodCrater, chunkWeaponCaches, rollHumanoidDrop,
 } from '../src/weapons.js';
 import {
   createApocalypse, stepApocalypse, apocalypseDarken,
@@ -2134,6 +2134,49 @@ console.log('weapons:');
   const smallSet = new Set(cells.map(([x, y, z]) => x + ',' + y + ',' + z));
   check('bigger warheads are supersets',
     big.length > cells.length && cells.every(([x, y, z]) => bigSet.has(x + ',' + y + ',' + z)));
+
+  // ---- crater flooding: sea water flows into a blast crater, but no further
+  // A little tank: stone floor, water above SEA_LEVEL, an air pocket where a
+  // crater was just blasted out, and a cave that must stay dry.
+  {
+    const tank = new Map();
+    const put = (x, y, z, id) => tank.set(x + ',' + y + ',' + z, id);
+    const get = (x, y, z) => tank.get(x + ',' + y + ',' + z) ?? B.STONE;
+    for (let x = -4; x <= 4; x++) {
+      for (let z = -4; z <= 4; z++) {
+        for (let y = 20; y <= 50; y++) {
+          if (y <= 30) put(x, y, z, B.STONE);              // floor
+          else if (y <= SEA_LEVEL) put(x, y, z, B.WATER);  // the sea
+        }
+      }
+    }
+    // carve a dry pocket below the sea floor and a cave beyond the crater
+    for (let y = 26; y <= 34; y++) {
+      for (let x = -1; x <= 1; x++) {
+        for (let z = -1; z <= 1; z++) put(x, y, z, B.AIR);
+      }
+    }
+    for (let x = -14; x <= -10; x++) {
+      for (let y = 24; y <= 28; y++) put(x, y, 0, B.AIR);
+    }
+    for (let x = -9; x <= -2; x++) put(x, 26, 0, B.AIR); // a tunnel from the pocket to the cave
+
+    const crater = explosionCells(0.5, 30.5, 0.5, 5);
+    const flooded = floodCrater(get, crater);
+    const wet = new Set(flooded.map(([x, y, z]) => x + ',' + y + ',' + z));
+    check('a crater over the sea floods', wet.size > 0, `n=${wet.size}`);
+    check('the crater pocket fills with water', wet.has('0,28,0') && wet.has('1,33,0'));
+    check('water never floods above sea level',
+      flooded.every(([x, y, z]) => y <= SEA_LEVEL));
+    check('the flood stops at the crater, not the whole cave',
+      !wet.has('-12,26,0') && !wet.has('-5,26,0'));
+
+    // a dry inland crater (below sea level, but no water anywhere near) stays dry
+    const inland = explosionCells(20.5, 30.5, 0.5, 5);
+    for (const [x, y, z] of inland) put(x, y, z, B.AIR);
+    const dry = floodCrater(get, inland);
+    check('an inland crater is not flooded', dry.length === 0);
+  }
 
   // ---- drops: the better the weapon, the rarer the drop
   const counts = {};
